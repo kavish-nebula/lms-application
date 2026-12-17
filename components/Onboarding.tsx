@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { store, useStore } from '@/lib/store'
-import { go, swipe, openDrawer, closeDrawer } from '@/lib/actions'
+import { go, swipe, openDrawer, closeDrawer, replay } from '@/lib/actions'
 import { toggleTheme } from '@/lib/theme'
 import { EMBED, $, $$ } from '@/lib/env'
 import { orbi } from '@/lib/orbi'
@@ -19,6 +19,7 @@ import GoalStep from './screens/GoalStep'
 import RhythmStep from './screens/RhythmStep'
 import StyleStep from './screens/StyleStep'
 import DashboardStep from './screens/DashboardStep'
+import CoursesStep from './screens/CoursesStep'
 
 const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: -1, label: 'Welcome', children: <Welcome /> },
@@ -29,6 +30,7 @@ const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: 5, label: 'Your week', children: <RhythmStep /> },
   { step: 6, label: 'Learning style', children: <StyleStep /> },
   { step: 7, label: 'Your dashboard', children: <DashboardStep /> },
+  { step: 8, label: 'Choose your courses', children: <CoursesStep /> },
 ]
 
 /** One onboarding screen: active, animating out, or hidden. */
@@ -43,6 +45,7 @@ function Screen({ step, label, children }: { step: number; label: string; childr
 }
 
 export default function Onboarding() {
+  const S = useStore(store)
   // global listeners: keyboard shortcuts, pointer tracking for sky + Orbi's eyes
   useEffect(() => {
     document.body.dataset.step = String(store.get().step)
@@ -102,6 +105,11 @@ export default function Onboarding() {
     }
   }, [])
 
+  // the browser tab title follows the current screen, like any real site
+  useEffect(() => {
+    document.title = `${SCREENS.find((s) => s.step === S.step)?.label ?? 'Welcome'} · Nebula KnowLab`
+  }, [S.step])
+
   return (
     <>
       <Sky />
@@ -112,6 +120,19 @@ export default function Onboarding() {
             {s.children}
           </Screen>
         ))}</main>
+        {S.step === 8 ? (
+          <footer className="sfoot">
+            <div className="sf-brand">
+              <span className="logo mini" aria-hidden="true" />
+              <span>© 2026 Nebula KnowLab — learning that orbits around you.</span>
+            </div>
+            <div className="sfoot-links">
+              <button className="slink" onClick={() => go(7)}>Dashboard</button>
+              <button className="slink" onClick={() => go(8)}>Courses</button>
+              <button className="slink" onClick={replay}>Restart onboarding</button>
+            </div>
+          </footer>
+        ) : null}
         <Orbi />
       </div>
       <Drawer />

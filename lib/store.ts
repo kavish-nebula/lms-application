@@ -64,4 +64,6 @@ export const store = new Store<OnboardingState>({
   snap: {},
   drawerOpen: false,
   greeting: 'Welcome',
+  enrolled: {},
+  catalog: { q: '', topic: 'all', level: 'all', cert: false, fit: '', previewId: null },
 })

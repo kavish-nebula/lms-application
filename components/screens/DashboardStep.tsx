@@ -1,8 +1,7 @@
 'use client'
 
 import { store, useStore } from '@/lib/store'
-import { replay } from '@/lib/actions'
-import { orbi } from '@/lib/orbi'
+import { replay, next } from '@/lib/actions'
 import { ARROW_P } from '@/lib/data'
 import Dashboard from '@/components/Dashboard'
 import { Ic } from '@/components/Ic'
@@ -25,7 +24,7 @@ export default function DashboardStep() {
         <Dashboard compact={false} />
       </div>
       <div className="dash-foot">
-        <button className="btn" onClick={() => orbi.say('Course picking comes next, matched to your answers.', 'happy', true)}>
+        <button className="btn" onClick={() => next(7)}>
           Next: choose your courses <Ic paths={ARROW_P} strokeWidth={2} />
         </button>
         <button className="link" id="replay" onClick={replay}>
