@@ -1,0 +1,6 @@
+/* Seat for the brain games in public/loader/; the boot script creates it and adds .is-up while they are shown. */
+#cl-host { position: fixed; inset: 0; z-index: 1000; overflow: auto; overscroll-behavior: contain; pointer-events: none; }
+#cl-host.is-up { pointer-events: auto; }
+
+/* While the games are up, the app behind them cannot be tabbed into or read by a screen reader. */
+.nkl-loading .app, .nkl-loading .drawer { visibility: hidden; }
