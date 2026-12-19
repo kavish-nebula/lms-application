@@ -272,6 +272,7 @@ export type Topic =
   | 'UX Design'
   | 'Visual Design'
   | 'Product'
+  | 'Template'
 
 /** Topic glyphs for course art tiles (inner SVG paths). */
 export const TOPIC_IC: Record<Topic, string> = {
@@ -284,6 +285,7 @@ export const TOPIC_IC: Record<Topic, string> = {
   'Visual Design':
     '<path d="M12 3a9 9 0 1 0 .5 18c1.5 0 2-1 1.4-2-.8-1.3.2-3 1.8-3H18a3.5 3.5 0 0 0 3.5-3.5C21.5 7.5 17.2 3 12 3z"/><circle cx="8" cy="10.5" r="1"/><circle cx="12" cy="8" r="1"/><circle cx="16" cy="10.5" r="1"/>',
   Product: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  Template: '<rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="3 2.5"/><path d="M8 9h8M8 12h8M8 15h5"/>',
 }
 
 /** Brand gradient per topic, reused on cards and the preview header. */
@@ -296,12 +298,14 @@ export const TOPIC_G: Record<Topic, [string, string]> = {
   'UX Design': ['#335a64', '#6f8f96'],
   'Visual Design': ['#7a232e', '#c7a699'],
   Product: ['#686779', '#335a64'],
+  Template: ['#48575c', '#9ca4a6'],
 }
 
 export interface CourseModule {
   title: string
   lessons: number
-  mins: number
+  /** unset when the source catalogue gives no duration */
+  mins?: number
 }
 
 export interface NebulaCourse {
@@ -311,15 +315,51 @@ export interface NebulaCourse {
   topic: Topic
   fields: string[] // field ids it fits; empty = any field
   level: 'Beginner' | 'Intermediate' | 'Advanced'
-  hrs: number // total effort estimate
+  hrs?: number // total effort estimate; unset when the source catalogue gives none
   cert: boolean // ends with a certificate
   fits: Array<'expert' | 'short' | 'cheat'> // learning styles the format serves
   modules: CourseModule[]
+  /** opens in the six-stage module player at /course/<id> */
+  player?: boolean
 }
 
-const M = (title: string, lessons: number, mins: number): CourseModule => ({ title, lessons, mins })
+const M = (title: string, lessons: number, mins?: number): CourseModule => ({ title, lessons, mins })
 
 export const NEBULA_COURSES: NebulaCourse[] = [
+  {
+    // From the SCORM catalogue (course 1, "AI"). Module titles summarise each
+    // module's topics; lesson counts are its topics. No durations are given there.
+    id: 'ai',
+    title: 'AI: from prompts to working apps',
+    blurb: 'Vibe coding, prompt design, n8n automation, computer vision and machine learning. Each module runs problem hook → concept videos → worked example → guided practice → scenario lab → quiz.',
+    topic: 'AI & ML',
+    fields: [],
+    level: 'Beginner',
+    cert: false,
+    fits: ['expert', 'short', 'cheat'],
+    player: true,
+    modules: [
+      M('Vibe coding and rapid prototyping', 4),
+      M('Prompt design and refinement', 4),
+      M('Workflow automation with n8n', 5),
+      M('Computer vision: classify and detect', 3),
+      M('Machine learning for engineering', 1),
+    ],
+  },
+  {
+    // The six-stage module structure with placeholder slots (no course content yet).
+    // Content lives in lib/server/course/content/template.ts; "lessons" here are the 6 stages.
+    id: 'course-template',
+    title: 'Course template: six-stage modules',
+    blurb: 'Four modules, each running problem hook → concept videos → worked example → guided practice → scenario lab → quiz. Every slot is a placeholder showing what goes there.',
+    topic: 'Template',
+    fields: [],
+    level: 'Beginner',
+    cert: false,
+    fits: ['expert', 'short', 'cheat'],
+    player: true,
+    modules: [M('Module 1 (title to be added)', 6), M('Module 2 (title to be added)', 6), M('Module 3 (title to be added)', 6), M('Module 4 (title to be added)', 6)],
+  },
   {
     id: 'cloud-1',
     title: 'Cloud Foundations: your first deployment',

@@ -1,0 +1,261 @@
+/* Colour layer for the course player (loaded after course.css).
+   Every stage gets its own accent, exposed as custom properties on .cx:
+     --acc      vivid fill (tiles, bars, borders; white glyph >= 3:1 in light)
+     --acc-2    gradient partner
+     --acc-ink  text / button colour (>= 4.5:1 on cream, white and panels)
+     --acc-soft, --acc-line, --acc-glyph, --acc-grad derived from those.
+   The palette tokens (--c-<stage>*) are redefined for dark mode, so the
+   stage mapping below works in both themes. Colour only: no layout. */
+
+@property --cx-g1 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@property --cx-g2 { syntax: '<color>'; inherits: true; initial-value: transparent; }
+
+/* ───────── Palette ───────── */
+.cx {
+  --c-hook: #d14b33;     --c-hook-2: #c2366a;     --c-hook-ink: #a83a22;
+  --c-concept: #0e8597;  --c-concept-2: #22609e;  --c-concept-ink: #0a6a78;
+  --c-worked: #4a5ad8;   --c-worked-2: #7342c9;   --c-worked-ink: #3d48c0;
+  --c-practice: #c77a08; --c-practice-2: #c24a1c; --c-practice-ink: #8a5200;
+  --c-scenario: #a6338f; --c-scenario-2: #6c3296; --c-scenario-ink: #902a7c;
+  --c-quiz: #14946a;     --c-quiz-2: #0f7a86;     --c-quiz-ink: #0e6c4c;
+  --c-capstone: #7a4fd6; --c-capstone-2: #cc3d76; --c-capstone-ink: #6a3fc4;
+  --c-final: #c08408;    --c-final-2: #b43f28;    --c-final-ink: #8c5600;
+  --acc-glyph: #ffffff;
+  --acc-mix: 11%;
+  --glow-mix: 18%;
+
+  /* default = concept (teal) until data-stage is known */
+  --acc: var(--c-concept); --acc-2: var(--c-concept-2); --acc-ink: var(--c-concept-ink);
+}
+[data-theme="dark"] .cx {
+  --c-hook: #f2967d;     --c-hook-2: #ea83a8;     --c-hook-ink: #f4a48e;
+  --c-concept: #62cbd8;  --c-concept-2: #82b3ea;  --c-concept-ink: #7dd5e0;
+  --c-worked: #9ba7ff;   --c-worked-2: #b79af2;   --c-worked-ink: #a9b3ff;
+  --c-practice: #f1bf5c; --c-practice-2: #ef9b66; --c-practice-ink: #f2c46a;
+  --c-scenario: #e690d3; --c-scenario-2: #bb9df2; --c-scenario-ink: #ec9fdb;
+  --c-quiz: #6cd6a6;     --c-quiz-2: #68c9c6;     --c-quiz-ink: #7cdfb2;
+  --c-capstone: #bba3ff; --c-capstone-2: #f193ba; --c-capstone-ink: #c6b0ff;
+  --c-final: #f3c66a;    --c-final-2: #ee9a74;    --c-final-ink: #f4cb76;
+  --acc-glyph: #16151c;
+  --acc-mix: 13%;
+  --glow-mix: 16%;
+}
+
+/* ───────── Stage → accent ───────── */
+.cx[data-stage="hook"]     { --acc: var(--c-hook);     --acc-2: var(--c-hook-2);     --acc-ink: var(--c-hook-ink); }
+.cx[data-stage="concept"]  { --acc: var(--c-concept);  --acc-2: var(--c-concept-2);  --acc-ink: var(--c-concept-ink); }
+.cx[data-stage="worked"]   { --acc: var(--c-worked);   --acc-2: var(--c-worked-2);   --acc-ink: var(--c-worked-ink); }
+.cx[data-stage="practice"] { --acc: var(--c-practice); --acc-2: var(--c-practice-2); --acc-ink: var(--c-practice-ink); }
+.cx[data-stage="scenario"] { --acc: var(--c-scenario); --acc-2: var(--c-scenario-2); --acc-ink: var(--c-scenario-ink); }
+.cx[data-stage="quiz"]     { --acc: var(--c-quiz);     --acc-2: var(--c-quiz-2);     --acc-ink: var(--c-quiz-ink); }
+.cx[data-stage="capstone"] { --acc: var(--c-capstone); --acc-2: var(--c-capstone-2); --acc-ink: var(--c-capstone-ink); }
+.cx[data-stage="final"]    { --acc: var(--c-final);    --acc-2: var(--c-final-2);    --acc-ink: var(--c-final-ink); }
+
+/* Derived tokens + remap of the player's own tokens to the stage accent.
+   Declared on every .cx match so var() resolves against the stage values. */
+.cx, [data-theme="dark"] .cx,
+.cx[data-stage], [data-theme="dark"] .cx[data-stage] {
+  --acc-soft: color-mix(in srgb, var(--acc) var(--acc-mix), transparent);
+  --acc-line: color-mix(in srgb, var(--acc) 38%, transparent);
+  --acc-grad: linear-gradient(135deg, var(--acc) 0%, var(--acc-2) 100%);
+  --cx-g1: color-mix(in srgb, var(--acc) var(--glow-mix), transparent);
+  --cx-g2: color-mix(in srgb, var(--acc-2) var(--glow-mix), transparent);
+
+  --primary: var(--acc-ink);
+  --glow: color-mix(in srgb, var(--acc) 42%, transparent);
+  --brand-grad: var(--acc-grad);
+  --tile-grad: linear-gradient(135deg, color-mix(in srgb, var(--acc) 14%, transparent), color-mix(in srgb, var(--acc-2) 11%, transparent));
+  --focus: 0 0 0 3px var(--bg), 0 0 0 5px var(--acc-ink);
+}
+.cx { --primary-ink: #ffffff; }
+[data-theme="dark"] .cx { --primary-ink: #16151c; }
+
+.cx { transition: grid-template-columns .4s var(--ease), --cx-g1 .7s ease, --cx-g2 .7s ease; }
+
+/* ───────── Backdrop ───────── */
+.cx-main {
+  background:
+    radial-gradient(48% 42% at 92% 4%, var(--cx-g1), transparent 72%),
+    radial-gradient(42% 46% at 4% 96%, var(--cx-g2), transparent 72%),
+    radial-gradient(60% 50% at 50% 50%, color-mix(in srgb, var(--cx-g1) 35%, transparent), transparent 80%);
+}
+.cx-side {
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--acc) 7%, transparent), transparent 46%),
+    linear-gradient(0deg, color-mix(in srgb, var(--acc-2) 5%, transparent), transparent 40%),
+    var(--panel);
+}
+@media (max-width: 1023px) {
+  .cx-side {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--acc) 7%, transparent), transparent 46%),
+      var(--panel-solid);
+  }
+}
+.cx-top, .cx-foot { background-repeat: no-repeat; }
+.cx-top { background-image: linear-gradient(90deg, color-mix(in srgb, var(--acc) 55%, transparent), color-mix(in srgb, var(--acc-2) 30%, transparent) 60%, transparent); background-size: 100% 2px; background-position: bottom; }
+.cx-foot { background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--acc) 35%, transparent), transparent); background-size: 100% 1px; background-position: top; }
+
+/* ───────── Labels ───────── */
+.cx-shead .cx-kicker, .cx-label, [data-theme="dark"] .cx-label { color: var(--acc-ink); }
+.cx-question > svg, [data-theme="dark"] .cx-question > svg { color: var(--acc-ink); }
+.cx-question { box-shadow: inset 3px 0 0 var(--acc); }
+
+/* ───────── Stage heading tile ───────── */
+.cx .cx-stile {
+  background: var(--acc-grad); color: var(--acc-glyph);
+  box-shadow: 0 16px 32px -16px color-mix(in srgb, var(--acc) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, .22);
+}
+
+/* ───────── Buttons (main column) ───────── */
+.cx-main .cx-btn:not(.ghost) {
+  background: linear-gradient(135deg, var(--acc-ink) 0%, var(--acc-2) 100%);
+  color: #fff !important;
+  box-shadow: 0 10px 24px -14px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .18);
+}
+[data-theme="dark"] .cx-main .cx-btn:not(.ghost) {
+  background: linear-gradient(135deg, var(--acc-ink) 0%, var(--acc) 100%);
+  color: var(--acc-glyph) !important;
+}
+.cx-main .cx-btn:not(.ghost):hover:not(:disabled) { box-shadow: 0 16px 34px -14px var(--glow), inset 0 1px 0 rgba(255, 255, 255, .18); }
+.cx-main .cx-btn.ghost:hover:not(:disabled) { border-color: var(--acc-line); background: linear-gradient(var(--acc-soft), var(--acc-soft)), var(--panel-solid); }
+.cx-icon:hover { border-color: var(--acc-line); color: var(--acc-ink) !important; }
+
+/* ───────── Progress ───────── */
+.cx-bar { background: color-mix(in srgb, var(--acc) 14%, var(--hair)); }
+.cx-bar > span { background: var(--acc-grad); }
+.cx-ring-fill { stroke: var(--acc); }
+.cx-course .cx-ring-track { stroke: color-mix(in srgb, var(--acc) 16%, transparent); }
+.cx-course .cx-ring-fill { stroke: var(--acc); filter: drop-shadow(0 0 3px color-mix(in srgb, var(--acc) 55%, transparent)); }
+.cx-course .cx-ring-label b { color: var(--acc-ink); }
+.cx-course {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--acc) 7%, var(--panel-solid)), var(--panel-solid) 65%) padding-box,
+    linear-gradient(135deg, var(--acc-line), color-mix(in srgb, var(--acc-2) 22%, transparent), var(--hair)) border-box;
+  border-color: transparent;
+}
+.cx-weight i { background: var(--acc-grad); }
+.cx-dn { background: var(--acc-grad); -webkit-background-clip: text; background-clip: text; }
+
+/* ───────── Sidebar: modules, each with its own hue ───────── */
+.cx-outline > ol > li:nth-child(5n + 1) { --mh: var(--c-concept);  --mh-2: var(--c-concept-2);  --mh-ink: var(--c-concept-ink); }
+.cx-outline > ol > li:nth-child(5n + 2) { --mh: var(--c-worked);   --mh-2: var(--c-worked-2);   --mh-ink: var(--c-worked-ink); }
+.cx-outline > ol > li:nth-child(5n + 3) { --mh: var(--c-scenario); --mh-2: var(--c-scenario-2); --mh-ink: var(--c-scenario-ink); }
+.cx-outline > ol > li:nth-child(5n + 4) { --mh: var(--c-practice); --mh-2: var(--c-practice-2); --mh-ink: var(--c-practice-ink); }
+.cx-outline > ol > li:nth-child(5n + 5) { --mh: var(--c-quiz);     --mh-2: var(--c-quiz-2);     --mh-ink: var(--c-quiz-ink); }
+.cx-outline > ol > li > .cx-mod .cx-modn {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--mh, var(--acc)) 16%, transparent), color-mix(in srgb, var(--mh-2, var(--acc-2)) 12%, transparent));
+  color: var(--mh-ink, var(--acc-ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mh, var(--acc)) 22%, transparent);
+}
+.cx-outline > ol > li.on > .cx-mod .cx-modn {
+  background: linear-gradient(135deg, var(--mh, var(--acc)), var(--mh-2, var(--acc-2)));
+  color: var(--acc-glyph);
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--mh, var(--acc)) 70%, transparent);
+}
+.cx-outline > ol > li.on > .cx-mod {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--mh, var(--acc)) 7%, var(--panel-solid)), var(--panel-solid) 70%);
+  border-color: color-mix(in srgb, var(--mh, var(--acc)) 24%, transparent);
+}
+.cx-outline > ol > li > .cx-mod:hover { background: color-mix(in srgb, var(--mh, var(--acc)) 6%, transparent); }
+.cx-outline > ol > li.on > .cx-mod:hover { background: linear-gradient(135deg, color-mix(in srgb, var(--mh, var(--acc)) 7%, var(--panel-solid)), var(--panel-solid) 70%); }
+.cx-stages { border-left-color: color-mix(in srgb, var(--mh, var(--acc)) 26%, transparent); }
+
+/* ───────── Sidebar: stage list, each stage its own colour ───────── */
+.cx-stages > li:nth-child(1) { --sc: var(--c-hook);     --sc-ink: var(--c-hook-ink); }
+.cx-stages > li:nth-child(2) { --sc: var(--c-concept);  --sc-ink: var(--c-concept-ink); }
+.cx-stages > li:nth-child(3) { --sc: var(--c-worked);   --sc-ink: var(--c-worked-ink); }
+.cx-stages > li:nth-child(4) { --sc: var(--c-practice); --sc-ink: var(--c-practice-ink); }
+.cx-stages > li:nth-child(5) { --sc: var(--c-scenario); --sc-ink: var(--c-scenario-ink); }
+.cx-stages > li:nth-child(6) { --sc: var(--c-quiz);     --sc-ink: var(--c-quiz-ink); }
+.cx-stages .cx-sico {
+  border-radius: 7px; color: var(--sc-ink, var(--muted));
+  background: color-mix(in srgb, var(--sc, transparent) 11%, transparent);
+  transition: background-color .2s, color .2s;
+}
+.cx-stages button:hover:not(.on) { background: color-mix(in srgb, var(--sc, var(--acc)) 7%, transparent); }
+.cx-stages button.on .cx-sico { background: linear-gradient(135deg, var(--acc), var(--acc-2)); color: var(--acc-glyph); }
+.cx-side-active {
+  background: linear-gradient(90deg, var(--acc-soft), color-mix(in srgb, var(--acc) 3%, var(--panel-solid)) 75%), var(--panel-solid);
+  border-color: var(--acc-line);
+  box-shadow: inset 3px 0 0 var(--acc), 0 6px 16px -12px var(--glow);
+}
+
+/* ───────── Sidebar: finish group ───────── */
+.cx-finish li:nth-child(1) { --fc: var(--c-capstone); --fc-2: var(--c-capstone-2); --fc-ink: var(--c-capstone-ink); }
+.cx-finish li:nth-child(2) { --fc: var(--c-final);    --fc-2: var(--c-final-2);    --fc-ink: var(--c-final-ink); }
+.cx-fin .cx-fico {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--fc, var(--acc)) 16%, transparent), color-mix(in srgb, var(--fc-2, var(--acc-2)) 12%, transparent));
+  color: var(--fc-ink, var(--acc-ink));
+}
+.cx-fin.on .cx-fico, [data-theme="dark"] .cx-fin.on .cx-fico {
+  background: linear-gradient(135deg, var(--fc, var(--acc)), var(--fc-2, var(--acc-2)));
+  color: var(--acc-glyph);
+}
+.cx-fin:hover:not(.on) { background: color-mix(in srgb, var(--fc, var(--acc)) 7%, transparent); }
+.cx-fin.on { background: linear-gradient(135deg, color-mix(in srgb, var(--fc, var(--acc)) 8%, var(--panel-solid)), var(--panel-solid) 70%); border-color: color-mix(in srgb, var(--fc, var(--acc)) 26%, transparent); }
+.cx .cx-fico.big { background: var(--acc-grad); color: var(--acc-glyph); }
+
+/* ───────── Cards and stories ───────── */
+.cx-story { background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 5%, var(--panel-solid)), var(--panel-solid) 55%); }
+.cx-story::before { background: var(--acc-grad); }
+.cx-quote { color: var(--acc); opacity: .18; }
+.cx-take { background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 5%, var(--panel-solid)), var(--panel-solid) 60%) padding-box, var(--acc-grad) border-box; }
+.cx-card { box-shadow: 0 1px 0 rgba(255, 255, 255, .04), 0 10px 26px -22px var(--glow); }
+.cx-player { box-shadow: var(--shadow), 0 24px 50px -36px var(--glow); }
+
+/* concept player + playlist */
+.cx-pl-active { background: var(--acc-soft); border-color: var(--acc-line); }
+.cx-playlist button:hover:not(.on) { background: color-mix(in srgb, var(--acc) 6%, transparent); }
+.cx-playlist button.on .cx-pln { background: var(--acc-grad); color: var(--acc-glyph); }
+.cx-transcript summary:hover { color: var(--acc-ink); }
+
+/* ───────── Concept subtopics (defensive: classes may not exist yet) ───────── */
+.cx-topics { border-color: var(--hair); }
+.cx-topic { transition: background-color .2s, border-color .2s, box-shadow .2s, color .2s; }
+.cx-topic:hover:not(.on) { background: color-mix(in srgb, var(--acc) 6%, transparent); }
+.cx-topic.on {
+  background: linear-gradient(90deg, var(--acc-soft), color-mix(in srgb, var(--acc) 3%, var(--panel-solid)) 80%);
+  border-color: var(--acc-line);
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.cx-topn { background: var(--acc-soft); color: var(--acc-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc) 22%, transparent); }
+.cx-topic.on .cx-topn { background: var(--acc-grad); color: var(--acc-glyph); box-shadow: 0 6px 14px -8px var(--glow); }
+.cx-topic.done .cx-topn { background: var(--ok-bg); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok-line); }
+.cx-chip { background: var(--acc-soft); color: var(--acc-ink); box-shadow: inset 0 0 0 1px var(--acc-line); }
+
+/* ───────── Worked-example timeline ───────── */
+.cx-timeline li.open .cx-tnode { background: var(--acc-grad); border-color: transparent; color: var(--acc-glyph); box-shadow: 0 8px 18px -10px var(--glow); }
+.cx-timeline li.next .cx-tnode { border-color: var(--acc); color: var(--acc-ink); background: var(--acc-soft); }
+.cx-timeline li.open::before, .cx-timeline.all li::before { background: linear-gradient(var(--acc), var(--acc-2) 40%, var(--hair)); }
+.cx-timeline li.open .cx-tbody { box-shadow: inset 3px 0 0 var(--acc-line); }
+
+/* ───────── Practice / quiz options ───────── */
+.cx-itemn { color: var(--acc-ink); }
+.cx-opt:hover:not(:has(input:disabled)) { border-color: var(--acc-line); background: color-mix(in srgb, var(--acc) 5%, var(--panel-solid)); }
+.cx-opt.on:not(.right):not(.wrong) { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 8%, var(--panel-solid)); box-shadow: inset 0 0 0 1px var(--acc); }
+.cx-opt.on:not(.right):not(.wrong) .cx-letter { background: var(--acc-ink); border-color: var(--acc-ink); color: var(--primary-ink); }
+.cx-choice:hover:not(:disabled) { border-color: var(--acc-line); }
+.cx-choice.on { border-color: var(--acc); background: color-mix(in srgb, var(--acc) 7%, var(--panel-solid)); box-shadow: inset 0 0 0 1px var(--acc); }
+.cx-choice.on .cx-letter { background: var(--acc-ink); border-color: var(--acc-ink); color: var(--primary-ink); }
+
+/* quiz stats + submit bar */
+.cx-stats > div { background: linear-gradient(180deg, var(--acc-soft), transparent 75%), var(--panel-solid); border-color: color-mix(in srgb, var(--acc) 20%, var(--hair)); }
+.cx-stats > div:first-child b { color: var(--acc-ink); }
+.cx-submit { border-color: var(--acc-line); }
+.cx-result { background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 5%, var(--panel-solid)), var(--panel-solid) 60%); }
+
+/* ───────── Capstone / final ───────── */
+.cx-deliv .cx-card { box-shadow: inset 0 3px 0 color-mix(in srgb, var(--acc) 55%, transparent), 0 10px 26px -22px var(--glow); }
+.cx-rrow.head { background: var(--acc-soft); color: var(--acc-ink); }
+.cx-submitbox { border-color: var(--acc-line); background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 5%, var(--panel-solid)), var(--panel-solid) 60%); }
+.cx-cap-scen { border-color: var(--acc-line); background: var(--acc-soft); }
+.cx-finalbar span { border-color: color-mix(in srgb, var(--acc) 22%, var(--hair)); }
+.cx-finalbar b { color: var(--acc-ink); }
+
+/* placeholder tag stays on the warn palette, on an opaque base so stage tints never wash it out */
+.cx-phtag { background: linear-gradient(var(--warn-bg), var(--warn-bg)), var(--panel-solid); color: var(--warn); border-color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cx { transition: none; }
+}
