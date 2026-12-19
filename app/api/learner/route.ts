@@ -1,0 +1,31 @@
+import { learnerId, cleanProfile } from '@/lib/server/learner'
+import { learners } from '@/lib/server/store'
+import { errorResponse, jsonBody, noStore } from '@/lib/server/http'
+import { ApiError } from '@/lib/server/errors'
+
+/** The learner's saved onboarding profile. */
+export async function GET() {
+  try {
+    const id = await learnerId()
+    const rec = id ? await learners.get(id) : null
+    return Response.json({ profile: rec?.profile ?? null }, { headers: noStore })
+  } catch (e) {
+    return errorResponse(e)
+  }
+}
+
+/** Save the onboarding answers. Called by the onboarding app as answers change. */
+export async function PUT(req: Request) {
+  try {
+    const body = (await jsonBody(req)) as { profile?: unknown }
+    const profile = cleanProfile(body?.profile)
+    if (!profile) throw new ApiError('Missing profile.')
+    const id = await learnerId(true)
+    await learners.update(id, (r) => {
+      r.profile = profile
+    })
+    return Response.json({ ok: true }, { headers: noStore })
+  } catch (e) {
+    return errorResponse(e)
+  }
+}

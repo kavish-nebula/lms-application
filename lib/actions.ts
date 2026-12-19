@@ -519,6 +519,8 @@ export function closeDrawer() {
 export function replay() {
   const p = new URLSearchParams()
   p.set('theme', getTheme())
+  // a restart starts from blank answers instead of restoring the saved ones
+  p.set('restart', '1')
   if (EMBED()) p.set('embed', '1')
   location.search = p.toString()
 }

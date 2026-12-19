@@ -838,6 +838,7 @@ body[data-step="8"] #profileBtn:hover { transform: translateY(-1px); }
 .sfoot-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .slink { background: none; border: 0; color: var(--muted); font-size: 12.5px; cursor: pointer; padding: 5px 8px; border-radius: 8px; transition: color .2s, background-color .2s; }
 .slink:hover { color: var(--ink); background: color-mix(in srgb, var(--line) 60%, transparent); }
+a.btn, a.slink, a.ppop-btn { text-decoration: none; }
 
 /* header: dashboard button with a profile-completion ring */
 @property --pct { syntax: '<number>'; inherits: true; initial-value: 0; }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { store, useStore } from '@/lib/store'
 import { go, before, LAST, completeness, closeDrawer, openDrawer, edit, fieldName, roleName, replay, setCatalog, catalogTopic, catalogGoal } from '@/lib/actions'
 import { toggleTheme } from '@/lib/theme'
@@ -183,7 +184,7 @@ export default function Header() {
                         onClick={() => { setCatalog({ topic: hovT, previewId: c.id }); setExp(false) }}
                       >
                         <span className="mm-c-t">{c.title}</span>
-                        <span className="mm-c-m">{c.level} · {c.hrs} hrs{c.cert ? ' · certificate' : ''}</span>
+                        <span className="mm-c-m">{c.level}{c.hrs ? ` · ${c.hrs} hrs` : ''}{c.cert ? ' · certificate' : ''}</span>
                       </button>
                     ))}
                     <button
@@ -315,6 +316,19 @@ export default function Header() {
               <button className="ppop-btn" onClick={() => { setPop(false); go(7) }}>
                 My dashboard
               </button>
+              <Link className="ppop-btn" href="/lab" onClick={() => setPop(false)}>
+                Discovery Lab
+              </Link>
+              {S.enrolled.ai ? (
+                <Link className="ppop-btn" href="/course/ai" onClick={() => setPop(false)}>
+                  Continue the AI course
+                </Link>
+              ) : null}
+              {S.enrolled['course-template'] ? (
+                <Link className="ppop-btn" href="/course/course-template" onClick={() => setPop(false)}>
+                  Course template: six-stage modules
+                </Link>
+              ) : null}
               <button className="ppop-btn" onClick={replay} title="Reloads the onboarding with your theme">
                 Restart onboarding
               </button>

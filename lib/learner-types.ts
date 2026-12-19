@@ -1,0 +1,23 @@
+import type { Chip } from '@/lib/types'
+
+/** The onboarding answers, as saved against the learner (see lib/profile-sync.ts). */
+export interface LearnerProfile {
+  name: string
+  field: string | null
+  fieldOther: string
+  role: string | null
+  roleOther: string
+  goalText: string
+  chips: Chip[]
+  hours: number
+  weeks: number
+  rhythmDone: boolean
+  styles: Record<string, 0 | 1 | null>
+  /** how far through the style deck they got (mirrors OnboardingState.idx) */
+  styleIdx: number
+  deckDone: boolean
+  tutSeen: boolean
+  enrolled: Record<string, true>
+  /** highest onboarding step reached */
+  max: number
+}
