@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef } from 'react'
+import { useRouter } from 'next/navigation'
 import { store, useStore } from '@/lib/store'
 import { go, before, fieldName, setCatalog, catalogGoal, catalogPreview } from '@/lib/actions'
 import {
@@ -75,7 +76,16 @@ export default function CoursesStep() {
     if (S.step !== 8 && C.previewId) catalogPreview(null)
   }, [S.step]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const router = useRouter()
   const start = (c: PickedCourse) => {
+    // six-stage module courses open in the course player route
+    if (c.player) {
+      store.update((s) => {
+        s.enrolled = { ...s.enrolled, [c.id]: true }
+      })
+      router.push(`/course/${c.id}`)
+      return
+    }
     const built = !!BUILT_COURSES[c.id]
     // a course already on the path opens right away — no repeat warm-up
     if (S.enrolled[c.id]) {
@@ -165,9 +175,11 @@ export default function CoursesStep() {
                 <h3>{c.title}</h3>
                 <p className="cblurb">{c.blurb}</p>
                 <div className="cmeta">
-                  <span>
-                    <Ic paths={CLOCK_P} /> {c.hrs} hrs
-                  </span>
+                  {c.hrs ? (
+                    <span>
+                      <Ic paths={CLOCK_P} /> {c.hrs} hrs
+                    </span>
+                  ) : null}
                   <span>
                     <Ic paths={BARS_P} /> {c.level}
                   </span>
@@ -244,7 +256,7 @@ export default function CoursesStep() {
               <p className="cblurb">{open.blurb}</p>
               <div className="cpace">
                 <Ic paths={CLOCK_P} />
-                <span>{finishLine(open.hrs, S.hours)}</span>
+                <span>{open.hrs ? finishLine(open.hrs, S.hours) : `Paced around your ${S.hours} hrs/week`}</span>
               </div>
               <div className="cmods">
                 {open.modules.map((m, i) => (
@@ -252,15 +264,17 @@ export default function CoursesStep() {
                     <span className="cnum">{i + 1}</span>
                     <span className="cmod-t">{m.title}</span>
                     <span className="cmod-m">
-                      {m.lessons} {m.lessons === 1 ? 'lesson' : 'lessons'} · {m.mins} min
+                      {m.lessons} {m.lessons === 1 ? 'lesson' : 'lessons'}{m.mins ? ` · ${m.mins} min` : ''}
                     </span>
                   </div>
                 ))}
               </div>
               <div className="cmeta wide">
-                <span>
-                  <Ic paths={CLOCK_P} /> {open.hrs} hrs total
-                </span>
+                {open.hrs ? (
+                  <span>
+                    <Ic paths={CLOCK_P} /> {open.hrs} hrs total
+                  </span>
+                ) : null}
                 <span>{open.modules.reduce((n, m) => n + m.lessons, 0)} lessons</span>
                 {open.cert ? (
                   <span className="ok">
@@ -273,7 +287,13 @@ export default function CoursesStep() {
                   {S.enrolled[open.id] ? 'Continue course' : 'Start course'} <Ic paths={ARROW_P} strokeWidth={2} />
                 </button>
                 <span className="chint">
-                  {S.enrolled[open.id] ? 'You are enrolled — pick up any time.' : 'Starts inside Nebula KnowLab — your pace, your plan.'}
+                  {open.player
+                    ? S.enrolled[open.id]
+                      ? 'Picks up at the stage where you stopped.'
+                      : 'Opens module 1 at the problem hook. Every module and stage is open, and each module ends with a quiz.'
+                    : S.enrolled[open.id]
+                      ? 'You are enrolled — pick up any time.'
+                      : 'Starts inside Nebula KnowLab — your pace, your plan.'}
                 </span>
               </div>
             </div>

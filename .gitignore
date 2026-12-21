@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# learner records and AI cache written by the server
+/.data/
+
+# Office lock files
+~$*
