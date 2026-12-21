@@ -5,10 +5,10 @@ import { orbi } from './orbi'
 import { REDUCE, EMBED, $, $$, esc } from './env'
 import { FIELDS, STYLE_META, STYLE_N, styleCards, parse, TUT } from './data'
 import { getTheme } from './theme'
-import type { SwipeDir } from './types'
+import type { OnboardingState, SwipeDir } from './types'
 
 export const LAST = 7
-const ORDER = [-1, 0, 1, 2, 3, 5, 6, 7]
+const ORDER = [-1, 0, 1, 2, 3, 5, 6, 7, 8]
 const after = (n: number): number | undefined => ORDER[ORDER.indexOf(n) + 1]
 export const before = (n: number): number | undefined => ORDER[ORDER.indexOf(n) - 1]
 
@@ -173,6 +173,16 @@ const ENTER: Record<number, (prev: number) => void> = {
     orbi.say(`Your dashboard is ready${S.name ? ', <b>' + esc(S.name) + '</b>' : ''}. Tap the pencil to change anything.`, 'happy')
     orbi.wave()
   },
+  8: () => {
+    const S = store.get()
+    const topic = S.chips.find((c) => c.topic)
+    const subj = topic ? topic.label : fieldName()
+    orbi.say(
+      `This is your catalog, <b>${esc(subj)}</b> first. Tap a course to see the modules and your pace.`,
+      'happy',
+    )
+    setTimeout(() => $('#courseSearch')?.focus({ preventScroll: true }), 700)
+  },
 }
 
 /* ───────── Single-choice steps (field, role) ─────────
@@ -310,7 +320,14 @@ export function deckDown(e: { target: EventTarget | null; clientX: number; clien
   if (!el) return
   drag = { el, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }
   el.classList.add('dragging')
-  el.setPointerCapture(e.pointerId)
+  // capture keeps the drag alive if the pointer leaves the card; with an inactive
+  // pointer id (e.g. a programmatically dispatched event) it throws, but the drag
+  // still works through normal bubbling, so the failure is safe to ignore.
+  try {
+    el.setPointerCapture(e.pointerId)
+  } catch {
+    /* pointer not active — drag continues via bubbled pointermove/pointerup */
+  }
 }
 
 export function deckMove(e: { clientX: number; clientY: number }) {
@@ -448,13 +465,39 @@ export function endTutorial(run?: number) {
   }
 }
 
+/* ───────── Step 8: course-catalog filters, shared by the page and the header Explore menu ───────── */
+
+type CatalogPatch = Partial<OnboardingState['catalog']>
+
+export function setCatalog(patch: CatalogPatch) {
+  store.update((s) => {
+    s.catalog = { ...s.catalog, ...patch }
+  })
+}
+
+/** Jump straight into one category (clears the other filters so it reads clean). */
+export function catalogTopic(t: string) {
+  setCatalog({ topic: t, level: 'all', cert: false, fit: '', q: '', previewId: null })
+}
+
+/** Explore-by-goal shortcuts: certification prep or a lesson format. */
+export function catalogGoal(kind: 'cert' | 'expert' | 'short' | 'cheat') {
+  const S = store.get()
+  if (kind === 'cert') setCatalog({ cert: !S.catalog.cert, fit: '', topic: 'all', level: 'all', previewId: null })
+  else setCatalog({ fit: S.catalog.fit === kind ? '' : kind, cert: false, topic: 'all', level: 'all', previewId: null })
+}
+
+export function catalogPreview(id: string | null) {
+  setCatalog({ previewId: id })
+}
+
 /* ───────── Dashboard drawer: reachable from the header on every step ───────── */
 
 let lastFocus: HTMLElement | null = null
 
 export function openDrawer() {
   const S = store.get()
-  if (S.step < 0 || S.step === LAST) return
+  if (S.step < 0 || S.step >= LAST) return
   lastFocus = document.activeElement as HTMLElement | null
   store.update((s) => {
     s.drawerOpen = true
@@ -476,6 +519,8 @@ export function closeDrawer() {
 export function replay() {
   const p = new URLSearchParams()
   p.set('theme', getTheme())
+  // a restart starts from blank answers instead of restoring the saved ones
+  p.set('restart', '1')
   if (EMBED()) p.set('embed', '1')
   location.search = p.toString()
 }

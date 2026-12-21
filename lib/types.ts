@@ -70,4 +70,15 @@ export interface OnboardingState {
   snap: Record<number, boolean>
   drawerOpen: boolean
   greeting: string
+  /** courses the learner has started in the catalog (step 8) */
+  enrolled: Record<string, true>
+  /** course-catalog filters + which preview is open; shared by the page and the header Explore menu */
+  catalog: {
+    q: string
+    topic: string
+    level: string
+    cert: boolean
+    fit: '' | 'expert' | 'short' | 'cheat'
+    previewId: string | null
+  }
 }

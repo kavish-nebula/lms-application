@@ -8,7 +8,7 @@ export type Mood = 'idle' | 'happy' | 'think'
 // card would land; if that would cover anything on screen, it keeps the line
 // and shows a small dot instead. Tapping Orbi always reads the latest line.
 const BLOCKERS =
-  '.ocard, .tchip, .btn, .card.front, .sbtn, .sb span, .tcap, input, .fld, .panel, .count, .ctx, .qfoot, .deck-done, h2, .sub, .week, .eyebrow'
+  '.ocard, .tchip, .btn, .card.front, .sbtn, .sb span, .tcap, input, .fld, .panel, .count, .ctx, .qfoot, .deck-done, h2, .sub, .week, .eyebrow, .ccard, .ptile, .csearch'
 
 /**
  * Orbi, the hover-bot guide. The DOM nodes are rendered by React components
