@@ -15,6 +15,9 @@ import {
 } from '@/lib/data'
 import { orbi } from '@/lib/orbi'
 import { esc, $ } from '@/lib/env'
+import { openBrainGames } from '@/components/loader/boot'
+import { openCourse } from '@/lib/actions'
+import { BUILT_COURSES } from '@/lib/courseContent'
 import { Ic, css } from '@/components/Ic'
 
 /** Finish date for a course at the learner's weekly pace. */
@@ -73,13 +76,24 @@ export default function CoursesStep() {
   }, [S.step]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const start = (c: PickedCourse) => {
-    const first = !S.enrolled[c.id]
-    store.update((s) => {
-      s.enrolled[c.id] = true
-    })
-    if (first) {
-      orbi.say(`<b>${esc(c.title)}</b> is on your path now — paced around your week.`, 'happy')
+    const built = !!BUILT_COURSES[c.id]
+    // a course already on the path opens right away — no repeat warm-up
+    if (S.enrolled[c.id]) {
+      if (built) openCourse(c.id)
+      return
     }
+    // first start: the brain games warm up the wait, then the course opens.
+    // courses without a built player are marked on the path and stay in the catalog.
+    openBrainGames({
+      label: `Starting ${c.title}`,
+      onDone: () => {
+        store.update((s) => {
+          s.enrolled[c.id] = true
+        })
+        if (built) openCourse(c.id)
+        else orbi.say(`<b>${esc(c.title)}</b> is on your path now — paced around your week.`, 'happy')
+      },
+    })
   }
 
   const subject = S.chips.find((c) => c.topic)?.label || fieldName() || 'you'

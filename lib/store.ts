@@ -65,5 +65,6 @@ export const store = new Store<OnboardingState>({
   drawerOpen: false,
   greeting: 'Welcome',
   enrolled: {},
+  activeCourse: null,
   catalog: { q: '', topic: 'all', level: 'all', cert: false, fit: '', previewId: null },
 })

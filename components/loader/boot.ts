@@ -13,8 +13,10 @@ export const loaderBoot = `(function () {
   var KIT = '/loader/cognitive-loader.js';
   var SHOW_AFTER = 300;
   var HANDS_UP = 20000;
+  var WARMUP = 8000; // on demand the games are a warm-up: ready the Enter button sooner
   var up = false, done = false, played = false;
   var host, inst, born, timers = [];
+  var onDone = null, label = 'Starting Nebula KnowLab';
 
   function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
   function clear() { timers.forEach(clearTimeout); timers = []; }
@@ -36,8 +38,11 @@ export const loaderBoot = `(function () {
     inst.destroy();
     inst = null;
     host.remove();
-    // other listeners of this same key press or click still see the games as up
-    setTimeout(function () { up = false; }, 0);
+    var cb = onDone;
+    onDone = null;
+    // other listeners of this same key press or click still see the games as up;
+    // the follow-up action (start the session) runs right after they are gone
+    setTimeout(function () { up = false; if (cb) cb(); }, 0);
   }
 
   function show() {
@@ -47,6 +52,8 @@ export const loaderBoot = `(function () {
     host = document.createElement('div');
     host.id = 'cl-host';
     document.body.appendChild(host);
+    // the kit stays loaded after its first use, so later warm-ups skip the fetch
+    if (window.CognitiveLoader) return mount();
     var kit = document.createElement('script');
     kit.src = KIT;
     kit.onload = mount;
@@ -63,7 +70,7 @@ export const loaderBoot = `(function () {
       autoSimulate: false,
       onEnterApp: enter
     });
-    inst.setProgress(0, 'Starting Nebula KnowLab');
+    inst.setProgress(0, label);
     host.classList.add('is-up');
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches && host.animate) {
       host.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
@@ -74,8 +81,10 @@ export const loaderBoot = `(function () {
     // <html> is the one element React lets scripts change before startup (suppressHydrationWarning)
     document.documentElement.classList.add('nkl-loading');
     later(tick, 250);
-    // the app never signalled it is ready: let the learner in by hand
-    later(function () { if (inst && !done) inst.complete(); }, HANDS_UP);
+    // the app never signalled it is ready: let the learner in by hand.
+    // done=true stops the ticker, so the completed bar stays at 100%.
+    // (with a follow-up action queued, the games are a short warm-up, not a slow start)
+    later(function () { if (inst && !done) { done = true; inst.complete(); } }, onDone ? WARMUP : HANDS_UP);
   }
 
   function touch() { played = true; }
@@ -89,7 +98,18 @@ export const loaderBoot = `(function () {
       inst.complete();
       if (!played) later(enter, 600);
     },
-    active: function () { return up; }
+    active: function () { return up; },
+    // on demand: the games stand in for the wait before a session or course starts
+    open: function (opts) {
+      opts = opts || {};
+      if (up) return;
+      clear();
+      done = false;
+      played = false;
+      label = typeof opts.label === 'string' && opts.label ? opts.label : 'Starting Nebula KnowLab';
+      onDone = typeof opts.onDone === 'function' ? opts.onDone : null;
+      show();
+    }
   };
 
   requestAnimationFrame(function () { later(show, SHOW_AFTER); });
@@ -97,9 +117,24 @@ export const loaderBoot = `(function () {
 
 declare global {
   interface Window {
-    NklLoader?: { ready: () => void; active: () => boolean }
+    NklLoader?: {
+      ready: () => void
+      active: () => boolean
+      open?: (opts?: { onDone?: () => void; label?: string }) => void
+    }
+    CognitiveLoader?: { mount: (host: HTMLElement, opts: Record<string, unknown>) => unknown }
   }
 }
 
 /** True while the games are on screen, so the app's keyboard shortcuts stay out of their way. */
 export const loaderActive = (): boolean => typeof window !== 'undefined' && !!window.NklLoader?.active()
+
+/**
+ * Show the brain games on demand — e.g. as the warm-up while a session or course
+ * is being prepared. `opts.onDone` runs once the learner leaves the games,
+ * `opts.label` sets the progress status line.
+ */
+export const openBrainGames = (opts?: { onDone?: () => void; label?: string }): void => {
+  if (typeof window === 'undefined') return
+  window.NklLoader?.open?.(opts)
+}

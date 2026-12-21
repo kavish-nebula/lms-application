@@ -5,6 +5,7 @@ import { F, RO, answered, completeness, edit, fieldName, roleName, minsPerDay, g
 import { FIELDS, STYLE_META, ART, ROLE_IC, PERSON_P, ARROW_P, PLAY_P, PENCIL_P, ST_IC, roleIcon } from '@/lib/data'
 import { orbi } from '@/lib/orbi'
 import { esc } from '@/lib/env'
+import { openBrainGames } from '@/components/loader/boot'
 import { Ic, css } from './Ic'
 
 function EditIc({ step, what }: { step: number; what: string }) {
@@ -84,7 +85,16 @@ export default function Dashboard({ compact }: { compact: boolean }) {
           ))}
         </div>
       </div>
-      <button className="btn" onClick={() => orbi.say(`Starting a session on <b>${esc(S.goalText)}</b>.`, 'happy', true)}>
+      {/* the brain games warm up the wait, then the session message lands */}
+      <button
+        className="btn"
+        onClick={() =>
+          openBrainGames({
+            label: 'Preparing your session',
+            onDone: () => orbi.say(`Starting a session on <b>${esc(S.goalText)}</b>.`, 'happy', true),
+          })
+        }
+      >
         Start session <Ic paths={PLAY_P} />
       </button>
     </div>

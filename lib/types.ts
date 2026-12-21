@@ -72,6 +72,8 @@ export interface OnboardingState {
   greeting: string
   /** courses the learner has started in the catalog (step 8) */
   enrolled: Record<string, true>
+  /** the course currently open in the player (step 9); null = none */
+  activeCourse: string | null
   /** course-catalog filters + which preview is open; shared by the page and the header Explore menu */
   catalog: {
     q: string
