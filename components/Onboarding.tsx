@@ -1,12 +1,14 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
+import Link from 'next/link'
 import { store, useStore } from '@/lib/store'
 import { go, swipe, openDrawer, closeDrawer, replay } from '@/lib/actions'
 import { toggleTheme } from '@/lib/theme'
 import { EMBED, $, $$ } from '@/lib/env'
 import { orbi } from '@/lib/orbi'
 import { pointer } from '@/lib/pointer'
+import { startProfileSync } from '@/lib/profile-sync'
 import Sky from './Sky'
 import Header from './Header'
 import Orbi from './Orbi'
@@ -50,6 +52,8 @@ export default function Onboarding() {
   useEffect(() => {
     document.body.dataset.step = String(store.get().step)
     if (EMBED()) document.body.classList.add('embed')
+    // answers are saved against the learner and restored on return (no UI change)
+    const stopSync = startProfileSync()
 
     // keyboard: T theme · D dashboard · numbers pick a card · arrows swipe
     const onKey = (e: KeyboardEvent) => {
@@ -99,6 +103,7 @@ export default function Onboarding() {
     addEventListener('pointermove', onMove)
     addEventListener('pointerdown', onDown)
     return () => {
+      stopSync()
       removeEventListener('keydown', onKey)
       removeEventListener('pointermove', onMove)
       removeEventListener('pointerdown', onDown)
@@ -129,6 +134,7 @@ export default function Onboarding() {
             <div className="sfoot-links">
               <button className="slink" onClick={() => go(7)}>Dashboard</button>
               <button className="slink" onClick={() => go(8)}>Courses</button>
+              <Link className="slink" href="/lab">Discovery Lab</Link>
               <button className="slink" onClick={replay}>Restart onboarding</button>
             </div>
           </footer>

@@ -1,0 +1,87 @@
+import 'server-only'
+import { cookies } from 'next/headers'
+import { FIELDS, STYLE_N } from '@/lib/data'
+import type { LearnerProfile } from '@/lib/learner-types'
+import { validLearnerId } from './store'
+
+/* ───────── Who is this learner? ─────────
+   There is no sign-in yet, so each browser gets an anonymous learner id in an
+   httpOnly cookie, and everything is stored against that id. When real
+   accounts arrive, map the account to this id (or replace this function). */
+
+const COOKIE = 'nkl_lid'
+
+/** The learner id from the cookie; creates one (and sets the cookie) when asked to. */
+export async function learnerId(create: true): Promise<string>
+export async function learnerId(create?: false): Promise<string | null>
+export async function learnerId(create = false): Promise<string | null> {
+  const jar = await cookies()
+  const id = jar.get(COOKIE)?.value
+  if (validLearnerId(id)) return id
+  if (!create) return null
+  const fresh = crypto.randomUUID()
+  jar.set(COOKIE, fresh, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 60 * 60 * 24 * 365,
+  })
+  return fresh
+}
+
+/* ───────── Profile validation: never trust what the browser sends ───────── */
+
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '')
+const int = (v: unknown, lo: number, hi: number, dflt: number) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : dflt
+
+export function cleanProfile(raw: unknown): LearnerProfile | null {
+  if (!raw || typeof raw !== 'object') return null
+  const r = raw as Record<string, unknown>
+  const field = FIELDS.find((f) => f.id === r.field) ?? null
+  const role = field?.roles.find((x) => x.id === r.role) ?? null
+
+  const chips = Array.isArray(r.chips)
+    ? r.chips
+        .filter((c): c is { label: string; topic: boolean } => !!c && typeof c === 'object' && typeof (c as { label?: unknown }).label === 'string')
+        .slice(0, 12)
+        .map((c) => ({ label: c.label.slice(0, 48), topic: !!c.topic }))
+    : []
+
+  const styles: Record<string, 0 | 1 | null> = {}
+  if (r.styles && typeof r.styles === 'object') {
+    for (const k of ['expert', 'short', 'cheat']) {
+      const v = (r.styles as Record<string, unknown>)[k]
+      if (v === 0 || v === 1 || v === null) styles[k] = v
+    }
+  }
+
+  const enrolled: Record<string, true> = {}
+  if (r.enrolled && typeof r.enrolled === 'object') {
+    for (const k of Object.keys(r.enrolled).slice(0, 50)) if (/^[a-z0-9-]{1,32}$/.test(k)) enrolled[k] = true
+  }
+
+  return {
+    name: str(r.name, 40).trim(),
+    field: field?.id ?? null,
+    fieldOther: field?.id === 'other' ? str(r.fieldOther, 60) : '',
+    role: role?.id ?? null,
+    roleOther: role?.id === 'else' ? str(r.roleOther, 60) : '',
+    goalText: str(r.goalText, 300),
+    chips,
+    hours: int(r.hours, 1, 20, 5),
+    weeks: int(r.weeks, 4, 52, 12),
+    rhythmDone: !!r.rhythmDone,
+    styles,
+    styleIdx: int(r.styleIdx, 0, STYLE_N, 0),
+    deckDone: !!r.deckDone,
+    tutSeen: !!r.tutSeen,
+    enrolled,
+    max: int(r.max, -1, 8, -1),
+  }
+}
+
+/** Has the learner told us anything we can personalise from? */
+export const hasAnswers = (p: LearnerProfile | null): p is LearnerProfile =>
+  !!p && (!!p.field || !!p.role || p.chips.length > 0 || !!p.name)
