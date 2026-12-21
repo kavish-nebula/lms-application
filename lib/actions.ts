@@ -183,6 +183,11 @@ const ENTER: Record<number, (prev: number) => void> = {
     )
     setTimeout(() => $('#courseSearch')?.focus({ preventScroll: true }), 700)
   },
+  9: () => {
+    const S = store.get()
+    const title = S.activeCourse ? 'your course' : 'the catalog'
+    orbi.say(`Welcome to <b>${esc(title)}</b> — every module runs the same path: hook, concepts, example, practice, quiz.`, 'happy')
+  },
 }
 
 /* ───────── Single-choice steps (field, role) ─────────
@@ -489,6 +494,17 @@ export function catalogGoal(kind: 'cert' | 'expert' | 'short' | 'cheat') {
 
 export function catalogPreview(id: string | null) {
   setCatalog({ previewId: id })
+}
+
+/* ───────── Step 9: the course player (fully built courses) ───────── */
+
+/** Open (or close, with null) the course player. Passing null returns to the catalog. */
+export function openCourse(id: string | null) {
+  store.update((s) => {
+    s.activeCourse = id
+  })
+  if (id == null) go(8)
+  else go(9)
 }
 
 /* ───────── Dashboard drawer: reachable from the header on every step ───────── */

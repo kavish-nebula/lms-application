@@ -8,6 +8,7 @@ import { toggleTheme } from '@/lib/theme'
 import { EMBED, $, $$ } from '@/lib/env'
 import { orbi } from '@/lib/orbi'
 import { pointer } from '@/lib/pointer'
+import { loaderActive } from '@/components/loader/boot'
 import { startProfileSync } from '@/lib/profile-sync'
 import Sky from './Sky'
 import Header from './Header'
@@ -22,6 +23,7 @@ import RhythmStep from './screens/RhythmStep'
 import StyleStep from './screens/StyleStep'
 import DashboardStep from './screens/DashboardStep'
 import CoursesStep from './screens/CoursesStep'
+import CourseStep from './screens/CourseStep'
 
 const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: -1, label: 'Welcome', children: <Welcome /> },
@@ -33,6 +35,7 @@ const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: 6, label: 'Learning style', children: <StyleStep /> },
   { step: 7, label: 'Your dashboard', children: <DashboardStep /> },
   { step: 8, label: 'Choose your courses', children: <CoursesStep /> },
+  { step: 9, label: 'Your course', children: <CourseStep /> },
 ]
 
 /** One onboarding screen: active, animating out, or hidden. */
@@ -57,6 +60,7 @@ export default function Onboarding() {
 
     // keyboard: T theme · D dashboard · numbers pick a card · arrows swipe
     const onKey = (e: KeyboardEvent) => {
+      if (loaderActive()) return
       const S = store.get()
       if (S.step === -1 && e.key === 'Enter' && !(e.target as HTMLElement).closest?.('button')) go(0)
       if (e.key === 'Escape' && S.drawerOpen) {
