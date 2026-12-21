@@ -1036,4 +1036,206 @@ body[data-step="-1"] .nova, body[data-step="0"] .nova { opacity: 0 !important; t
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}/* ------------- Step 9: course player (built course: hook ? concepts ? example ? practice ? quiz) ------------- */
+body[data-step="9"] .screen.active { max-width: 1120px; align-self: start; padding-top: 26px; }
+.cs-page { width: 100%; }
+
+/* top: course identity + overall progress */
+.cs-top { display: grid; gap: 12px; margin-bottom: 18px; }
+.cs-top .link { display: inline-flex; align-items: center; gap: 6px; justify-self: start; }
+.cs-top .link svg { width: 14px; height: 14px; }
+.cs-id { display: flex; align-items: center; gap: 16px; }
+.cs-id .cart { width: 54px; height: 54px; border-radius: 16px; }
+.cs-id .cart svg { width: 26px; height: 26px; }
+.cs-id h2.title { font-size: clamp(24px, 3vw, 34px); }
+.cs-id .sub { margin-top: 4px; font-size: 14.5px; }
+.cs-badges { display: flex; gap: 8px; flex-wrap: wrap; }
+.cs-prog {
+  position: relative; height: 34px; border-radius: 999px; overflow: hidden;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 80%, transparent);
 }
+.cs-prog i {
+  position: absolute; inset: 0; width: var(--p, 0%); border-radius: 999px;
+  background: linear-gradient(90deg, var(--g1, var(--primary)), var(--g2, var(--primary-soft)));
+  transition: width .5s cubic-bezier(.2,.7,.2,1);
+}
+.cs-prog span {
+  position: relative; display: flex; align-items: center; height: 100%; padding: 0 14px;
+  font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums;
+  mix-blend-mode: difference; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.25);
+}
+.cs-complete {
+  display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--ink); font-size: 14px;
+  animation: rise .5s cubic-bezier(.2,.8,.2,1) both;
+}
+.cs-complete svg { width: 18px; height: 18px; color: var(--primary); flex: none; }
+
+/* layout: rail + main */
+.cs-grid { display: grid; grid-template-columns: 280px 1fr; gap: 18px; align-items: start; }
+
+.cs-rail {
+  position: sticky; top: 92px; display: grid; gap: 8px; padding: 12px; border-radius: 18px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(10px); box-shadow: var(--shadow-sm);
+}
+.cs-rail-h { font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 6px 8px 2px; }
+.cs-mod {
+  display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; padding: 10px; border-radius: 12px;
+  border: 1px solid transparent; background: none; cursor: pointer; font-family: inherit;
+  transition: background-color .15s, border-color .2s;
+}
+.cs-mod:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.cs-mod.on { background: color-mix(in srgb, var(--g1, var(--primary)) 12%, transparent); border-color: color-mix(in srgb, var(--g1, var(--primary)) 38%, transparent); }
+.cs-num {
+  width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; flex: none;
+  background: color-mix(in srgb, var(--g1, var(--primary)) 14%, transparent); color: var(--ink);
+  font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.cs-num svg { width: 15px; height: 15px; color: var(--primary); }
+.cs-mod.full .cs-num { background: color-mix(in srgb, var(--primary) 22%, transparent); }
+.cs-mod-t { min-width: 0; display: grid; gap: 1px; }
+.cs-mod-t b { font-size: 13px; font-weight: 500; color: var(--ink); line-height: 1.3; }
+.cs-mod-t small { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cs-outcomes { border-top: 1px dashed var(--line); margin-top: 8px; padding-top: 8px; }
+.cs-outcomes ul { display: grid; gap: 5px; padding: 4px 8px 6px 10px; margin: 0; }
+.cs-outcomes li { font-size: 12.5px; color: var(--ink-2); line-height: 1.4; }
+
+/* the active module */
+.cs-main { min-width: 0; display: grid; gap: 14px; }
+.cs-modhead { display: grid; gap: 8px; }
+.cs-modhead .eyebrow { margin-bottom: 0; }
+.cs-modhead h3 { font-size: clamp(21px, 2.6vw, 28px); font-weight: 500; letter-spacing: -.02em; }
+.cs-modhead p { font-size: 14px; color: var(--ink-2); margin: 0; }
+.cs-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cs-step {
+  display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px 0 6px; border-radius: 999px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 80%, transparent);
+  font: inherit; font-size: 12px; color: var(--ink-2); cursor: pointer;
+  transition: border-color .2s, background-color .2s, color .2s;
+}
+.cs-step:hover { border-color: color-mix(in srgb, var(--g1, var(--primary)) 50%, transparent); color: var(--ink); }
+.cs-step i {
+  width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: color-mix(in srgb, var(--g1, var(--primary)) 16%, transparent);
+  font-style: normal; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.cs-step i svg { width: 11px; height: 11px; color: var(--primary); }
+.cs-step.did { color: var(--ink); border-color: color-mix(in srgb, var(--primary) 42%, transparent); }
+
+/* one part of the teaching path */
+.cs-part {
+  scroll-margin-top: 96px; display: grid; gap: 12px; padding: 18px; border-radius: 18px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 84%, transparent);
+  backdrop-filter: blur(10px); box-shadow: var(--shadow-sm);
+}
+.cs-part-h { display: flex; align-items: center; gap: 11px; }
+.cs-part-ic {
+  width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex: none;
+  background: linear-gradient(135deg, var(--g1, var(--primary)), var(--g2, var(--primary-soft)));
+}
+.cs-part-ic svg { width: 17px; height: 17px; stroke: #fff; }
+.cs-part-h b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.cs-part-h small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+.cs-part-f { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cs-did { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--primary); }
+.cs-did svg { width: 13px; height: 13px; }
+
+/* 1 � problem hook */
+.cs-hook { display: grid; gap: 12px; font-size: 14.5px; color: var(--ink-2); line-height: 1.6; }
+.cs-hook p { margin: 0; }
+.cs-hook-q {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 12px;
+  border-left: 3px solid var(--g1, var(--primary));
+  background: color-mix(in srgb, var(--g1, var(--primary)) 10%, transparent);
+  color: var(--ink); font-weight: 500; font-size: 14px;
+}
+.cs-hook-q svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--g1, var(--primary)); }
+
+/* 2 � concepts */
+.cs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.cs-card {
+  display: grid; gap: 5px; align-content: start; padding: 13px 14px; border-radius: 13px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.cs-card b { font-size: 13.5px; font-weight: 600; color: var(--g1, var(--primary)); }
+.cs-card p { margin: 0; font-size: 12.8px; color: var(--ink-2); line-height: 1.5; }
+
+/* 3 � worked example */
+.cs-ex { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.cs-ex li { display: flex; gap: 12px; }
+.cs-ex-n {
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; margin-top: 1px;
+  border: 1.5px solid var(--g1, var(--primary)); color: var(--g1, var(--primary));
+  font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.cs-ex b { display: block; font-size: 13.5px; font-weight: 600; color: var(--ink); margin-bottom: 2px; }
+.cs-ex p { margin: 0; font-size: 13.5px; color: var(--ink-2); line-height: 1.55; }
+.cs-take {
+  padding: 12px 14px; border-radius: 12px; font-size: 13.5px; color: var(--ink); line-height: 1.5;
+  border: 1px dashed color-mix(in srgb, var(--g1, var(--primary)) 45%, transparent);
+  background: color-mix(in srgb, var(--g1, var(--primary)) 7%, transparent);
+}
+
+/* 4 � guided practice */
+.cs-task {
+  display: grid; gap: 6px; padding: 13px 14px; border-radius: 13px;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+.cs-task b { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cs-task p { margin: 0; font-size: 14px; color: var(--ink); line-height: 1.55; }
+.cs-hints { display: grid; gap: 8px; justify-items: start; }
+.cs-hint { font-size: 13px; color: var(--ink-2); line-height: 1.5; padding: 10px 13px; border-radius: 11px; background: color-mix(in srgb, var(--primary) 7%, transparent); animation: rise .35s ease both; }
+.cs-hint-n { font-weight: 600; color: var(--primary); margin-right: 6px; }
+.cs-sol { display: grid; gap: 8px; }
+.cs-sol b { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.cs-sol pre {
+  margin: 0; padding: 14px; border-radius: 13px; overflow-x: auto; font-size: 12.5px; line-height: 1.55;
+  background: color-mix(in srgb, var(--ink) 88%, transparent); color: var(--word);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; animation: rise .35s ease both;
+}
+
+/* 5 � quiz assessment */
+.cs-quiz { display: grid; gap: 14px; }
+.cs-q { display: grid; gap: 9px; padding: 13px; border-radius: 13px; border: 1px solid var(--line); }
+.cs-q.ok { border-color: color-mix(in srgb, var(--primary) 45%, transparent); }
+.cs-q.no { border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.cs-q > b { font-size: 13.5px; font-weight: 600; color: var(--ink); line-height: 1.45; }
+.cs-opts { display: grid; gap: 7px; }
+.cs-opt {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 9px 12px;
+  border-radius: 10px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 65%, transparent);
+  font: inherit; font-size: 13px; color: var(--ink-2); cursor: pointer;
+  transition: border-color .15s, background-color .15s, color .15s;
+}
+.cs-opt:hover { border-color: color-mix(in srgb, var(--g1, var(--primary)) 50%, transparent); color: var(--ink); }
+.cs-opt.sel { border-color: var(--g1, var(--primary)); background: color-mix(in srgb, var(--g1, var(--primary)) 10%, transparent); color: var(--ink); }
+.cs-opt.ok { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--ink); }
+.cs-opt.no { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.cs-opt:disabled { cursor: default; }
+.cs-opt-n {
+  width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center; flex: none;
+  border: 1px solid currentColor; font-size: 10.5px; font-weight: 600;
+}
+.cs-why { font-size: 12.8px; color: var(--ink-2); line-height: 1.5; }
+.cs-why b { color: var(--ink); }
+.cs-score {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--line); font-size: 13.5px; color: var(--ink-2);
+}
+.cs-score svg { width: 18px; height: 18px; color: var(--primary); flex: none; }
+.cs-score b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.cs-score.pass { border-color: color-mix(in srgb, var(--primary) 45%, transparent); background: color-mix(in srgb, var(--primary) 10%, transparent); }
+.cs-score .btn { margin-left: auto; }
+
+/* module footer nav */
+.cs-nav { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0 8px; }
+
+@media (max-width: 900px) {
+  .cs-grid { grid-template-columns: 1fr; }
+  .cs-rail { position: static; }
+  .cs-id { flex-direction: column; align-items: flex-start; gap: 10px; }
+}
+
+/* rebuilt */

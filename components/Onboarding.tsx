@@ -23,6 +23,7 @@ import RhythmStep from './screens/RhythmStep'
 import StyleStep from './screens/StyleStep'
 import DashboardStep from './screens/DashboardStep'
 import CoursesStep from './screens/CoursesStep'
+import CourseStep from './screens/CourseStep'
 
 const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: -1, label: 'Welcome', children: <Welcome /> },
@@ -34,6 +35,7 @@ const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: 6, label: 'Learning style', children: <StyleStep /> },
   { step: 7, label: 'Your dashboard', children: <DashboardStep /> },
   { step: 8, label: 'Choose your courses', children: <CoursesStep /> },
+  { step: 9, label: 'Your course', children: <CourseStep /> },
 ]
 
 /** One onboarding screen: active, animating out, or hidden. */
