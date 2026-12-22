@@ -275,7 +275,7 @@ export default function ModuleEditor({ id }: { id: string }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div data-stage={STAGE_OF[section]} className={`cx mx sx ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer' : ''}`}>
+      <div data-stage={STAGE_OF[section]} className={`cx mx sx ${collapsed ? 'collapsed' : ''} ${drawer ? 'side-open' : ''}`}>
         <a href="#cx-stage" className="cx-skip">
           Skip to the form
         </a>
@@ -457,6 +457,9 @@ export default function ModuleEditor({ id }: { id: string }) {
                         <button role="menuitem" className="cx-link" onClick={() => (setMenu(false), setPanel('checks'))}>
                           <Svg d={P.check} /> Publish checks
                         </button>
+                        <Link role="menuitem" className="cx-link" href={`/studio/modules/${rec.id}/editions`}>
+                          <Svg d={I.users} /> Versions by field
+                        </Link>
                         {rec.live ? (
                           <Link role="menuitem" className="cx-link" href={`/module/${rec.id}`} target="_blank">
                             <Svg d={I.external} /> Open the live version

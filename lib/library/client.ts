@@ -2,7 +2,7 @@
 
 import { Store, useStore } from '@/lib/store'
 import { nextStage } from './rules'
-import type { EventResult, ModuleEvent, ModulePayload, PlayerPrefs, QuizResult, StageId } from './types'
+import type { AskReply, EventResult, ModuleEvent, ModulePayload, PlayerPrefs, QuizResult, SeeRef, StageId } from './types'
 
 /* ───────── Module player client state ─────────
    The server owns progress and grading. This store holds the latest payload
@@ -31,6 +31,14 @@ export interface PlayerUI {
   topic: number
   /** the cheat sheet panel */
   sheet: boolean
+  /** a lesson step to open on, after "see where this is explained" (n changes each time, so asking twice works) */
+  focus: { topic: number; step: number; n: number } | null
+  /** where the learner came from, for the way back */
+  back: { stage: StageId; topic: number; itemId: string; label: string } | null
+  /** the Ask panel, and what was said in it (gone when the page closes) */
+  askOpen: boolean
+  asking: boolean
+  chat: { id: number; q: string; reply: AskReply | null; error?: string }[]
 }
 
 export const player = new Store<PlayerUI>({
@@ -47,6 +55,11 @@ export const player = new Store<PlayerUI>({
   dir: 1,
   topic: 0,
   sheet: false,
+  focus: null,
+  back: null,
+  askOpen: false,
+  asking: false,
+  chat: [],
 })
 
 export const usePlayer = () => useStore(player)
@@ -88,6 +101,11 @@ export async function loadPlayer(base: string) {
     s.quizResult = null
     s.precheckResult = null
     s.sheet = false
+    s.focus = null
+    s.back = null
+    s.askOpen = false
+    s.asking = false
+    s.chat = []
   })
   try {
     const data = await api<ModulePayload>('')
@@ -153,6 +171,8 @@ export function openStage(stage: StageId, topic?: number) {
     s.view = 'stage'
     s.stage = stage
     s.notice = null
+    s.focus = null
+    s.back = null
   })
   if (!d.lock) void send({ type: 'visit', stage }, true)
 }
@@ -169,6 +189,64 @@ export function openView(view: 'precheck' | 'finish') {
 export function openTopic(i: number) {
   player.update((s) => {
     s.topic = i
+    s.focus = null
+  })
+}
+
+/** Bring something on the page into view once the screen has settled. */
+const showSoon = (find: () => Element | null, block: ScrollLogicalPosition = 'center') => setTimeout(() => find()?.scrollIntoView({ block, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 480)
+
+/** Open the lesson step that explains something, remembering the question it was asked from. */
+export function openSee(see: SeeRef, from?: { itemId: string; label: string }) {
+  const s0 = player.get()
+  const came = from && s0.view === 'stage' ? { stage: s0.stage, topic: s0.topic, ...from } : null
+  if (s0.view !== 'stage' || s0.stage !== 'concept') openStage('concept', see.topic)
+  player.update((s) => {
+    s.topic = see.topic
+    s.focus = { topic: see.topic, step: see.step, n: (s0.focus?.n ?? 0) + 1 }
+    s.back = came
+    s.askOpen = false
+  })
+  showSoon(() => document.querySelector('.cx-topic.on .mx-stepper'), 'start')
+}
+
+/** Back to the question the learner came from. */
+export function goBack() {
+  const b = player.get().back
+  if (!b) return
+  if (b.stage === 'concept') openTopic(b.topic)
+  else openStage(b.stage)
+  player.update((s) => {
+    s.back = null
+  })
+  showSoon(() => document.getElementById(b.itemId))
+}
+
+export function toggleAsk(open?: boolean) {
+  player.update((s) => {
+    s.askOpen = open ?? !s.askOpen
+    if (s.askOpen) s.sheet = false
+  })
+}
+
+let turns = 0
+export async function ask(question: string) {
+  const id = ++turns
+  player.update((s) => {
+    s.asking = true
+    s.chat = [...s.chat, { id, q: question, reply: null }]
+  })
+  let done: Partial<PlayerUI['chat'][number]>
+  try {
+    done = { reply: await api<AskReply>('/ask', { method: 'POST', body: JSON.stringify({ question }) }) }
+  } catch (e) {
+    done = { error: (e as Error).message }
+  }
+  // the learner may have left meanwhile, or opened a module again with an empty chat
+  if (!player.get().chat.some((c) => c.id === id)) return
+  player.update((s) => {
+    s.asking = false
+    s.chat = s.chat.map((c) => (c.id === id ? { ...c, ...done } : c))
   })
 }
 
@@ -181,6 +259,7 @@ export function clearQuizResult() {
 export function toggleSheet(open?: boolean) {
   player.update((s) => {
     s.sheet = open ?? !s.sheet
+    if (s.sheet) s.askOpen = false
   })
 }
 

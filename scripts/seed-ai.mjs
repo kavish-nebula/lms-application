@@ -7,8 +7,19 @@
 // local Kokoro voice (scripts/narrate.mjs); set NARRATE=0 to skip that (the browser then
 // reads the narration aloud). Set UPDATE=1 to publish a new version of modules already live,
 // and ONLY=slug,slug to limit it to some of them.
+//
+// A module's versions for a field (scripts/content/ai/editions) are saved with it, as drafts a
+// person still has to read and approve in the Studio (Modules, then Versions by field). On your own
+// computer, APPROVE=1 approves them as the admin above, so you can try them as a learner.
+// EDITIONS=only leaves the modules as they are and loads just the versions.
 
-import { narrate } from './narrate.mjs'
+import './ts.mjs'
+import { resolve } from 'node:path'
+import { bindEdition } from './content/helpers.mjs'
+import { checkDoc, checkEdition, editionsFor } from './content/check.mjs'
+import { narrate, narrateEdition } from './narrate.mjs'
+
+const { mergeEdition } = await import('../lib/library/editions.ts')
 
 const BASE = process.argv[2] || 'http://localhost:3001'
 const EMAIL = process.argv[3] || 'admin@nebula.test'
@@ -16,6 +27,8 @@ const PASSWORD = process.argv[4] || 'nebula-admin-1'
 const CODE = process.argv[5] || 'admin'
 const UPDATE = process.env.UPDATE === '1'
 const NARRATE = process.env.NARRATE !== '0'
+const APPROVE = process.env.APPROVE === '1'
+const EDITIONS_ONLY = process.env.EDITIONS === 'only'
 
 const ALL = ['prompt-engineering', 'ai-agents', 'claude-code', 'antigravity', 'mcp']
 // ONLY=ai-agents,mcp republishes just those (with UPDATE=1); the goal project is then left as it is
@@ -76,6 +89,24 @@ async function publishModule(doc) {
   return id
 }
 
+/** Saves the versions written for a module, tied to what is live now, and approves them only when asked to. */
+async function loadEditions(slug, id, editions) {
+  const cur = must(await call('GET', `/api/studio/modules/${id}`), 'Open module').module
+  // the draft is the live version only while nobody has edited it since
+  if (cur.status !== 'published') throw new Error(`${slug} has changes that are not published yet. Publish or undo them in the Studio, then load its versions.`)
+  for (const [field, e] of editions) {
+    const ed = bindEdition(structuredClone(e), cur.draft)
+    if (NARRATE) await narrateEdition(ed, structuredClone(mergeEdition(cur.draft, ed)), `${slug}-${field}`)
+    const at = `/api/studio/modules/${id}/editions/${field}`
+    const saved = must(await call('PUT', at, { doc: ed }), `Save the ${field} version`).edition
+    const errors = saved.issues.filter((i) => i.level === 'error')
+    if (errors.length) throw new Error(`The ${field} version of ${slug} has problems:\n  ${errors.map((i) => i.text).join('\n  ')}`)
+    for (const i of saved.issues) console.log(`  advice for the ${field} version: ${i.text}`)
+    if (APPROVE) must(await call('POST', at, { type: 'approve', base: saved.updatedAt }), `Approve the ${field} version`)
+    console.log(`  ${field} version ${APPROVE ? 'approved and live' : 'saved, waiting for approval in the Studio'}`)
+  }
+}
+
 async function publishCapstone(doc) {
   const list = must(await call('GET', '/api/studio/capstones'), 'List capstones').capstones
   const found = list.find((c) => c.title === doc.title)
@@ -122,9 +153,14 @@ const capstone = (ids) => ({
 
 console.log(`Loading the AI tools series into ${BASE} as ${EMAIL}`)
 const docs = {}
+const editions = {}
 for (const slug of SLUGS) {
   docs[slug] = (await import(`./content/ai/${slug}.mjs`)).default
-  if (NARRATE) {
+  editions[slug] = await editionsFor(resolve(import.meta.dirname, 'content', 'ai', `${slug}.mjs`))
+  // nothing is recorded or sent until the words pass every check
+  const errors = [...checkDoc(docs[slug]).errors, ...editions[slug].flatMap(([f, e]) => checkEdition(e, docs[slug]).errors.map((x) => `[${f}] ${x}`))]
+  if (errors.length) throw new Error(`${slug} has problems:\n  ${errors.join('\n  ')}`)
+  if (NARRATE && !EDITIONS_ONLY) {
     const t = Date.now()
     process.stdout.write(`  recording narration: ${slug}… `)
     await narrate(docs[slug], slug)
@@ -133,6 +169,10 @@ for (const slug of SLUGS) {
 }
 await signIn()
 const ids = {}
-for (const slug of SLUGS) ids[slug] = await publishModule(docs[slug])
-if (SLUGS.length === ALL.length) await publishCapstone(capstone(ids))
+for (const slug of SLUGS) {
+  ids[slug] = EDITIONS_ONLY ? must(await call('GET', '/api/studio/modules'), 'List modules').modules.find((m) => m.title === docs[slug].title)?.id : await publishModule(docs[slug])
+  if (!ids[slug]) throw new Error(`${slug} is not in the library yet. Run this without EDITIONS=only first.`)
+  if (editions[slug].length) await loadEditions(slug, ids[slug], editions[slug])
+}
+if (SLUGS.length === ALL.length && !EDITIONS_ONLY) await publishCapstone(capstone(ids))
 console.log('Done.')

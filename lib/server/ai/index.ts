@@ -129,6 +129,8 @@ export async function generate(opts: {
   effort?: 'low' | 'medium' | 'high'
   /** longer jobs (drafting a whole section) can ask for more than the default time */
   timeoutMs?: number
+  /** the longest anyone waits, counting the time in the queue: for when there is something else to show */
+  deadlineMs?: number
   /** a Studio author's draft: a higher request allowance than a learner's */
   studio?: boolean
 }): Promise<{ text: string; source: string }> {
@@ -142,10 +144,13 @@ export async function generate(opts: {
   if (existing) return { text: await existing, source: sourceLabel(p) }
 
   allow(opts.learner, opts.studio ? PER_AUTHOR : PER_LEARNER)
+  const asked = Date.now()
   const job = slot(async () => {
     const ctl = new AbortController()
-    const limit = Math.max(TIMEOUT_MS, opts.timeoutMs ?? 0)
-    const t = setTimeout(() => ctl.abort(), limit)
+    const limit = opts.deadlineMs ?? Math.max(TIMEOUT_MS, opts.timeoutMs ?? 0)
+    const left = opts.deadlineMs ? limit - (Date.now() - asked) : limit
+    if (left <= 0) throw new AIRequestError('The AI is busy. Try again in a moment.')
+    const t = setTimeout(() => ctl.abort(), left)
     try {
       let raw: string
       try {

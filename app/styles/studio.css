@@ -360,3 +360,37 @@
 }
 .sx-figure-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .sx-figure-view .sx-figprev { margin-top: 2px; }
+
+/* ───────── Versions by field ───────── */
+.sx-eds .ax-tr { grid-template-columns: minmax(0, 1.5fr) minmax(0, 2.4fr) 130px 130px; }
+.sx-eds .ax-tr.none b { color: var(--muted); }
+.sx-eds .ax-tr > :last-child { justify-self: end; }
+.sx-eds .cx-btn { white-space: nowrap; }
+.sx-covers { font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.sx-covers em { display: block; font-style: normal; color: var(--warn); }
+.sx-edhow { font-size: 13.5px; max-width: 74ch; }
+.sx-edhow code { font-size: 12.5px; }
+.sx-edstate { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 14px; }
+.sx-edissues { list-style: none; display: grid; gap: 8px; padding: 14px 18px; border-radius: var(--r-md); background: var(--panel-2); border: 1px solid var(--hair); font-size: 14px; }
+.sx-edissues li { display: grid; grid-template-columns: 17px 1fr; gap: 10px; }
+.sx-edissues svg { width: 16px; height: 16px; margin-top: 2px; color: var(--muted); }
+.sx-edissues .error svg { color: var(--bad); }
+.sx-edpart { border: 1px solid var(--hair); border-radius: var(--r-lg); background: var(--panel-solid); }
+.sx-edpart > summary { display: flex; align-items: center; gap: 10px; padding: 16px 20px; cursor: pointer; list-style: none; }
+.sx-edpart > summary::-webkit-details-marker { display: none; }
+.sx-edpart > summary svg { width: 15px; height: 15px; transition: transform .2s; }
+.sx-edpart[open] > summary svg { transform: rotate(90deg); }
+.sx-edpart > summary small { margin-left: auto; color: var(--muted); font-size: 13px; }
+.sx-edrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; padding: 18px 20px; border-top: 1px solid var(--hair); }
+.sx-edrow h3 { grid-column: 1 / -1; font-size: 15px; }
+.sx-edrow p { white-space: pre-line; font-size: 14px; line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
+.sx-edrow > div { display: grid; align-content: start; gap: 6px; }
+.sx-edrow > div:nth-child(2) p { color: var(--ink-2); }
+.sx-insed { background: var(--panel-2); font-size: 13.5px; }
+.sx-insed > :first-child { padding-left: 16px; color: var(--ink-2); }
+@media (max-width: 760px) {
+  .sx-eds .ax-tr { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .sx-eds .ax-tr.head { display: none; }
+  .sx-eds .ax-tr > :last-child { justify-self: start; }
+  .sx-edrow { grid-template-columns: minmax(0, 1fr); }
+}

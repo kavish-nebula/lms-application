@@ -372,6 +372,12 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 }
 /* long module titles shorten instead of running under the buttons */
 .mx .cx-crumbs { min-width: 0; }
+.mx .cx-crumbs b { flex: none; }
+/* what went wrong is said where it can be seen, however long the page is */
+.mx .cx-content > .cx-notice { position: sticky; bottom: 92px; z-index: 14; box-shadow: var(--shadow); }
+.mx .cx-content > .cx-notice.error { background: color-mix(in srgb, var(--bad) 9%, var(--panel-solid)); }
+/* opened from "see where this is explained": clear of the header and the way back */
+.mx .mx-stepper { scroll-margin-top: calc(var(--top-h) + 92px); }
 .mx .cx-crumbs span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* the certificate sits above the page backdrop */
 .cx.lx-certpage { position: relative; }
@@ -482,7 +488,9 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 .mx-listen { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 11px; border-radius: 99px; border: 0; background: var(--brand-grad); color: #fff; font: 600 13.5px/1 inherit; font-family: inherit; cursor: pointer; box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--primary) 70%, transparent); transition: transform .2s var(--ease), filter .2s; }
 .mx-listen svg { width: 17px; height: 17px; }
 .mx-listen:hover { transform: translateY(-1px); filter: brightness(1.06); }
-.mx-listen.on { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+/* .cx button sets the text colour to inherit, so these need the extra class */
+.mx .mx-listen, .mx .mx-play { color: #fff; }
+.mx .mx-listen.on { background: var(--panel-2); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
 .mx-stepper.listening { border-color: color-mix(in srgb, var(--primary) 45%, var(--line)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 9%, transparent); }
 .mx-subtitle { display: flex; gap: 10px; align-items: baseline; margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: color-mix(in srgb, var(--ink) 88%, transparent); color: var(--bg); font-size: 15px; line-height: 1.55; }
 .mx-subtitle .mx-eq { flex: none; color: var(--primary-soft); }
@@ -589,3 +597,90 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 .mx-write .mx-editor textarea::placeholder { color: var(--muted); }
 .mx-ovopen { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--primary); white-space: nowrap; }
 @media (max-width: 620px) { .mx-ovcard > .mx-ovopen { grid-column: 1 / -1; } }
+
+/* ───────── Fitting the module to the person ───────── */
+.mx-edbtn, .mx-askbtn { display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--hair); background: var(--panel-solid); color: var(--ink-2); font: inherit; font-size: 13.5px; white-space: nowrap; transition: border-color .2s, color .2s; }
+.mx-edbtn:hover, .mx-askbtn:hover { border-color: color-mix(in srgb, var(--primary) 40%, transparent); color: var(--ink); }
+.mx-edbtn:focus-visible, .mx-askbtn:focus-visible, .mx-fields button:focus-visible, .mx-sugg button:focus-visible { outline: none; box-shadow: var(--focus); }
+.mx-edbtn b { color: var(--ink); font-weight: 600; }
+.mx-edbtn svg, .mx-askbtn svg { width: 17px; height: 17px; flex: none; }
+.mx-edbtn .down { width: 13px; height: 13px; transform: rotate(90deg); }
+.mx-askbtn { font-weight: 600; color: var(--primary); }
+[data-theme="dark"] .mx-askbtn { color: #bdd1cf; }
+.mx-fields { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.mx-fields button { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 15px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel-solid); color: var(--ink-2); font: inherit; font-size: 13.5px; font-weight: 500; transition: border-color .2s, background-color .2s, color .2s; }
+.mx-fields button:hover:not(:disabled) { border-color: var(--primary); color: var(--ink); }
+.mx-fields button[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 10%, var(--panel-solid)); color: var(--ink); font-weight: 600; }
+.mx-fields svg { width: 14px; height: 14px; stroke-width: 2.4; color: var(--ok); }
+.mx-edition { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; padding: 18px 20px; border-radius: var(--r-lg); background: var(--panel-2); border: 1px solid var(--hair); }
+.mx-edition > div { display: grid; gap: 4px; }
+.mx-edition b { font-size: 16px; color: var(--ink); }
+.mx-edition p { font-size: 14px; line-height: 1.5; color: var(--ink-2); max-width: 64ch; }
+.mx-edico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--tile-grad); color: var(--primary); }
+[data-theme="dark"] .mx-edico { color: #bdd1cf; }
+.mx-edico svg { width: 21px; height: 21px; }
+
+.mx-see { display: flex; margin-top: 8px; padding-left: 0; text-align: left; }
+.cx-review .mx-see { margin-top: 0; }
+.mx-back { position: sticky; top: calc(var(--top-h) + 10px); z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--panel-solid); border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent); box-shadow: var(--shadow); font-size: 14px; color: var(--ink); }
+.mx-recap { display: grid; gap: 12px; justify-items: start; padding: clamp(18px, 2.6vw, 26px); border-radius: var(--r-md); background: var(--panel-2); border: 1px solid var(--hair); }
+.mx-recap ul { list-style: none; display: grid; gap: 10px; }
+.mx-recap li { display: grid; grid-template-columns: 18px 1fr; gap: 12px; font-size: 15.5px; line-height: 1.55; color: var(--ink); }
+.mx-recap li svg { width: 17px; height: 17px; margin-top: 4px; color: var(--ok); stroke-width: 2.4; }
+.mx-recap .cx-link { padding-left: 0; }
+.mx-plan ol { list-style: none; display: grid; gap: 8px; margin-top: 10px; }
+.mx-plan li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--hair); }
+.mx-plan .cx-itemn { position: static; }
+.mx-plan li.ok .cx-itemn { background: var(--ok-bg); color: var(--ok); }
+.mx-plan b { font-size: 15px; font-weight: 600; color: var(--ink); }
+.mx-plan small { font-size: 13px; color: var(--muted); }
+
+.mx-extra { display: grid; gap: 16px; padding: clamp(20px, 3vw, 30px); border-radius: var(--r-lg); background: var(--panel-solid); border: 1px solid var(--hair); box-shadow: var(--shadow-sm); }
+.mx-extra > header { display: grid; gap: 5px; }
+.mx-extra h3 { font-size: 21px; letter-spacing: -.01em; }
+.mx-extra > header p { font-size: 15px; line-height: 1.55; max-width: 66ch; }
+.mx-goalline { display: grid; grid-template-columns: 20px 1fr; gap: 12px; padding: 14px 16px; border-radius: 14px; background: color-mix(in srgb, var(--primary) 8%, transparent); font-size: 14.5px; line-height: 1.55; color: var(--ink); overflow-wrap: anywhere; }
+.mx-goalline svg { width: 19px; height: 19px; margin-top: 2px; color: var(--primary); }
+[data-theme="dark"] .mx-goalline svg { color: #bdd1cf; }
+.mx-goalline q { font-weight: 600; }
+.mx-private { display: grid; grid-template-columns: 16px 1fr; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.mx-private svg { width: 15px; height: 15px; margin-top: 2px; }
+.mx-extra .cx-transcript > p { white-space: pre-line; }
+
+.mx-ask > header p { font-size: 13.5px; margin-top: 4px; }
+.mx-chat { flex: 1; overflow: auto; display: grid; align-content: start; gap: 18px; padding: 20px 22px; }
+.mx-turn { display: grid; gap: 8px; }
+.mx-said { justify-self: end; max-width: 86%; padding: 10px 14px; border-radius: 16px 16px 4px 16px; background: var(--primary); color: var(--primary-ink); font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.mx-reply { justify-self: start; max-width: 94%; display: grid; gap: 7px; padding: 13px 15px; border-radius: 16px 16px 16px 4px; background: var(--panel-2); border: 1px solid var(--hair); font-size: 14.5px; line-height: 1.55; color: var(--ink); }
+.mx-reply small { font-size: 12.5px; color: var(--muted); }
+.mx-reply.bad { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad); }
+.mx-reply.wait { color: var(--muted); }
+.mx-reply .mx-see { margin-top: 0; font-size: 13.5px; }
+.mx-by { display: flex; align-items: center; gap: 6px; }
+.mx-by:empty { display: none; }
+.mx-by svg { width: 13px; height: 13px; flex: none; }
+.mx-sugg { display: grid; gap: 8px; justify-items: start; }
+.mx-sugg button { padding: 9px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.4; text-align: left; transition: border-color .2s; }
+.mx-sugg button:hover { border-color: var(--primary); }
+.mx-ask form { display: grid; grid-template-columns: 1fr auto; gap: 8px 10px; padding: 14px 18px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hair); }
+.mx-ask form input { min-width: 0; height: 46px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel-solid); color: var(--ink); font: inherit; font-size: 16px; }
+.mx-ask form input:focus-visible { outline: none; border-color: var(--primary); box-shadow: var(--focus); }
+.mx-ask form .cx-btn { min-height: 46px; }
+.mx-ask form small { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.lx-setin { color: var(--primary); font-weight: 600; }
+[data-theme="dark"] .lx-setin { color: #bdd1cf; }
+.mx-phone { display: none; }
+@media (max-width: 1023px) { .mx-phone { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; } }
+@media (max-width: 1240px) { .mx-edbtn > span { font-size: 0; } .mx-edbtn b { font-size: 13.5px; } }
+@media (max-width: 760px) {
+  .mx-edbtn { width: 42px; padding: 0; justify-content: center; }
+  .mx-edbtn > span, .mx-edbtn .down, .mx-askbtn span { display: none; }
+  .mx-askbtn { width: 42px; padding: 0; justify-content: center; }
+  .mx-edition { grid-template-columns: 1fr; }
+  .mx-edico { display: none; }
+  .mx-plan li { grid-template-columns: auto minmax(0, 1fr); }
+  .mx-plan small { grid-column: 2; }
+  .mx .cx-top, .mx .cx-top-r { gap: 6px; }
+  .mx .cx-top .cx-icon { flex: none; }
+  .mx .cx-crumbs { display: none; }
+}

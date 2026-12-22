@@ -259,6 +259,9 @@ const TASKS: Record<DocSection, Task> = {
           hints: [],
           review: '',
         } as never,
+        // these were about the lesson as it read before
+        again: null,
+        recap: [],
       }))
     },
   },

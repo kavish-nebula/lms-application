@@ -68,6 +68,23 @@ function parts(doc) {
   return out
 }
 
+/**
+ * Records one field's version and fills in its `audio` fields. The whole module is spoken as a
+ * learner of that field hears it, so a line the version shares with the general one is recorded once.
+ * ed: the EditionDoc; merged: mergeEdition(core, ed).
+ */
+export async function narrateEdition(ed, merged, slug) {
+  await narrate(merged, slug)
+  if (ed.hook) ed.hook.audio = merged.hook.audio
+  for (const l of ed.lessons) {
+    const v = merged.concept.videos.find((x) => x.key === l.key)
+    for (const s of l.steps) s.audio = v.steps.find((x) => x.key === s.key).audio
+  }
+  ed.worked?.steps.forEach((s, i) => (s.audio = merged.worked.steps[i].audio))
+  if (ed.overview) Object.assign(ed.overview, { audio: merged.overview.audio, cues: merged.overview.cues })
+  return ed
+}
+
 export async function narrate(doc, slug) {
   mkdirSync(OUT_N, { recursive: true })
   mkdirSync(OUT_O, { recursive: true })

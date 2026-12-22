@@ -346,6 +346,9 @@ function Terminal({ title, lines, code }: { title: string; lines: FigLine[]; cod
   )
 }
 
+/** A sentence written over two lines reads as one: the box wraps it to its own width. */
+const continues = (a: string, b: string) => /[^.?!:;]$/.test(a.trim()) && /^[a-z]/.test(b)
+
 type ChatItem = { t: 'user' | 'bot' | 'code'; lines: FigLine[] } | { t: 'ask'; q: FigLine; opts: FigLine[] } | { t: 'row'; line: FigLine }
 
 function chatItems(lines: FigLine[]): ChatItem[] {
@@ -356,7 +359,9 @@ function chatItems(lines: FigLine[]): ChatItem[] {
       cur = { t, lines: [] }
       items.push(cur)
     }
-    cur.lines.push(l)
+    const prev = cur.lines[cur.lines.length - 1]
+    if (t !== 'code' && prev && !(prev.mark && l.mark) && continues(prev.text, l.text)) cur.lines[cur.lines.length - 1] = { ...prev, text: `${prev.text.trim()} ${l.text}`, mark: l.mark || prev.mark }
+    else cur.lines.push(l)
   }
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]
@@ -546,7 +551,13 @@ function BrowserLine({ line, i, head }: { line: FigLine; i: number; head: boolea
   }
 }
 
-function Browser({ title, lines }: { title: string; lines: FigLine[] }) {
+function Browser({ title, lines: raw }: { title: string; lines: FigLine[] }) {
+  const lines = raw.reduce<FigLine[]>((out, l) => {
+    const prev = out[out.length - 1]
+    if (prev && prev.role === l.role && (l.role === 'dim' || l.role === 'out') && !l.mark && continues(prev.text, l.text)) out[out.length - 1] = { ...prev, text: `${prev.text.trim()} ${l.text}` }
+    else out.push(l)
+    return out
+  }, [])
   const first = lines.findIndex((l) => l.role === 'out')
   return (
     <div className="fg-win fg-browser">
@@ -863,21 +874,58 @@ interface LinkPath {
 
 const sample = (a: P2, b: P2, n = 10): P2[] => Array.from({ length: n + 1 }, (_, i) => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n] as P2)
 
+const turns = (a: P2, b: P2) => Math.abs(b[0] - a[0]) >= 0.86 && Math.abs(b[1] - a[1]) >= 0.86
+
+/**
+ * Which way each turning link goes: along x first, or y first. Never through a
+ * third block if that can be helped, then no two links on the same corner, then
+ * the corner nearer the viewer (earlier links get their pick first).
+ */
+function pickTurns(links: FigLink[], places: P2[]): Map<number, boolean> {
+  const idx = links.map((_, i) => i).filter((i) => turns(places[links[i].from], places[links[i].to]))
+  const through = (a: P2, b: P2, skip: number[]) =>
+    places.filter((p, n) => !skip.includes(n) && p[0] > Math.min(a[0], b[0]) - 0.6 && p[0] < Math.max(a[0], b[0]) + 0.6 && p[1] > Math.min(a[1], b[1]) - 0.6 && p[1] < Math.max(a[1], b[1]) + 0.6).length
+  const options = idx.map((i, n) => {
+    const { from, to } = links[i]
+    const a = places[from]
+    const b = places[to]
+    return [true, false].map((xFirst) => {
+      const c: P2 = xFirst ? [b[0], a[1]] : [a[0], b[1]]
+      const o = xFirst ? [a[0], b[1]] : [b[0], a[1]]
+      const far = c[0] + c[1] < o[0] + o[1] || (c[0] + c[1] === o[0] + o[1] && !xFirst)
+      return { xFirst, key: c.join(','), cost: (through(a, c, [from, to]) + through(c, b, [from, to])) * 100 + (far ? 1 + (idx.length - n) * 0.01 : 0) }
+    })
+  })
+  let best: boolean[] = []
+  let bestCost = Infinity
+  const walk = (n: number, cost: number, used: string[], way: boolean[]) => {
+    if (cost >= bestCost) return
+    if (n === options.length) {
+      bestCost = cost
+      best = way
+      return
+    }
+    for (const o of options[n]) walk(n + 1, cost + o.cost + (used.includes(o.key) ? 10 : 0), [...used, o.key], [...way, o.xFirst])
+  }
+  walk(0, 0, [], [])
+  return new Map(idx.map((i, n) => [i, best[n]]))
+}
+
 /** Links run on the ground between blocks, along the grid: straight, or with one turn. */
 function linkPaths(links: FigLink[], places: P2[], proj: (x: number, y: number, z?: number) => P2): LinkPath[] {
-  const used = new Set<string>()
+  const way = pickTurns(links, places)
   const trim = 0.5 + 0.16
   const head = (tip: [number, number], dir: [number, number]): P2[] => {
     const [dx, dy] = dir
     const back: [number, number] = [tip[0] - dx * 0.24, tip[1] - dy * 0.24]
     return [proj(tip[0], tip[1]), proj(back[0] - dy * 0.12, back[1] + dx * 0.12), proj(back[0] + dy * 0.12, back[1] - dx * 0.12)]
   }
-  return links.map((lk) => {
+  return links.map((lk, i) => {
     const a: [number, number] = [places[lk.from][0] + 0.5, places[lk.from][1] + 0.5]
     const b: [number, number] = [places[lk.to][0] + 0.5, places[lk.to][1] + 0.5]
     const dx = b[0] - a[0]
     const dy = b[1] - a[1]
-    const straight = Math.abs(dx) < trim + 0.2 || Math.abs(dy) < trim + 0.2
+    const straight = !way.has(i)
     if (straight) {
       const len = Math.hypot(dx, dy) || 1
       const ux = dx / len
@@ -894,14 +942,8 @@ function linkPaths(links: FigLink[], places: P2[], proj: (x: number, y: number, 
         along: sample(ps, pe, 14),
       }
     }
-    // one turn: prefer the corner nearer the viewer, unless another link already turns there
-    const c1: [number, number] = [b[0], a[1]]
-    const c2: [number, number] = [a[0], b[1]]
-    let corner = c1[0] + c1[1] >= c2[0] + c2[1] ? c1 : c2
-    const other = corner === c1 ? c2 : c1
-    if (used.has(corner.join(','))) corner = other
-    used.add(corner.join(','))
-    const xFirst = corner === c1
+    const xFirst = way.get(i) ?? true
+    const corner: [number, number] = xFirst ? [b[0], a[1]] : [a[0], b[1]]
     const d1: [number, number] = xFirst ? [Math.sign(dx), 0] : [0, Math.sign(dy)]
     const d2: [number, number] = xFirst ? [0, Math.sign(dy)] : [Math.sign(dx), 0]
     const s: [number, number] = [a[0] + d1[0] * trim, a[1] + d1[1] * trim]
@@ -949,8 +991,11 @@ function IsoBlocks({ nodes, links, width }: { nodes: FigNode[]; links: FigLink[]
     ys.push((x + y) * 0.5 - HC, (x + y + 2) * 0.5)
   }
   for (const lp of linkPaths(links, places, (x, y) => unit(x, y, HC))) {
-    xs.push(lp.label[0])
-    ys.push(lp.label[1])
+    // the whole arrow, not only its label: one that turns outside the blocks must stay in the frame
+    for (const q of lp.along) {
+      xs.push(q[0])
+      ys.push(q[1])
+    }
   }
   const minX = Math.min(...xs)
   const maxX = Math.max(...xs)
@@ -1172,7 +1217,15 @@ const Cross = () => (
 
 function Card({ side, i }: { side: FigSide; i: number }) {
   const on = useOn(side.mark)
-  const text = side.text.join('\n').replace(/^\n+|\n+$/g, '')
+  const raw = side.text.join('\n').replace(/^\n+|\n+$/g, '')
+  // plain sentences flow to the card's width; anything that looks like code keeps its own lines
+  const prose = !/[{}()[\];=<>#`]|^\s|--/m.test(raw)
+  const text = prose
+    ? raw
+        .split('\n')
+        .reduce<string[]>((out, l) => (out.length && continues(out[out.length - 1], l) ? [...out.slice(0, -1), `${out[out.length - 1]} ${l}`] : [...out, l]), [])
+        .join('\n')
+    : raw
   return (
     <section className={`fg-card fg-c-${side.tone} fg-rv ${on}`} style={vars({ '--i': i })}>
       <header>

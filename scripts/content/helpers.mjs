@@ -20,6 +20,7 @@ const blankItem = () => ({
   explain: '',
   hints: [],
   review: '',
+  see: '',
   figure: null,
   buckets: [],
   sortKey: [],
@@ -31,7 +32,8 @@ export const fig = (kind, variant, title, body, notes = [], extra = {}) => ({ ki
 
 /**
  * Multiple choice. right = [text, why it is right]; wrongs = [[text, why it is wrong], ...].
- * extra: { hints: [], review: 'where to look again (quiz only)', figure }
+ * extra: { hints: [], review: 'where to look again (quiz only)', figure, see: [lesson, step] }
+ * see says where the idea is taught, counting from 1; a miss links the learner there. [2] alone means the lesson.
  */
 export const q = (prompt, right, wrongs, extra = {}) => ({
   ...blankItem(),
@@ -39,10 +41,11 @@ export const q = (prompt, right, wrongs, extra = {}) => ({
   options: [{ key: 'r', text: right[0], correct: true, rationale: right[1] }, ...wrongs.map((w, i) => ({ key: `w${i + 1}`, text: w[0], correct: false, rationale: w[1] }))],
   hints: extra.hints ?? [],
   review: extra.review ?? '',
+  see: extra.see ?? '',
   figure: extra.figure ?? null,
 })
 
-const hands = (kind, prompt, fields, extra) => ({ ...blankItem(), kind, prompt, hints: extra.hints ?? [], explain: extra.explain ?? '', figure: extra.figure ?? null, ...fields })
+const hands = (kind, prompt, fields, extra) => ({ ...blankItem(), kind, prompt, hints: extra.hints ?? [], explain: extra.explain ?? '', see: extra.see ?? '', figure: extra.figure ?? null, ...fields })
 
 /** Put lines back in order. `lines` are given in the right order; the player shuffles them. */
 export const order = (prompt, lines, extra = {}) => hands('order', prompt, { lines }, extra)
@@ -84,8 +87,12 @@ export const step = (caption, say, o = {}) => ({
   audio: '',
 })
 
-/** One lesson: a set of steps, a text version, and one check question. */
-export const lesson = ({ title, goal, concepts, minutes = 3, transcript, steps, check }) => ({
+/**
+ * One lesson: a set of steps, a text version, and one check question.
+ * again: a different question on the same idea, for someone who missed the check.
+ * recap: three or four lines for someone who already knows it (needs two pre-check questions about the lesson).
+ */
+export const lesson = ({ title, goal, concepts, minutes = 3, transcript, steps, check, again, recap }) => ({
   key: next('l'),
   title,
   goal,
@@ -96,10 +103,25 @@ export const lesson = ({ title, goal, concepts, minutes = 3, transcript, steps, 
   captions: '',
   steps,
   check: check ? { ...check, key: 'check' } : null,
+  again: again ? { ...again, key: 'again' } : null,
+  recap: recap ?? [],
 })
 
 /** One step of the worked example. o: { figure, think (a choice question asked before the step opens), say } */
 export const wstep = (title, body, o = {}) => ({ key: next('w'), title, body, figure: o.figure ?? null, think: o.think ? { ...o.think, key: next('t') } : null, say: o.say ?? '', audio: '' })
+
+/** One prepared answer for the Ask panel. words: phrases that point to it. see: [lesson, step]. */
+export const answer = (question, a, words, see) => ({ key: next('a'), q: question, a, words, see: see ?? '' })
+
+/** Turn [lesson, step] into the keys the app uses. */
+const place = (see, lessons) => {
+  if (!Array.isArray(see)) return see ?? ''
+  const v = lessons[see[0] - 1]
+  const s = see[1] ? v?.steps[see[1] - 1] : null
+  if (!v || (see[1] && !s)) throw new Error(`see: [${see}] points at a step that does not exist`)
+  return s ? `${v.key}.${s.key}` : v.key
+}
+const placed = (it, lessons) => (it ? { ...it, see: place(it.see, lessons) } : it)
 
 /** A whole module, with safe defaults for anything left out. */
 // eslint-disable-next-line @next/next/no-assign-module-variable -- an ES module export, not CommonJS's `module`
@@ -108,14 +130,67 @@ export const module = (m) => ({
   summary: m.summary,
   objectives: m.objectives,
   labels: { topic: m.topic, level: m.level, minutes: m.minutes, teaches: m.teaches, requires: m.requires ?? [], prerequisites: [], jobs: m.jobs ?? [] },
-  hook: { scenario: m.hook.scenario, question: m.hook.question, objective: m.hook.objective, guess: m.hook.guess ? { ...m.hook.guess, key: 'guess' } : null, figure: m.hook.figure ?? null, say: m.hook.say ?? '', audio: '' },
-  concept: { videos: m.lessons },
-  worked: { problem: m.worked.problem, steps: m.worked.steps, takeaway: m.worked.takeaway, yourTurn: m.worked.yourTurn },
-  practice: m.practice,
+  hook: { scenario: m.hook.scenario, question: m.hook.question ?? '', objective: m.hook.objective ?? '', guess: m.hook.guess ? { ...m.hook.guess, key: 'guess' } : null, figure: m.hook.figure ?? null, say: m.hook.say ?? '', audio: '' },
+  concept: { videos: m.lessons.map((v) => ({ ...v, check: placed(v.check, m.lessons), again: placed(v.again, m.lessons) })) },
+  worked: { problem: m.worked.problem, steps: m.worked.steps, takeaway: m.worked.takeaway ?? '', yourTurn: m.worked.yourTurn ?? '' },
+  practice: m.practice.map((it) => placed(it, m.lessons)),
   scenario: { enabled: true, title: m.scenario.title, context: m.scenario.context, decision: m.scenario.decision, figure: m.scenario.figure ?? null, options: m.scenario.options.map(([text, expert, consequence], i) => ({ key: `c${i + 1}`, text, expert, consequence })), debrief: m.scenario.debrief },
-  quiz: { passPct: 80, variants: m.quiz },
-  precheck: m.precheck,
+  quiz: { passPct: 80, variants: m.quiz.map((set) => set.map((it) => placed(it, m.lessons))) },
+  precheck: m.precheck.map((it) => placed(it, m.lessons)),
   cheatSheet: m.cheatSheet,
   overview: { title: m.overview.title, hosts: m.overview.hosts ?? ['Maya', 'Theo'], script: m.overview.lines.map(([who, text]) => `${who}: ${text}`).join('\n'), audio: '', cues: [] },
   sources: m.sources,
+  adapt: {
+    transfer: m.adapt?.transfer ? { ...m.adapt.transfer, key: 'transfer' } : null,
+    same: m.adapt?.same ?? '',
+    own: m.adapt?.own ? { ...m.adapt.own, key: 'own' } : null,
+    ask: (m.adapt?.ask ?? []).map((a) => placed(a, m.lessons)),
+  },
 })
+
+/* ───────── Editions: the same module, set in one field ─────────
+   Written by position, next to the general version: `null` keeps what the
+   general version has. bindEdition() then ties each part to the module's keys.
+
+   edition({
+     sector: 'health',
+     summary, hook, worked, scenario, overview,           // as in module(), or left out
+     lessons: [{ transcript, steps: [null, step(...)], check, again }, null, ...],
+     practice: [null, q(...), ...],
+     transfer, own, ask: [answer(...)],
+   }) */
+export const edition = (e) => {
+  // module() gives the hook, worked example, scenario and overview their full shape
+  const full = module({ hook: e.hook ?? {}, worked: e.worked ?? { steps: [] }, scenario: e.scenario ?? { options: [] }, overview: e.overview ?? { lines: [] }, lessons: [], practice: [], quiz: [], precheck: [] })
+  const m = (part) => (e[part] ? full[part] : null)
+  return { sector: e.sector, summary: e.summary ?? '', hook: m('hook'), lessons: e.lessons ?? [], worked: m('worked'), practice: e.practice ?? [], scenario: m('scenario'), overview: m('overview'), transfer: e.transfer ?? null, own: e.own ?? null, ask: e.ask ?? [] }
+}
+
+/** The edition as the Studio stores it (EditionDoc), tied to the keys of `core` (a ModuleDoc). */
+export const bindEdition = (e, core) => {
+  const vids = core.concept.videos
+  const many = (what, mine, theirs) => {
+    if (mine.length > theirs.length) throw new Error(`${e.sector}: ${mine.length} ${what}, but the general version has ${theirs.length}`)
+  }
+  many('lessons', e.lessons, vids)
+  many('practice tasks', e.practice, core.practice)
+  return {
+    summary: e.summary,
+    hook: e.hook,
+    lessons: e.lessons
+      .map((l, i) => {
+        if (!l) return null
+        many(`steps in lesson ${i + 1}`, l.steps ?? [], vids[i].steps)
+        return { key: vids[i].key, transcript: l.transcript ?? '', steps: (l.steps ?? []).map((s, j) => s && { ...s, key: vids[i].steps[j].key }).filter(Boolean), check: l.check ? { ...l.check, key: 'check' } : null, again: l.again ? { ...l.again, key: 'again' } : null }
+      })
+      .filter(Boolean),
+    worked: e.worked,
+    practice: e.practice.map((it, i) => it && { ...it, key: core.practice[i].key }).filter(Boolean),
+    scenario: e.scenario,
+    overview: e.overview,
+    transfer: e.transfer ? { ...e.transfer, key: 'transfer' } : null,
+    own: e.own ? { ...e.own, key: 'own' } : null,
+    ask: e.ask.map((a) => placed(a, vids)),
+  }
+}
+

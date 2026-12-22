@@ -36,6 +36,7 @@ export const emptyItem = (key: string): ItemDoc => ({
   ],
   hints: ['', ''],
   review: '',
+  see: '',
 })
 
 /** A new module: the full skeleton, nothing written. */
@@ -54,6 +55,7 @@ export const emptyDoc = (title = ''): ModuleDoc => ({
   cheatSheet: [],
   overview: { title: '', hosts: ['Maya', 'Theo'], script: '', audio: '', cues: [] },
   sources: [],
+  adapt: { transfer: null, same: '', own: null, ask: [] },
 })
 
 /** Does a written answer meet each criterion? A criterion is met when the text holds any of its phrases (case and extra spaces ignored). */
@@ -215,6 +217,10 @@ export function checkModule(doc: ModuleDoc): Issue[] {
     if (v.steps.length && !v.steps.some((s) => s.predict)) warn('concept', `${n}: none of its steps asks a question. A "what happens next?" on one or two steps keeps learners thinking.`)
     if (v.check) checkItem(out, 'concept', `${n} check question`, v.check, { hints: false, review: false })
     else warn('concept', `${n}: has no check question. One question after each lesson keeps attention up.`)
+    if (v.again) {
+      checkItem(out, 'concept', `${n} second question`, v.again, { hints: false, review: false })
+      if (!v.check) err('concept', `${n}: a second question needs a check question to follow.`)
+    }
   })
 
   // worked example
@@ -258,6 +264,28 @@ export function checkModule(doc: ModuleDoc): Issue[] {
   // pre-check (optional)
   doc.precheck.forEach((it, i) => checkItem(out, 'precheck', `Pre-check question ${i + 1}`, it, { hints: false, review: false }))
   if (doc.precheck.length && doc.precheck.length < 3) warn('precheck', 'With fewer than three questions, a lucky guess can skip the module.')
+
+  // links back into the lessons
+  const places = new Set(vids.flatMap((v) => [v.key, ...v.steps.map((s) => `${v.key}.${s.key}`)]))
+  const linked: [DocSection, string, string][] = [
+    ...vids.flatMap((v, i): [DocSection, string, string][] => [
+      ['concept', `Lesson ${i + 1} check question`, v.check?.see ?? ''],
+      ['concept', `Lesson ${i + 1} second question`, v.again?.see ?? ''],
+    ]),
+    ...doc.practice.map((it, i): [DocSection, string, string] => ['practice', `Task ${i + 1}`, it.see]),
+    ...sets.flatMap((set, v) => set.map((it, i): [DocSection, string, string] => ['quiz', `Question set ${String.fromCharCode(65 + v)}, question ${i + 1}`, it.see])),
+    ...doc.precheck.map((it, i): [DocSection, string, string] => ['precheck', `Pre-check question ${i + 1}`, it.see]),
+    ...doc.adapt.ask.map((a): [DocSection, string, string] => ['basics', `Answer to "${a.q}"`, a.see]),
+  ]
+  for (const [section, what, see] of linked) if (see && !places.has(see)) warn(section, `${what}: links to a lesson step that no longer exists.`)
+
+  // the learner's own world (all optional)
+  const { transfer, own, ask } = doc.adapt
+  if (transfer) checkItem(out, 'basics', 'Question for learners from other fields', transfer, { hints: false, review: false })
+  if (own) checkItem(out, 'basics', 'Own-work task', own, { hints: false, review: false })
+  ask.forEach((a, i) => {
+    if (!a.q.trim() || !a.a.trim()) err('basics', `Ask Orbi answer ${i + 1}: needs its question and its answer.`)
+  })
 
   // cheat sheet
   if (!doc.cheatSheet.some((p) => p.trim())) warn('cheatSheet', 'No cheat sheet yet. Learners who asked for one will not get it for this module.')

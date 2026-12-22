@@ -82,7 +82,7 @@ export function ListenButtons({ m }: { m: PublicModule }) {
           <Svg d={I.headphones} />
         </button>
       ) : null}
-      <button className={`cx-icon ${music ? 'on' : ''}`} aria-label={music ? 'Turn the focus music off' : 'Turn on quiet music for focus'} title="Focus music" aria-pressed={music} onClick={() => setMusic(!music)}>
+      <button className={`cx-icon cx-only-d ${music ? 'on' : ''}`} aria-label={music ? 'Turn the focus music off' : 'Turn on quiet music for focus'} title="Focus music" aria-pressed={music} onClick={() => setMusic(!music)}>
         <Svg d={I.music} />
         {music ? <span className="mx-dotlive" aria-hidden="true" /> : null}
       </button>

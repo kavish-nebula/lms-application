@@ -1,5 +1,6 @@
 import 'server-only'
 import { STAGES, type InsightsPayload, type LogEvent, type StageId } from '@/lib/library/types'
+import { SECTORS, SECTOR_LABEL, type SectorId } from '@/lib/library/sectors'
 import { listModules } from './modules'
 import { recentEvents } from './log'
 
@@ -18,6 +19,9 @@ interface Mod {
   furthest: Map<string, number>
   quizTries: Map<string, number>
   quizPassed: Set<string>
+  /** per field's version: who opened it, finished it, tried and passed its quiz */
+  /** the one version each person counts under: the one they finished in, or else the last one they used */
+  editions: Map<string, { sector: SectorId; completed: boolean }>
 }
 
 interface Item {
@@ -42,7 +46,7 @@ export async function insights(): Promise<InsightsPayload> {
 
   const mod = (id: string): Mod => {
     let m = mods.get(id)
-    if (!m) mods.set(id, (m = { started: new Set(), completed: new Set(), testedOut: new Set(), furthest: new Map(), quizTries: new Map(), quizPassed: new Set() }))
+    if (!m) mods.set(id, (m = { started: new Set(), completed: new Set(), testedOut: new Set(), furthest: new Map(), quizTries: new Map(), quizPassed: new Set(), editions: new Map() }))
     return m
   }
 
@@ -61,6 +65,10 @@ export async function insights(): Promise<InsightsPayload> {
     if (!mid || e.object.type === 'review') continue
     const m = mod(mid)
     m.started.add(e.actor)
+    const sector = e.context?.edition
+    if (sector && SECTORS.includes(sector)) {
+      if (!m.editions.get(e.actor)?.completed) m.editions.set(e.actor, { sector, completed: e.object.type === 'module' && e.verb === 'completed' })
+    }
     if (e.object.type === 'module' && e.verb === 'completed') m.completed.add(e.actor)
     if (e.verb === 'tested-out') m.testedOut.add(e.actor)
     if (e.object.type === 'stage' && e.verb === 'completed' && e.context?.stage) {
@@ -103,6 +111,20 @@ export async function insights(): Promise<InsightsPayload> {
         quizPassRate: tried ? Math.round((m.quizPassed.size / tried) * 100) : null,
         avgQuizTries: tried ? round([...m.quizTries.values()].reduce((a, b) => a + b, 0) / tried) : null,
         stoppedAt,
+        editions:
+          [...m.editions.values()].some((x) => x.sector !== 'general')
+            ? SECTORS.map((s) => {
+                const who = [...m.editions].filter(([, x]) => x.sector === s)
+                const tries = who.filter(([a]) => m.quizTries.has(a))
+                return {
+                  sector: s,
+                  label: SECTOR_LABEL[s],
+                  started: who.length,
+                  completed: who.filter(([, x]) => x.completed).length,
+                  quizPassRate: tries.length ? Math.round((tries.filter(([a]) => m.quizPassed.has(a)).length / tries.length) * 100) : null,
+                }
+              }).filter((x) => x.started)
+            : [],
       }
     })
     .sort((a, b) => b.started - a.started)

@@ -163,7 +163,7 @@ const sectionOf = (v: unknown): DocSection => {
 }
 
 /** Reviewing your own work defeats the review; allowed only on a developer machine or when switched on. */
-const selfReviewAllowed = () => process.env.NODE_ENV !== 'production' || process.env.STUDIO_SELF_REVIEW === '1'
+export const selfReviewAllowed = () => process.env.NODE_ENV !== 'production' || process.env.STUDIO_SELF_REVIEW === '1'
 
 export async function actOnModule(by: string, id: string, action: ModuleAction): Promise<ModuleRecord> {
   const { rec } = await change(id, async (rec) => {

@@ -1,17 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
 import { toggleTheme } from '@/lib/theme'
+import { setMusic, useAudio } from '@/lib/library/audio'
 import Orbi from '@/components/Orbi'
 import { orbi } from '@/lib/orbi'
-import { loadPlayer, openStage, openTopic, openView, resetPlayer, send, setPref, toggleSheet, usePlayer } from '@/lib/library/client'
-import { stopAll } from '@/lib/library/audio'
+import { loadPlayer, openStage, openTopic, openView, resetPlayer, send, setPref, toggleAsk, toggleSheet, usePlayer } from '@/lib/library/client'
+import { stopAll, stopVoice } from '@/lib/library/audio'
 import { ListenButtons, OverviewDock, closeOverview } from './listen'
 import { doneCount } from '@/lib/library/rules'
 import { LEVEL_LABEL, PREF_LABEL, STAGE_BLURB, STAGE_LABEL, type ModulePayload, type PlayerPrefs, type PublicModule, type StageId } from '@/lib/library/types'
 import { Bar, Btn, I, P, Ring, Rise, SPRING, STAGE_ICON, Svg, T, pop, stageV } from './kit'
+import { AskPanel, EditionMenu, OwnWorkTask, Transfer } from './adapt'
 import { Concept, Hook, Options, Practice, Quiz, Scenario, Worked } from './stages'
 
 /* ───────── Module player (/module/[moduleId], and the Studio preview) ─────────
@@ -93,16 +95,21 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
   }, [viewKey, !!m, locked])
 
   useEffect(() => {
-    if (!drawer && !settings && !s.sheet) return
+    if (!drawer && !settings && !s.sheet && !s.askOpen) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       setDrawer(false)
       setSettings(false)
       toggleSheet(false)
+      toggleAsk(false)
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [drawer, settings, s.sheet])
+  }, [drawer, settings, s.sheet, s.askOpen])
+
+  // another field's version has its own recordings: the old voice must not talk over it
+  const sector = d?.edition?.sector ?? 'general'
+  useEffect(() => () => stopVoice(true), [sector])
 
   const out: PlayerExit = exit ?? (d?.path ? { href: '/path', label: 'My path' } : { href: '/library', label: 'Library' })
   const pct = d && m ? (d.state.completedAt ? 100 : Math.round((doneCount(m.stages, d.progress) / m.stages.length) * 100)) : 0
@@ -114,7 +121,7 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
 
   return (
     <MotionConfig reducedMotion="user">
-      <div data-stage={s.view === 'stage' ? s.stage : s.view === 'finish' ? 'final' : 'capstone'} className={`cx mx ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer' : ''}`}>
+      <div data-stage={s.view === 'stage' ? s.stage : s.view === 'finish' ? 'final' : 'capstone'} className={`cx mx ${collapsed ? 'collapsed' : ''} ${drawer ? 'side-open' : ''}`}>
         <a href="#cx-stage" className="cx-skip">
           Skip to the lesson
         </a>
@@ -182,6 +189,12 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
                 </span>
               ) : null}
               {d ? <span className="cx-pct cx-only-m">{pct}%</span> : null}
+              {d && !locked ? <EditionMenu d={d} /> : null}
+              {m?.ask && !locked ? (
+                <button className="mx-askbtn" aria-label="Ask Orbi about this module" title="Ask Orbi about this module" aria-expanded={s.askOpen} onClick={() => toggleAsk()}>
+                  <Svg d={I.comment} /> <span>Ask</span>
+                </button>
+              ) : null}
               {m && !locked ? <ListenButtons m={m} /> : null}
               {m?.cheatSheet.length ? (
                 <button className="cx-icon" aria-label="Open the cheat sheet" title="Cheat sheet" aria-expanded={s.sheet} onClick={() => toggleSheet()}>
@@ -196,7 +209,7 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
                   <AnimatePresence>{settings ? <Settings prefs={d.prefs} close={() => setSettings(false)} /> : null}</AnimatePresence>
                 </div>
               ) : null}
-              <button className="cx-icon" aria-label="Toggle light and dark theme" onClick={toggleTheme}>
+              <button className="cx-icon cx-only-d" aria-label="Toggle light and dark theme" onClick={toggleTheme}>
                 <Svg d={P.moon} className="i-moon" />
                 <Svg d={P.sun} className="i-sun" />
               </button>
@@ -252,7 +265,9 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
                       ) : s.view === 'finish' ? (
                         <Finish d={d} headRef={headRef} exit={out} />
                       ) : (
-                        <>
+                        // a new field's version gets clean cards and steps; what the server has saved comes back with it
+                        // (the quiz is the same in every version, so answers not sent yet stay)
+                        <Fragment key={s.stage === 'quiz' ? 'quiz' : sector}>
                           <StageHead d={d} stage={s.stage} headRef={headRef} />
                           {s.stage === 'hook' ? <Hook m={m} d={d} /> : null}
                           {s.stage === 'concept' ? <Concept m={m} d={d} /> : null}
@@ -260,7 +275,7 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
                           {s.stage === 'practice' ? <Practice m={m} d={d} /> : null}
                           {s.stage === 'scenario' ? <Scenario m={m} d={d} /> : null}
                           {s.stage === 'quiz' ? <Quiz m={m} d={d} /> : null}
-                        </>
+                        </Fragment>
                       )}
                     </motion.section>
                   </AnimatePresence>
@@ -272,7 +287,7 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
                     ) : null}
                   </AnimatePresence>
                 </div>
-                <OverviewDock m={m} />
+                <OverviewDock key={sector} m={m} />
                 {s.view === 'stage' ? <Footer d={d} stage={s.stage} go={go} /> : null}
               </>
             )
@@ -280,6 +295,7 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
         </div>
 
         <AnimatePresence>{s.sheet && m ? <CheatSheet m={m} /> : null}</AnimatePresence>
+        <AnimatePresence>{s.askOpen && m?.ask ? <AskPanel m={m} /> : null}</AnimatePresence>
       </div>
       <Orbi />
     </MotionConfig>
@@ -591,13 +607,27 @@ function Precheck({ d, headRef }: { d: ModulePayload; headRef: React.RefObject<H
               />
             ) : null}
             <div role="status">
-              <span className="cx-kicker">{passed ? 'You know this already' : 'Start from the beginning'}</span>
+              <span className="cx-kicker">{passed ? 'You know this already' : m.concept.videos.some((v) => v.known) ? 'Your starting point' : 'Start from the beginning'}</span>
               <h3>{passed ? 'You tested out of this module.' : res ? `You scored ${pct}%. The mark to skip is ${res.passPct}%.` : 'You have used your pre-check for this module.'}</h3>
               <p className="cx-muted">
-                {passed ? 'It counts as known on your path. You can still go through it whenever you like.' : 'That’s what the pre-check is for. The module will take you through it step by step.'}
+                {passed ? 'It counts as known on your path. You can still go through it whenever you like.' : m.concept.videos.some((v) => v.known) ? 'You know part of it, so those lessons are cut down to a recap.' : 'That’s what the pre-check is for. The module will take you through it step by step.'}
               </p>
             </div>
           </Rise>
+          {m.plan ? (
+            <Rise className="cx-card mx-plan">
+              <span className="cx-label">Your lessons</span>
+              <ol>
+                {m.concept.videos.map((v, i) => (
+                  <li key={v.stepId} className={v.known ? 'ok' : ''}>
+                    <span className="cx-itemn">{v.known ? <Svg d={P.check} /> : i + 1}</span>
+                    <b>{v.title.text}</b>
+                    <small>{v.known ? 'You know this: a one-minute recap' : `Full lesson, ${v.minutes} min`}</small>
+                  </li>
+                ))}
+              </ol>
+            </Rise>
+          ) : null}
           <Rise className="cx-row end">
             <Btn className={passed ? 'cx-btn ghost' : 'cx-btn'} onClick={start}>
               {passed ? 'Go through it anyway' : 'Start the module'} <Svg d={P.arrowR} />
@@ -641,7 +671,7 @@ function Precheck({ d, headRef }: { d: ModulePayload; headRef: React.RefObject<H
           </Rise>
           <Rise className="cx-card">
             <p>
-              There’s no penalty for not passing: the module simply starts from the beginning. You won’t see which answers were right, because the same ideas come back in the module.
+              There’s no penalty for not passing. {m.plan ? 'Lessons you already know shrink to a one-minute recap, and you get the full version of the rest.' : 'You won’t see which answers were right, because the same ideas come back in the module.'}
             </p>
           </Rise>
           <Rise className="cx-row end">
@@ -699,6 +729,7 @@ function Finish({ d, headRef, exit }: { d: ModulePayload; headRef: React.RefObje
   // the quiz can be passed before the other stages; the module is finished only when all of them are
   const left = d.state.completedAt ? [] : m.stages.filter((st) => !d.progress.done[st])
   const done = !left.length
+  const sector = d.edition?.sector ?? 'general'
   useEffect(() => {
     const t = setTimeout(() => orbi.say(done ? 'Module finished. Nicely done.' : 'Quiz passed. A few stages are still open.', 'happy', true), 500)
     return () => clearTimeout(t)
@@ -736,6 +767,12 @@ function Finish({ d, headRef, exit }: { d: ModulePayload; headRef: React.RefObje
               ))}
             </ul>
           </Rise>
+        ) : null}
+        {done ? (
+          <Fragment key={sector}>
+            <Transfer m={m} d={d} />
+            <OwnWorkTask m={m} d={d} />
+          </Fragment>
         ) : null}
         {m.sources.length ? (
           <Rise className="cx-card mx-sources">
@@ -840,9 +877,10 @@ function CheatSheet({ m }: { m: PublicModule }) {
 
 function Settings({ prefs, close }: { prefs: PlayerPrefs; close: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
+  const { music } = useAudio()
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
-      if (!(e.target as Element | null)?.closest?.('.mx-pop-wrap')) close()
+      if (!ref.current?.closest('.mx-pop-wrap')?.contains(e.target as Node)) close()
     }
     addEventListener('pointerdown', onDown)
     ref.current?.focus({ preventScroll: true })
@@ -850,6 +888,15 @@ function Settings({ prefs, close }: { prefs: PlayerPrefs; close: () => void }) {
   }, [close])
   return (
     <motion.div ref={ref} tabIndex={-1} className="mx-pop" role="dialog" aria-label="Player settings" variants={pop} initial="hidden" animate="show" exit="hidden">
+      {/* on a small screen these two live here, so the bar has room for the rest */}
+      <div className="mx-phone">
+        <button type="button" className="cx-btn ghost sm" aria-pressed={music} onClick={() => setMusic(!music)}>
+          <Svg d={I.music} /> {music ? 'Focus music off' : 'Focus music'}
+        </button>
+        <button type="button" className="cx-btn ghost sm" onClick={toggleTheme}>
+          <Svg d={P.moon} /> Light or dark
+        </button>
+      </div>
       <span className="cx-kicker">How you learn</span>
       <p className="cx-muted">These start from your learning-style answers. Change them any time.</p>
       {(Object.keys(PREF_LABEL) as (keyof PlayerPrefs)[]).map((k) => (

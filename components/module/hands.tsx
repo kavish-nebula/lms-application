@@ -84,12 +84,15 @@ export function NarrateButton({ id, text, audio, label = 'Listen' }: { id: strin
  * let them on until they have answered it. `question` renders that step's
  * question (the caller owns the answer card).
  */
-export function Stepper({ steps, d, question, end }: { steps: PublicStep[]; d: ModulePayload; question: (it: PublicItem) => React.ReactNode; end: string }) {
+export function Stepper({ steps, d, question, end, start }: { steps: PublicStep[]; d: ModulePayload; question: (it: PublicItem) => React.ReactNode; end: string; start?: number }) {
   const answered = (s: PublicStep) => !s.predict || !!(d.progress.items[s.predict.stepId]?.correct || d.progress.items[s.predict.stepId]?.revealed)
-  // open on the first step that still has a question to answer (a returning learner picks up where they stopped)
+  // a lesson opens on its first step. Only a learner who already answered a question here, with more still to
+  // answer, picks up again: on the step right after that question, so no step they haven't seen is skipped
   const [i, setI] = useState(() => {
-    const first = steps.findIndex((s) => !answered(s))
-    return first < 0 ? 0 : first
+    // sent here by a mistake or an answer: open on the step that explains it
+    if (start !== undefined) return Math.min(start, steps.length - 1)
+    const lastDone = steps.findLastIndex((s) => !!s.predict && answered(s))
+    return lastDone < 0 || steps.every(answered) ? 0 : lastDone + 1
   })
   const [auto, setAuto] = useState(false)
   /** the step whose narration ended while its question was still open */

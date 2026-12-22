@@ -1,5 +1,5 @@
 import 'server-only'
-import { ITEM_KINDS, LEVELS, STEP_KINDS, type CapstoneDoc, type ItemDoc, type ItemKind, type Level, type ModuleDoc, type StepDoc, type StepKind } from '@/lib/library/types'
+import { ITEM_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type ItemDoc, type ItemKind, type Level, type ModuleDoc, type StepDoc, type StepKind } from '@/lib/library/types'
 import { DEFAULT_PASS_PCT } from '@/lib/library/rules'
 import { FIGURE_KINDS, FIGURE_VARIANTS, type FigureDoc, type FigureKind } from '@/lib/library/figure'
 
@@ -97,7 +97,19 @@ function cleanItem(raw: unknown, key: string, handsOn = false): ItemDoc {
     }),
     hints: arr(r.hints, 4).map((h) => str(h, 500)),
     review: line(r.review, 200),
+    see: place(r.see),
   }
+}
+
+/** A link into the lessons: "lessonKey" or "lessonKey.stepKey". */
+const place = (v: unknown) => (typeof v === 'string' && /^[a-z0-9]{1,16}(\.[a-z0-9]{1,16})?$/.test(v) ? v : '')
+
+function cleanAsk(raw: unknown): AskDoc[] {
+  const k = keyer('a')
+  return arr(raw, 40).map((x) => {
+    const r = obj(x)
+    return { key: k(r.key), q: line(r.q, 200).trim(), a: str(r.a, 1200).trim(), words: tags(r.words, 16, 60), see: place(r.see) }
+  })
 }
 
 function cleanItems(raw: unknown, max: number, prefix: string, handsOn = false): ItemDoc[] {
@@ -134,17 +146,88 @@ const media = (v: unknown) => {
   return /^https:\/\/[^\s"'<>]+$/.test(s) || /^\/(?!\/)[a-z0-9/_.-]+$/i.test(s) ? s : ''
 }
 
+function cleanHook(raw: unknown): ModuleDoc['hook'] {
+  const hook = obj(raw)
+  return {
+    scenario: str(hook.scenario, 3000),
+    question: str(hook.question, 400),
+    objective: str(hook.objective, 400),
+    guess: hook.guess ? cleanItem(hook.guess, 'guess') : null,
+    figure: cleanFigure(hook.figure),
+    say: str(hook.say, 1500),
+    audio: media(hook.audio),
+  }
+}
+
+function cleanWorked(raw: unknown): ModuleDoc['worked'] {
+  const worked = obj(raw)
+  const wk = keyer('s')
+  return {
+    problem: str(worked.problem, 2000),
+    steps: arr(worked.steps, 12).map((s) => {
+      const x = obj(s)
+      return { key: wk(x.key), title: line(x.title, 160), body: str(x.body, 2000), figure: cleanFigure(x.figure), think: x.think ? cleanItem(x.think, 'think') : null, say: str(x.say, 1200), audio: media(x.audio) }
+    }),
+    takeaway: str(worked.takeaway, 600),
+    yourTurn: str(worked.yourTurn, 600),
+  }
+}
+
+function cleanScenario(raw: unknown): ModuleDoc['scenario'] {
+  const scenario = obj(raw)
+  const sk = keyer('c')
+  return {
+    enabled: scenario.enabled === true,
+    title: line(scenario.title, 160),
+    context: str(scenario.context, 3000),
+    decision: str(scenario.decision, 400),
+    figure: cleanFigure(scenario.figure),
+    options: arr(scenario.options, 5).map((o) => {
+      const x = obj(o)
+      return { key: sk(x.key), text: str(x.text, 400), expert: x.expert === true, consequence: str(x.consequence, 800) }
+    }),
+    debrief: str(scenario.debrief, 1500),
+  }
+}
+
+function cleanOverview(raw: unknown): ModuleDoc['overview'] {
+  const overview = obj(raw)
+  return {
+    title: line(overview.title, 160),
+    hosts: [line(arr(overview.hosts, 2)[0], 30).trim() || 'Maya', line(arr(overview.hosts, 2)[1], 30).trim() || 'Theo'],
+    script: str(overview.script, 12000),
+    audio: media(overview.audio),
+    cues: arr(overview.cues, 400).map((c) => num(c, 0, 7200, 0, 0.01)),
+  }
+}
+
+/** One field's edition: only the parts it changes, each cleaned exactly as in a module. */
+export function cleanEditionDoc(raw: unknown): EditionDoc {
+  const r = obj(raw)
+  const lk = keyer('v')
+  return {
+    summary: str(r.summary, 400),
+    hook: r.hook ? cleanHook(r.hook) : null,
+    lessons: arr(r.lessons, 8).map((l) => {
+      const x = obj(l)
+      return { key: lk(x.key), transcript: str(x.transcript, 8000), steps: cleanSteps(x.steps), check: x.check ? cleanItem(x.check, 'check') : null, again: x.again ? cleanItem(x.again, 'again') : null }
+    }),
+    worked: r.worked ? cleanWorked(r.worked) : null,
+    practice: cleanItems(r.practice, 12, 'p', true),
+    scenario: r.scenario ? cleanScenario(r.scenario) : null,
+    overview: r.overview ? cleanOverview(r.overview) : null,
+    transfer: r.transfer ? cleanItem(r.transfer, 'transfer') : null,
+    own: r.own ? cleanItem(r.own, 'own', true) : null,
+    ask: cleanAsk(r.ask),
+  }
+}
+
 export function cleanModuleDoc(raw: unknown): ModuleDoc {
   const r = obj(raw)
   const labels = obj(r.labels)
-  const hook = obj(r.hook)
-  const worked = obj(r.worked)
-  const scenario = obj(r.scenario)
   const quiz = obj(r.quiz)
-  const overview = obj(r.overview)
+  const adapt = obj(r.adapt)
   const vk = keyer('v')
-  const wk = keyer('s')
-  const sk = keyer('c')
   const variants = arr(quiz.variants, 4).map((set, i) => cleanItems(set, 20, `q${String.fromCharCode(97 + i)}`))
   return {
     title: line(r.title, 120),
@@ -159,15 +242,7 @@ export function cleanModuleDoc(raw: unknown): ModuleDoc {
       prerequisites: idList(labels.prerequisites, 12),
       jobs: tags(labels.jobs, 12),
     },
-    hook: {
-      scenario: str(hook.scenario, 3000),
-      question: str(hook.question, 400),
-      objective: str(hook.objective, 400),
-      guess: hook.guess ? cleanItem(hook.guess, 'guess') : null,
-      figure: cleanFigure(hook.figure),
-      say: str(hook.say, 1500),
-      audio: media(hook.audio),
-    },
+    hook: cleanHook(r.hook),
     concept: {
       videos: arr(obj(r.concept).videos, 8).map((v) => {
         const x = obj(v)
@@ -182,42 +257,25 @@ export function cleanModuleDoc(raw: unknown): ModuleDoc {
           captions: media(x.captions),
           steps: cleanSteps(x.steps),
           check: x.check ? cleanItem(x.check, 'check') : null,
+          again: x.again ? cleanItem(x.again, 'again') : null,
+          recap: lines(x.recap, 6, 300).filter((t) => t.trim()),
         }
       }),
     },
-    worked: {
-      problem: str(worked.problem, 2000),
-      steps: arr(worked.steps, 12).map((s) => {
-        const x = obj(s)
-        return { key: wk(x.key), title: line(x.title, 160), body: str(x.body, 2000), figure: cleanFigure(x.figure), think: x.think ? cleanItem(x.think, 'think') : null, say: str(x.say, 1200), audio: media(x.audio) }
-      }),
-      takeaway: str(worked.takeaway, 600),
-      yourTurn: str(worked.yourTurn, 600),
-    },
+    worked: cleanWorked(r.worked),
     practice: cleanItems(r.practice, 12, 'p', true),
-    scenario: {
-      enabled: scenario.enabled === true,
-      title: line(scenario.title, 160),
-      context: str(scenario.context, 3000),
-      decision: str(scenario.decision, 400),
-      figure: cleanFigure(scenario.figure),
-      options: arr(scenario.options, 5).map((o) => {
-        const x = obj(o)
-        return { key: sk(x.key), text: str(x.text, 400), expert: x.expert === true, consequence: str(x.consequence, 800) }
-      }),
-      debrief: str(scenario.debrief, 1500),
-    },
+    scenario: cleanScenario(r.scenario),
     quiz: { passPct: num(quiz.passPct, 0, 100, DEFAULT_PASS_PCT), variants: variants.length ? variants : [[]] },
     precheck: cleanItems(r.precheck, 10, 'pc'),
     cheatSheet: arr(r.cheatSheet, 12).map((p) => str(p, 300)),
-    overview: {
-      title: line(overview.title, 160),
-      hosts: [line(arr(overview.hosts, 2)[0], 30).trim() || 'Maya', line(arr(overview.hosts, 2)[1], 30).trim() || 'Theo'],
-      script: str(overview.script, 12000),
-      audio: media(overview.audio),
-      cues: arr(overview.cues, 400).map((c) => num(c, 0, 7200, 0, 0.01)),
-    },
+    overview: cleanOverview(r.overview),
     sources: lines(r.sources, 12, 300).filter((x) => x.trim()),
+    adapt: {
+      transfer: adapt.transfer ? cleanItem(adapt.transfer, 'transfer') : null,
+      same: str(adapt.same, 600),
+      own: adapt.own ? cleanItem(adapt.own, 'own', true) : null,
+      ask: cleanAsk(adapt.ask),
+    },
   }
 }
 

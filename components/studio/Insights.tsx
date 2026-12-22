@@ -6,6 +6,7 @@ import { I, Svg } from '@/components/module/kit'
 import { ago } from '@/lib/library/http'
 import { sapi } from '@/lib/library/studio'
 import { useLoad } from '@/lib/library/use-load'
+import { Fragment } from 'react'
 import { STAGES, STAGE_LABEL, type InsightsPayload, type StageId } from '@/lib/library/types'
 
 /* ───────── Studio · Insights: how the library is doing ─────────
@@ -100,23 +101,40 @@ export default function Insights() {
                   const finished = m.completed + m.testedOut
                   const stops = (['start', ...STAGES] as (StageId | 'start')[]).map((k) => [k, m.stoppedAt[k] ?? 0] as const).sort((a, b) => b[1] - a[1])[0]
                   return (
-                    <Link key={m.id} href={`/studio/modules/${m.id}`} className="ax-tr" role="row">
-                      <span role="cell">
-                        <b>{m.title}</b>
-                        {m.testedOut ? <small>{m.testedOut} skipped it with the pre-check</small> : null}
-                      </span>
-                      <span role="cell" className="num">
-                        {m.started}
-                      </span>
-                      <span role="cell" className="num">
-                        {finished} <small>{m.started ? `${Math.round((finished / m.started) * 100)}%` : ''}</small>
-                      </span>
-                      <span role="cell" className="num">
-                        {m.quizPassRate == null ? '–' : `${m.quizPassRate}%`}
-                        {m.avgQuizTries ? <small>{m.avgQuizTries === 1 ? '1 try' : `${m.avgQuizTries} tries`} on average</small> : null}
-                      </span>
-                      <span role="cell">{stops && stops[1] ? <small>{`${STOP_LABEL(stops[0])} (${stops[1]})`}</small> : <small>–</small>}</span>
-                    </Link>
+                    <Fragment key={m.id}>
+                      <Link href={`/studio/modules/${m.id}`} className="ax-tr" role="row">
+                        <span role="cell">
+                          <b>{m.title}</b>
+                          {m.testedOut ? <small>{m.testedOut} skipped it with the pre-check</small> : null}
+                        </span>
+                        <span role="cell" className="num">
+                          {m.started}
+                        </span>
+                        <span role="cell" className="num">
+                          {finished} <small>{m.started ? `${Math.round((finished / m.started) * 100)}%` : ''}</small>
+                        </span>
+                        <span role="cell" className="num">
+                          {m.quizPassRate == null ? '–' : `${m.quizPassRate}%`}
+                          {m.avgQuizTries ? <small>{m.avgQuizTries === 1 ? '1 try' : `${m.avgQuizTries} tries`} on average</small> : null}
+                        </span>
+                        <span role="cell">{stops && stops[1] ? <small>{`${STOP_LABEL(stops[0])} (${stops[1]})`}</small> : <small>–</small>}</span>
+                      </Link>
+                      {m.editions.map((e) => (
+                        <div key={e.sector} className="ax-tr sx-insed" role="row">
+                          <span role="cell">{e.sector === 'general' ? 'General version' : `${e.label} version`}</span>
+                          <span role="cell" className="num">
+                            {e.started}
+                          </span>
+                          <span role="cell" className="num">
+                            {e.completed} <small>{e.started ? `${Math.round((e.completed / e.started) * 100)}%` : ''}</small>
+                          </span>
+                          <span role="cell" className="num">
+                            {e.quizPassRate == null ? '–' : `${e.quizPassRate}%`}
+                          </span>
+                          <span role="cell">{e.started < 20 ? <small>Too few people to compare yet</small> : null}</span>
+                        </div>
+                      ))}
+                    </Fragment>
                   )
                 })}
               </div>

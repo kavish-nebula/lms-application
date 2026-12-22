@@ -6,6 +6,8 @@
    key: the Public* types below are what the browser receives. */
 
 import type { FigureDoc } from './figure'
+import type { SectorId } from './sectors'
+export type { SectorId } from './sectors'
 export type { FigureDoc } from './figure'
 
 export const STAGES = ['hook', 'concept', 'worked', 'practice', 'scenario', 'quiz'] as const
@@ -104,6 +106,8 @@ export interface ItemDoc {
   hints: string[]
   /** quiz only: what to review when this is missed */
   review: string
+  /** where this is taught: a lesson's key, or "lessonKey.stepKey". A miss links there; in the pre-check it says which lesson the question covers */
+  see: string
 }
 
 /* A lesson told as steps the learner clicks through at their own pace: one short
@@ -153,6 +157,10 @@ export interface VideoDoc {
   steps: StepDoc[]
   /** one question right after the lesson */
   check: ItemDoc | null
+  /** a different question on the same idea, offered when the check was missed */
+  again: ItemDoc | null
+  /** the lesson in three or four lines, for someone whose pre-check shows they know it */
+  recap: string[]
 }
 
 export interface WorkedStepDoc {
@@ -201,6 +209,28 @@ export interface ModuleLabels {
   jobs: string[]
 }
 
+/** One checked answer for the "Ask Orbi" panel. */
+export interface AskDoc {
+  key: string
+  q: string
+  a: string
+  /** words and phrases that point to this answer */
+  words: string[]
+  /** where the module teaches it (as in ItemDoc.see) */
+  see: string
+}
+
+/** The parts of a module that reach the learner's own world. All optional. */
+export interface AdaptDoc {
+  /** asked at the end of learners who took another field's version: the same idea, seen in this version's story */
+  transfer: ItemDoc | null
+  /** what stays the same in every field, said after that question */
+  same: string
+  /** a writing task about the learner's own work */
+  own: ItemDoc | null
+  ask: AskDoc[]
+}
+
 export interface ModuleDoc {
   title: string
   summary: string
@@ -221,6 +251,84 @@ export interface ModuleDoc {
   overview: OverviewDoc
   /** where the content comes from: "Title, https://address" */
   sources: string[]
+  adapt: AdaptDoc
+}
+
+/* ───────── Editions: the same module, set in one field ─────────
+   A published module is the core: written for any workplace. An edition holds
+   only the parts that change for one field and is laid over the core when a
+   learner opens it (lib/library/editions.ts). The quiz, pre-check, objectives
+   and cheat sheet are never part of an edition, so a pass means the same thing
+   for everyone. */
+
+export interface EditionLesson {
+  /** the core lesson this belongs to */
+  key: string
+  transcript: string
+  /** only the steps that change, under the core step's key */
+  steps: StepDoc[]
+  check: ItemDoc | null
+  again: ItemDoc | null
+}
+
+export interface EditionDoc {
+  /** the catalogue summary; empty keeps the core's */
+  summary: string
+  hook: ModuleDoc['hook'] | null
+  lessons: EditionLesson[]
+  worked: ModuleDoc['worked'] | null
+  /** only the tasks that change, under the core task's key */
+  practice: ItemDoc[]
+  scenario: ModuleDoc['scenario'] | null
+  overview: OverviewDoc | null
+  transfer: ItemDoc | null
+  own: ItemDoc | null
+  /** extra questions people in this field ask */
+  ask: AskDoc[]
+}
+
+export type EditionStatus = 'draft' | 'live' | 'off'
+
+export interface EditionRecord {
+  id: string
+  moduleId: string
+  sector: SectorId
+  createdAt: string
+  updatedAt: string
+  /** who last changed the words (someone else approves them) */
+  writtenBy: string
+  status: EditionStatus
+  doc: EditionDoc
+  /** what learners get: the approved words, and the shape of the core they were approved against */
+  live: { at: string; by: string; core: number; shape: string; doc: EditionDoc } | null
+  history: { at: string; by: string; action: 'saved' | 'approved' | 'taken_down' }[]
+}
+
+/** One row of the Studio's list of editions. */
+export interface EditionSummary {
+  sector: SectorId
+  label: string
+  /** null: not written yet */
+  status: EditionStatus | null
+  updatedAt: string | null
+  approved: { at: string; by: string } | null
+  /** the working words differ from the approved ones */
+  changed: boolean
+  /** learners get it right now */
+  serving: boolean
+  /** why an approved edition is not being served, or what to look at */
+  note: string
+  issues: Issue[]
+  /** what it changes, in words: "Hook", "11 of 19 lesson steps" */
+  covers: string[]
+}
+
+/** A piece of text in the core and in an edition, side by side for a reviewer. */
+export interface EditionRow {
+  part: string
+  label: string
+  core: string
+  edition: string
 }
 
 /** A part of the module an AI draft or a review comment is attached to. */
@@ -371,6 +479,11 @@ export interface PublicVideo {
   captions: string
   steps: PublicStep[]
   check: PublicItem | null
+  again: PublicItem | null
+  /** the short version */
+  recap: string[]
+  /** the pre-check showed this learner knows it: it opens as the recap */
+  known: boolean
 }
 
 export interface PublicModule {
@@ -390,9 +503,17 @@ export interface PublicModule {
   quiz: { stepId: string; passPct: number; questions: PublicItem[]; variant: number; variants: number }
   /** test-out questions; empty when the module has none or the learner has used their one try */
   precheck: { stepId: string; passPct: number; questions: PublicItem[] } | null
+  /** the pre-check can tell which lessons a learner already knows (two or more questions about each) */
+  plan: boolean
   cheatSheet: string[]
   overview: PublicOverview | null
   sources: { title: string; url: string }[]
+  /** the same idea in another field's story, for the wrap-up */
+  transfer: { sector: string; scenario: Slot; figure: FigureDoc | null; question: PublicItem; same: string } | null
+  /** a writing task on the learner's own work */
+  own: { stepId: string; prompt: Slot; starter: string; criteria: string[]; example: string; goal: string } | null
+  /** the Ask panel: questions to start from (null when the module has no checked answers) */
+  ask: { suggestions: string[] } | null
 }
 
 /* ───────── Progress (stored per learner, per module) ───────── */
@@ -440,6 +561,16 @@ export interface LearnerModule {
   precheck: QuizAttempt | null
   /** set when a new version restarted this module; cleared when the learner dismisses the notice */
   restartedFrom: number | null
+  /** lessons (by key) the pre-check showed they already know */
+  known?: string[]
+  /** their own-work task: kept when the module restarts, because it is theirs */
+  own?: OwnWork | null
+}
+
+export interface OwnWork {
+  text: string
+  met: boolean[]
+  at: string
 }
 
 /** Player switches. Defaults come from the learning-style cards; the learner can change them. */
@@ -469,7 +600,16 @@ export const PREF_LABEL: Record<keyof PlayerPrefs, [string, string]> = {
 
 /* ───────── Player API shapes ───────── */
 
+/** A place in the lessons: which one, which step (both counting from 0), and its title. */
+export interface SeeRef {
+  topic: number
+  step: number
+  title: string
+}
+
 export interface ItemResult {
+  /** after a miss: where this is explained */
+  see?: SeeRef
   correct: boolean
   feedback: Slot
   /** only once revealed or correct */
@@ -486,7 +626,7 @@ export interface QuizResult {
   passed: boolean
   passPct: number
   /** per question: right or wrong, plus where to review when wrong (never the answer) */
-  items: Record<string, { correct: boolean; review?: string }>
+  items: Record<string, { correct: boolean; review?: string; see?: SeeRef }>
   nextVariant: number
 }
 
@@ -514,7 +654,18 @@ export interface ModulePayload {
     precheckTaken: boolean
     restartedFrom: number | null
     lastStage: StageId | null
+    own: OwnWork | null
   }
+  /** which field's version this is, and the others on offer; null when the module has only one */
+  edition: {
+    sector: SectorId
+    label: string
+    options: { id: SectorId; label: string }[]
+    /** the learner's field decided it, they chose it themselves, or neither */
+    from: 'field' | 'chosen' | 'none'
+    /** their own field, when it has no version yet */
+    missing: string | null
+  } | null
   lock: ModuleLock | null
   prefs: PlayerPrefs
   /** true in the Studio preview: progress is a sandbox and nothing is logged */
@@ -537,10 +688,25 @@ export type ModuleEvent =
   | { type: 'quiz'; answers: Record<string, string> }
   | { type: 'precheck'; answers: Record<string, string> }
   | { type: 'dismiss-restart' }
+  | { type: 'own'; text: string }
+  | { type: 'edition'; sector: SectorId }
 
 export interface EventResult extends ModulePayload {
   quiz?: QuizResult
   precheck?: QuizResult
+}
+
+/** A reply in the Ask panel. */
+export interface AskReply {
+  /** checked: written and checked by people. ai: written by a model from this module's text. none: nothing fits */
+  kind: 'checked' | 'ai' | 'none'
+  text: string
+  /** the checked question this answers, when it is not word for word what was asked */
+  question?: string
+  see?: SeeRef
+  /** who wrote it, for an AI answer */
+  source?: string
+  suggestions: string[]
 }
 
 /* ───────── Catalogue (published modules, for learners) ───────── */
@@ -558,6 +724,8 @@ export interface CatalogModule {
   standing: ModuleStanding
   /** stages finished out of the module's stages */
   progress: { done: number; total: number }
+  /** the learner's field, when the module has a version set in it */
+  setIn: string | null
 }
 
 /* ───────── Capstones ───────── */
@@ -783,10 +951,10 @@ export interface ReviewPayload {
 export interface LogEvent {
   timestamp: string
   actor: string
-  verb: 'launched' | 'experienced' | 'completed' | 'answered' | 'asked-hint' | 'revealed' | 'passed' | 'failed' | 'tested-out' | 'restarted' | 'enrolled' | 'submitted' | 'reviewed' | 'earned'
+  verb: 'launched' | 'experienced' | 'completed' | 'answered' | 'asked-hint' | 'revealed' | 'passed' | 'failed' | 'tested-out' | 'restarted' | 'enrolled' | 'submitted' | 'reviewed' | 'earned' | 'asked'
   object: { type: 'module' | 'stage' | 'item' | 'quiz' | 'precheck' | 'path' | 'capstone' | 'review' | 'certificate'; id: string }
   result?: { success?: boolean; score?: number; max?: number; tries?: number }
-  context?: { moduleId?: string; version?: number; stage?: StageId; capstoneId?: string }
+  context?: { moduleId?: string; version?: number; stage?: StageId; capstoneId?: string; edition?: SectorId }
 }
 
 /* ───────── Insights (Studio) ───────── */
@@ -804,6 +972,8 @@ export interface InsightsPayload {
     avgQuizTries: number | null
     /** learners whose furthest finished stage is this one */
     stoppedAt: Partial<Record<StageId | 'start', number>>
+    /** the same counts for each field's version (empty when the module has only one) */
+    editions: { sector: SectorId; label: string; started: number; completed: number; quizPassRate: number | null }[]
   }[]
   /** practice and quiz items learners find hardest */
   hardItems: { moduleId: string; moduleTitle: string; itemId: string; tries: number; firstTryRate: number; hints: number }[]

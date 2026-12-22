@@ -136,7 +136,7 @@ export default function AppShell({ brand, home, groups, foot, actions, mascot, n
 
   return (
     <MotionConfig reducedMotion="user">
-      <div data-stage="concept" className={`cx ax ${narrow ? 'narrow' : ''} ${collapsed ? 'collapsed' : ''} ${drawer ? 'drawer' : ''}`}>
+      <div data-stage="concept" className={`cx ax ${narrow ? 'narrow' : ''} ${collapsed ? 'collapsed' : ''} ${drawer ? 'side-open' : ''}`}>
         <a href="#ax-main" className="cx-skip">
           Skip to the content
         </a>

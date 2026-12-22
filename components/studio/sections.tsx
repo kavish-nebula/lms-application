@@ -249,6 +249,8 @@ const emptyVideo = (key: string): VideoDoc => ({
   captions: '',
   steps: [],
   check: null,
+  again: null,
+  recap: [],
 })
 
 function Concept({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
@@ -383,7 +385,7 @@ function Concept({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
               {v.check ? (
                 <>
                   <ItemEditor item={v.check} change={(fn) => vid(i, (o) => o.check && fn(o.check))} />
-                  <button type="button" className="cx-link danger" onClick={() => vid(i, (o) => void (o.check = null))}>
+                  <button type="button" className="cx-link danger" onClick={() => vid(i, (o) => void Object.assign(o, { check: null, again: null }))}>
                     <Svg d={I.trash} /> Remove the check question
                   </button>
                 </>

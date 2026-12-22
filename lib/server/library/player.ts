@@ -21,13 +21,18 @@ import {
   type PublicModule,
   type QuizAttempt,
   type QuizResult,
+  type SectorId,
+  type SeeRef,
   type Slot,
   type StageId,
 } from '@/lib/library/types'
 import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromStyles, stagesOf } from '@/lib/library/rules'
+import { SECTORS, SECTOR_LABEL, isSector, sectorOf } from '@/lib/library/sectors'
+import { looksPrivate } from '@/lib/library/private'
 import { learners, type LearnerRecord } from '@/lib/server/store'
 import { ApiError } from '@/lib/server/errors'
 import { getModule, liveModule, liveModules, type LiveModule } from './modules'
+import { draftEditions, editionFor, servedEditions } from './editions'
 import { logEvent } from './log'
 import { serverSecret } from './files'
 
@@ -43,7 +48,12 @@ import { serverSecret } from './files'
 interface Src {
   id: string
   version: number
+  /** the module as this learner gets it: the core, or the core with their field's edition laid over it */
   doc: ModuleDoc
+  /** the field `doc` is set in, the general version, and every other field's version */
+  sector: SectorId
+  core: ModuleDoc
+  editions: Map<SectorId, ModuleDoc>
 }
 
 type Bucket = 'modules' | 'previews'
@@ -52,7 +62,7 @@ type Bucket = 'modules' | 'previews'
 const h = (...parts: string[]) => createHmac('sha256', serverSecret()).update(parts.join('|')).digest('hex')
 
 /** A stable id for each block: the same for every learner and across versions, as long as its key stays. */
-const step = (src: Src, ...rest: string[]) => [src.id, ...rest].join('.')
+const step = (src: Pick<Src, 'id'>, ...rest: string[]) => [src.id, ...rest].join('.')
 
 /** Option ids differ per learner, so they can't be shared as an answer list. */
 const optId = (lid: string, stepId: string, key: string) => h(lid, stepId, key).slice(0, 10)
@@ -97,7 +107,33 @@ function sourceOf(line: string): { title: string; url: string } | null {
   return m ? { title: m[1].trim() || m[2], url: m[2] } : null
 }
 
-function publicModule(lid: string, src: Src, lm: LearnerModule): PublicModule {
+/** Where in the lessons something is taught, from an item's link. */
+function seeOf(doc: ModuleDoc, see: string | undefined): SeeRef | undefined {
+  if (!see) return undefined
+  const [lesson, stepKey] = see.split('.')
+  const topic = doc.concept.videos.findIndex((v) => v.key === lesson)
+  if (topic < 0) return undefined
+  const v = doc.concept.videos[topic]
+  return { topic, step: stepKey ? Math.max(0, v.steps.findIndex((x) => x.key === stepKey)) : 0, title: v.title }
+}
+
+/* The field whose story closes the module. A field far from the learner's own shows best that the idea travels. */
+const CONTRAST: Partial<Record<SectorId, SectorId[]>> = { health: ['finance', 'it'], finance: ['health', 'it'], it: ['health', 'finance'], general: ['health', 'finance'] }
+
+function transferOf(src: Src): { sector: SectorId; doc: ModuleDoc; question: ItemDoc } | null {
+  if (!src.editions.size) return null
+  const order = [...(CONTRAST[src.sector] ?? []), ...SECTORS.filter((s) => s !== 'general'), 'general' as const]
+  for (const sector of order) {
+    const doc = sector === 'general' ? src.core : src.editions.get(sector)
+    if (sector !== src.sector && doc?.adapt.transfer) return { sector, doc, question: doc.adapt.transfer }
+  }
+  return null
+}
+
+/** The pre-check questions about one lesson. */
+const aboutLesson = (doc: ModuleDoc, key: string) => doc.precheck.filter((it) => it.see.split('.')[0] === key)
+
+function publicModule(lid: string, src: Src, lm: LearnerModule, goal: string): PublicModule {
   const { doc } = src
   const s = (...r: string[]) => step(src, ...r)
   const variant = quizVariant(doc, lm.progress)
@@ -147,6 +183,9 @@ function publicModule(lid: string, src: Src, lm: LearnerModule): PublicModule {
           audio: x.audio ?? '',
         })),
         check: v.check ? publicItem(lid, s('concept', v.key, 'check'), v.check, 'c') : null,
+        again: v.again ? publicItem(lid, s('concept', v.key, 'again'), v.again, 'c2') : null,
+        recap: v.recap,
+        known: v.recap.length > 0 && !!lm.known?.includes(v.key),
       })),
     },
     worked: {
@@ -188,6 +227,7 @@ function publicModule(lid: string, src: Src, lm: LearnerModule): PublicModule {
       variant,
       variants: Math.max(1, doc.quiz.variants.length),
     },
+    plan: doc.concept.videos.length > 0 && doc.concept.videos.every((v) => v.recap.length > 0 && aboutLesson(doc, v.key).length >= 2),
     precheck: precheckOpen ? { stepId: s('precheck'), passPct: doc.quiz.passPct, questions: doc.precheck.map((it) => publicItem(lid, s('precheck', it.key), it, 'pc')) } : null,
     cheatSheet: doc.cheatSheet.filter((p) => p.trim()),
     overview: (() => {
@@ -199,6 +239,15 @@ function publicModule(lid: string, src: Src, lm: LearnerModule): PublicModule {
       return { title: ov.title || 'Audio overview', hosts: ov.hosts, lines: ls.map((l, i) => ({ ...l, at: cued ? ov.cues[i] : -1 })), audio: ov.audio }
     })(),
     sources: (doc.sources ?? []).map(sourceOf).filter((x): x is { title: string; url: string } => !!x),
+    transfer: (() => {
+      const t = transferOf(src)
+      if (!t) return null
+      return { sector: SECTOR_LABEL[t.sector], scenario: slot(t.doc.hook.scenario, 'The story goes here.'), figure: t.doc.hook.figure, question: publicItem(lid, s('transfer', t.sector), t.question, 'tr'), same: finished(lm.progress.items[s('transfer', t.sector)]) ? doc.adapt.same : '' }
+    })(),
+    own: doc.adapt.own
+      ? { stepId: s('own'), prompt: slot(doc.adapt.own.prompt, 'The task goes here.'), starter: doc.adapt.own.starter, criteria: doc.adapt.own.criteria.map((c) => c.label), example: doc.adapt.own.solution, goal }
+      : null,
+    ask: doc.adapt.ask.length ? { suggestions: doc.adapt.ask.slice(0, 4).map((a) => a.q) } : null,
   }
 }
 
@@ -207,7 +256,7 @@ function publicModule(lid: string, src: Src, lm: LearnerModule): PublicModule {
 interface Found {
   item: ItemDoc
   /** a `guess` (before the lessons), a `predict` (inside a lesson) and a `think` (inside the worked example) are answered once and then explained */
-  kind: 'practice' | 'check' | 'predict' | 'guess' | 'think'
+  kind: 'practice' | 'check' | 'again' | 'predict' | 'guess' | 'think' | 'transfer'
   /** the lesson a check belongs to */
   videoId?: string
 }
@@ -216,19 +265,24 @@ function findItem(src: Src, stepId: string): Found | null {
   for (const it of src.doc.practice) if (step(src, 'practice', it.key) === stepId) return { item: it, kind: 'practice' }
   for (const v of src.doc.concept.videos) {
     if (v.check && step(src, 'concept', v.key, 'check') === stepId) return { item: v.check, kind: 'check', videoId: step(src, 'concept', v.key) }
+    if (v.again && step(src, 'concept', v.key, 'again') === stepId) return { item: v.again, kind: 'again', videoId: step(src, 'concept', v.key) }
     for (const x of v.steps ?? []) if (x.predict && step(src, 'concept', v.key, 'step', x.key, 'predict') === stepId) return { item: x.predict, kind: 'predict' }
   }
   if (src.doc.hook.guess && step(src, 'hook', 'guess') === stepId) return { item: src.doc.hook.guess, kind: 'guess' }
   for (const x of src.doc.worked.steps) if (x.think && step(src, 'worked', x.key, 'think') === stepId) return { item: x.think, kind: 'think' }
+  const t = transferOf(src)
+  if (t && step(src, 'transfer', t.sector) === stepId) return { item: t.question, kind: 'transfer' }
   return null
 }
 
 const finished = (st: ItemState | undefined) => !!st && (st.correct || st.revealed)
 
-function itemResult(lid: string, stepId: string, it: ItemDoc, chosenKey: string | null, st: ItemState): ItemResult {
+function itemResult(lid: string, src: Src, stepId: string, it: ItemDoc, chosenKey: string | null, st: ItemState): ItemResult {
+  const see = st.correct ? undefined : seeOf(src.doc, it.see)
   if ((it.kind ?? 'choice') !== 'choice') {
     const done = finished(st)
     return {
+      see,
       correct: st.correct,
       // until it is finished, a miss says nothing about the answer
       feedback: done ? slot(it.explain, st.correct ? 'That’s right.' : 'Here is how it goes.') : { text: 'Not yet. Look again, or ask for a hint.', placeholder: false },
@@ -251,6 +305,7 @@ function itemResult(lid: string, stepId: string, it: ItemDoc, chosenKey: string 
   const chosen = it.options.find((o) => o.key === chosenKey)
   const from = st.revealed && !st.correct ? right : (chosen ?? right)
   return {
+    see,
     correct: st.correct,
     feedback: slot(from?.rationale ?? '', 'Feedback not written yet.'),
     answerId: finished(st) && right ? optId(lid, stepId, right.key) : undefined,
@@ -264,7 +319,7 @@ function quizResultOf(src: Src, attempt: QuizAttempt, nextVariant: number): Quiz
     total: attempt.total,
     passed: attempt.passed,
     passPct: src.doc.quiz.passPct,
-    items: Object.fromEntries(set.map((it) => [step(src, 'quiz', it.key), attempt.items[it.key] ? { correct: true } : { correct: false, review: it.review || undefined }])),
+    items: Object.fromEntries(set.map((it) => [step(src, 'quiz', it.key), attempt.items[it.key] ? { correct: true } : { correct: false, review: it.review || undefined, see: seeOf(src.doc, it.see) }])),
     nextVariant,
   }
 }
@@ -275,15 +330,18 @@ function revealsOf(lid: string, src: Src, p: ModuleProgress): ModuleReveals {
     const st = p.items[stepId]
     if (!st) return
     if (st.hintsUsed) r.hints[stepId] = hintsOf(it).slice(0, st.hintsUsed).map((x) => ({ text: x, placeholder: false }))
-    if (finished(st)) r.items[stepId] = itemResult(lid, stepId, it, null, st)
+    if (finished(st)) r.items[stepId] = itemResult(lid, src, stepId, it, null, st)
   }
   for (const it of src.doc.practice) one(step(src, 'practice', it.key), it)
   for (const v of src.doc.concept.videos) {
     if (v.check) one(step(src, 'concept', v.key, 'check'), v.check)
+    if (v.again) one(step(src, 'concept', v.key, 'again'), v.again)
     for (const x of v.steps ?? []) if (x.predict) one(step(src, 'concept', v.key, 'step', x.key, 'predict'), x.predict)
   }
   if (src.doc.hook.guess) one(step(src, 'hook', 'guess'), src.doc.hook.guess)
   for (const x of src.doc.worked.steps) if (x.think) one(step(src, 'worked', x.key, 'think'), x.think)
+  const t = transferOf(src)
+  if (t) one(step(src, 'transfer', t.sector), t.question)
   if (p.scenarioChoice && src.doc.scenario.enabled) {
     const o = src.doc.scenario.options.find((x) => optId(lid, step(src, 'scenario'), x.key) === p.scenarioChoice)
     if (o) r.scenario = { choice: p.scenarioChoice, consequence: slot(o.consequence, 'What happens next is not written yet.'), debrief: slot(src.doc.scenario.debrief, 'The debrief is not written yet.'), expert: o.expert }
@@ -312,7 +370,7 @@ function moduleFor(rec: LearnerRecord, src: Src, bucket: Bucket, out: Omit<LogEv
   let lm = all[src.id]
   if (!lm) {
     lm = all[src.id] = fresh(src.version)
-    out.push({ actor: rec.id, verb: 'launched', object: { type: 'module', id: src.id }, context: { moduleId: src.id, version: src.version } })
+    out.push({ actor: rec.id, verb: 'launched', object: { type: 'module', id: src.id }, context: { moduleId: src.id, version: src.version, edition: src.sector } })
   } else if (lm.version !== src.version) {
     const midway = touched(lm.progress) && !lm.completedAt
     const from = lm.version
@@ -349,13 +407,32 @@ async function pathNav(rec: LearnerRecord, moduleId: string): Promise<ModulePayl
   return { capstoneId: path.capstoneId, prev: await brief(path.moduleIds[i - 1]), next: await brief(path.moduleIds[i + 1]) }
 }
 
+function editionOf(src: Src, rec: LearnerRecord, bucket: Bucket): ModulePayload['edition'] {
+  if (!src.editions.size) return null
+  // a preview shows the version the author picked, whatever field the author works in
+  const preview = bucket === 'previews'
+  const own = sectorOf(rec.profile)
+  const typed = rec.profile?.field === 'other' ? rec.profile.fieldOther.trim() : ''
+  return {
+    sector: src.sector,
+    label: SECTOR_LABEL[src.sector],
+    options: SECTORS.filter((s) => s === 'general' || src.editions.has(s)).map((id) => ({ id, label: SECTOR_LABEL[id] })),
+    from: preview || rec.sector === src.sector ? 'chosen' : own ? 'field' : 'none',
+    missing: preview ? null : own ? (src.editions.has(own) ? null : SECTOR_LABEL[own]) : typed || null,
+  }
+}
+
+/** Their own-work text, ticked against the version on screen: another field looks for other words. */
+const ownOf = (lm: LearnerModule, doc: ModuleDoc) => (lm.own && doc.adapt.own ? { ...lm.own, met: criteriaMet(lm.own.text, doc.adapt.own.criteria) } : null)
+
 async function payloadFor(lid: string, src: Src, rec: LearnerRecord, bucket: Bucket, lock: ModuleLock | null): Promise<ModulePayload> {
   const lm = rec[bucket]![src.id]
   return {
-    module: publicModule(lid, src, lm),
+    module: publicModule(lid, src, lm, rec.profile?.goalText?.trim() ?? ''),
     progress: lm.progress,
     reveals: revealsOf(lid, src, lm.progress),
-    state: { completedAt: lm.completedAt, testedOut: !!lm.precheck?.passed, precheckTaken: !!lm.precheck, restartedFrom: lm.restartedFrom, lastStage: lm.lastStage },
+    state: { completedAt: lm.completedAt, testedOut: !!lm.precheck?.passed, precheckTaken: !!lm.precheck, restartedFrom: lm.restartedFrom, lastStage: lm.lastStage, own: ownOf(lm, src.doc) },
+    edition: editionOf(src, rec, bucket),
     lock,
     prefs: prefsOf(rec),
     preview: bucket === 'previews',
@@ -412,6 +489,10 @@ export function parseEvent(raw: unknown): ModuleEvent | null {
       const answers = answersOf()
       return answers ? { type: e.type, answers } : null
     }
+    case 'own':
+      return typeof e.text === 'string' && e.text.length <= 4000 ? { type: 'own', text: e.text } : null
+    case 'edition':
+      return isSector(e.sector) ? { type: 'edition', sector: e.sector } : null
   }
   return null
 }
@@ -446,7 +527,7 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
   const p = lm.progress
   const stages = stagesOf(doc)
   const now = new Date().toISOString()
-  const ctx = { moduleId: src.id, version: src.version }
+  const ctx = { moduleId: src.id, version: src.version, edition: src.sector }
   const finish = (s: StageId) => {
     if (p.done[s]) return
     p.done[s] = now
@@ -458,6 +539,9 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
   }
 
   switch (ev.type) {
+    // changing the field is about the learner, not this module: handle() does it before anything is applied
+    case 'edition':
+      return {}
     case 'visit':
       if (!stages.includes(ev.stage)) throw new ApiError('This module has no such stage.', 404)
       // one line per move to a stage, not one per reload
@@ -477,9 +561,11 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
     case 'video': {
       const v = doc.concept.videos.find((x) => step(src, 'concept', x.key) === ev.videoId)
       if (!v) throw new ApiError('There is no such lesson.', 404)
-      if (v.check && !finished(p.items[step(src, 'concept', v.key, 'check')])) throw new ApiError('Answer the check question to finish this lesson.')
+      if (v.check && !finished(p.items[step(src, 'concept', v.key, 'check')]) && !p.items[step(src, 'concept', v.key, 'again')]?.correct) throw new ApiError('Answer the check question to finish this lesson.')
       // a lesson in steps is finished by going through them: every "what happens next?" answered
-      if ((v.steps ?? []).some((x) => x.predict && !finished(p.items[step(src, 'concept', v.key, 'step', x.key, 'predict')]))) throw new ApiError('Go through the steps and answer each question first.')
+      // (unless the learner knew it already and read the recap)
+      const recapped = v.recap.length > 0 && !!lm.known?.includes(v.key)
+      if (!recapped && (v.steps ?? []).some((x) => x.predict && !finished(p.items[step(src, 'concept', v.key, 'step', x.key, 'predict')]))) throw new ApiError('Go through the steps and answer each question first.')
       lm.lastStage = 'concept'
       seeVideo(ev.videoId)
       return {}
@@ -499,7 +585,9 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
       const f = findItem(src, ev.itemId)
       if (!f) throw new ApiError('There is no such question.', 404)
       const kind = f.item.kind ?? 'choice'
-      lm.lastStage = f.kind === 'practice' ? 'practice' : f.kind === 'guess' ? 'hook' : f.kind === 'think' ? 'worked' : 'concept'
+      // the second question is for someone who missed the first
+      if (f.kind === 'again' && !p.items[ev.itemId.replace(/again$/, 'check')]?.tries) throw new ApiError('Try the quick check first.')
+      if (f.kind !== 'transfer') lm.lastStage = f.kind === 'practice' ? 'practice' : f.kind === 'guess' ? 'hook' : f.kind === 'think' ? 'worked' : 'concept'
       let tryNote: Applied['tryNote']
       const st = (p.items[ev.itemId] ??= { tries: 0, correct: false, revealed: false, hintsUsed: 0 })
       const object = { type: 'item' as const, id: ev.itemId }
@@ -560,10 +648,10 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
           picked = o.key
         }
         // a first guess, a prediction or a "what next?" is answered once: right or wrong, the explanation follows
-        if (f.kind === 'guess' || f.kind === 'predict' || f.kind === 'think') st.revealed = true
+        if (f.kind === 'guess' || f.kind === 'predict' || f.kind === 'think' || f.kind === 'transfer') st.revealed = true
         out.push({ actor: lid, verb: 'answered', object, result: { success: st.correct, tries: st.tries }, context: ctx })
       }
-      if (f.kind === 'check' && finished(st)) seeVideo(f.videoId!)
+      if ((f.kind === 'check' || f.kind === 'again') && finished(st)) seeVideo(f.videoId!)
       if (f.kind === 'practice' && doc.practice.every((x) => finished(p.items[step(src, 'practice', x.key)]))) finish('practice')
       return { picked, tryNote }
     }
@@ -598,6 +686,13 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
       if (lm.completedAt) throw new ApiError('You have already finished this module.')
       const attempt = grade(lid, doc.precheck, (it) => step(src, 'precheck', it.key), ev.answers, doc.quiz.passPct, 0)
       lm.precheck = attempt
+      // a lesson counts as known when every question about it was right, and there were at least two (one could be a lucky guess)
+      lm.known = doc.concept.videos
+        .map((v) => v.key)
+        .filter((k) => {
+          const about = aboutLesson(doc, k)
+          return about.length >= 2 && about.every((it) => attempt.items[it.key])
+        })
       out.push({ actor: lid, verb: attempt.passed ? 'tested-out' : 'failed', object: { type: 'precheck', id: step(src, 'precheck') }, result: { success: attempt.passed, score: attempt.score, max: attempt.total }, context: ctx })
       return {
         precheck: {
@@ -611,6 +706,23 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
         },
       }
     }
+    case 'own': {
+      const task = doc.adapt.own
+      if (!task) throw new ApiError('This module has no own-work task.', 404)
+      const text = ev.text.trim()
+      // an empty text takes back what was saved
+      if (!text) {
+        delete lm.own
+        return {}
+      }
+      if (text.split(/\s+/).filter(Boolean).length < 6) throw new ApiError('Write a little more first: a few full sentences or lines.')
+      const priv = looksPrivate(text)
+      if (priv) throw new ApiError(`This seems to hold ${priv}. Take it out first, then save.`)
+      const met = criteriaMet(text, task.criteria)
+      lm.own = { text, met, at: now }
+      out.push({ actor: lid, verb: 'answered', object: { type: 'item', id: step(src, 'own') }, result: { success: met.every(Boolean) }, context: ctx })
+      return {}
+    }
   }
 }
 
@@ -619,16 +731,18 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
 async function srcFor(lid: string, moduleId: string, bucket: Bucket): Promise<Src> {
   if (bucket === 'previews') {
     const rec = await getModule(moduleId)
-    return { id: rec.id, version: 0, doc: rec.draft }
+    const editions = await draftEditions(rec.id, rec.draft)
+    const want = (await learners.get(lid))?.previewSector ?? 'general'
+    const doc = editions.get(want)
+    return { id: rec.id, version: 0, doc: doc ?? rec.draft, sector: doc ? want : 'general', core: rec.draft, editions }
   }
   const live = await liveModule(moduleId)
   if (!live) throw new ApiError('There is no such module.', 404)
-  if (live.archived) {
-    // an archived module stays open to learners who already started it
-    const rec = await learners.get(lid)
-    if (!rec?.modules?.[moduleId]) throw new ApiError('This module is no longer available.', 404)
-  }
-  return live
+  const rec = await learners.get(lid)
+  // an archived module stays open to learners who already started it
+  if (live.archived && !rec?.modules?.[moduleId]) throw new ApiError('This module is no longer available.', 404)
+  const [{ m, sector }, editions] = await Promise.all([editionFor(live, rec), servedEditions(live)])
+  return { id: live.id, version: live.version, doc: m.doc, sector, core: live.doc, editions }
 }
 
 const flush = (bucket: Bucket, out: Omit<LogEvent, 'timestamp'>[]) => {
@@ -646,6 +760,16 @@ async function load(lid: string, moduleId: string, bucket: Bucket): Promise<Modu
 
 async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleEvent): Promise<EventResult> {
   const src = await srcFor(lid, moduleId, bucket)
+  if (ev.type === 'edition') {
+    if (ev.sector !== 'general' && !src.editions.has(ev.sector)) throw new ApiError('This module has no version for that field yet.', 404)
+    // the choice goes with the learner to every module; what they have done here stays done
+    await learners.update(lid, (r) => {
+      if (bucket === 'previews') r.previewSector = ev.sector
+      else r.sector = ev.sector
+    })
+    if (ev.sector !== src.sector) flush(bucket, [{ actor: lid, verb: 'experienced', object: { type: 'module', id: src.id }, context: { moduleId: src.id, version: src.version, edition: ev.sector } }])
+    return load(lid, moduleId, bucket)
+  }
   const prereqs = bucket === 'modules' ? await prereqsOf(src) : []
   const out: Omit<LogEvent, 'timestamp'>[] = []
   const { rec, result } = await learners.update(lid, (r) => {
@@ -661,7 +785,7 @@ async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleE
     if (!lm.completedAt && allDone(stagesOf(src.doc), lm.progress)) {
       lm.completedAt = lm.updatedAt
       lm.completedVersion = src.version
-      out.push({ actor: lid, verb: 'completed', object: { type: 'module', id: src.id }, context: { moduleId: src.id, version: src.version } })
+      out.push({ actor: lid, verb: 'completed', object: { type: 'module', id: src.id }, context: { moduleId: src.id, version: src.version, edition: src.sector } })
     }
     return applied
   })
@@ -672,7 +796,7 @@ async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleE
     // a miss on a hands-on task: say so, without the answer
     const f = findItem(src, ev.itemId)
     const st = rec[bucket]![src.id].progress.items[ev.itemId]
-    if (f && st && (f.item.kind ?? 'choice') !== 'choice') payload.reveals.items[ev.itemId] = itemResult(lid, ev.itemId, f.item, null, st)
+    if (f && st && (f.item.kind ?? 'choice') !== 'choice') payload.reveals.items[ev.itemId] = itemResult(lid, src, ev.itemId, f.item, null, st)
   }
   // what this try got right, said without the answer: how many cards are placed well, which criteria are met
   const tn = result.tryNote
@@ -683,7 +807,7 @@ async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleE
   }
   if (ev.type === 'answer' && result.picked && !finished(rec[bucket]![src.id].progress.items[ev.itemId])) {
     const f = findItem(src, ev.itemId)!
-    payload.reveals.items[ev.itemId] = itemResult(lid, ev.itemId, f.item, result.picked, rec[bucket]![src.id].progress.items[ev.itemId])
+    payload.reveals.items[ev.itemId] = itemResult(lid, src, ev.itemId, f.item, result.picked, rec[bucket]![src.id].progress.items[ev.itemId])
   }
   return payload
 }
@@ -696,7 +820,7 @@ async function reset(lid: string, moduleId: string, bucket: Bucket): Promise<Mod
     const old = all[src.id]
     const next = fresh(src.version)
     // starting over clears the work, not the record that the module was finished or tested out of
-    if (old && bucket === 'modules') Object.assign(next, { completedAt: old.completedAt, completedVersion: old.completedVersion, precheck: old.precheck, startedAt: old.startedAt })
+    if (old && bucket === 'modules') Object.assign(next, { completedAt: old.completedAt, completedVersion: old.completedVersion, precheck: old.precheck, startedAt: old.startedAt, known: old.known, own: old.own })
     all[src.id] = next
   })
   return payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs))
@@ -733,11 +857,13 @@ export async function catalogFor(lid: string | null): Promise<CatalogModule[]> {
   const [all, rec] = await Promise.all([liveModules(), lid ? learners.get(lid) : null])
   const open = all.filter((m) => !m.archived)
   const ids = new Set(open.map((m) => m.id))
+  const mine = await Promise.all(open.map((m) => editionFor(m, rec)))
   return open
-    .map((m) => ({
+    .map((m, i) => ({
       id: m.id,
       title: m.doc.title,
-      summary: m.doc.summary,
+      summary: mine[i].m.doc.summary,
+      setIn: mine[i].sector === 'general' ? null : SECTOR_LABEL[mine[i].sector],
       topic: m.doc.labels.topic,
       level: m.doc.labels.level,
       minutes: m.doc.labels.minutes,
@@ -756,11 +882,10 @@ export { prefsOf }
 
 /** Every question of a module that can come back in a review, in a stable order. */
 export function reviewPool(m: LiveModule): { stepId: string; item: ItemDoc }[] {
-  const src: Src = m
   return [
-    ...m.doc.concept.videos.filter((v) => v.check).map((v) => ({ stepId: step(src, 'concept', v.key, 'check'), item: v.check! })),
+    ...m.doc.concept.videos.filter((v) => v.check).map((v) => ({ stepId: step(m, 'concept', v.key, 'check'), item: v.check! })),
     // reviews are quick multiple-choice questions, so hands-on practice tasks stay out of them
-    ...m.doc.practice.filter((it) => (it.kind ?? 'choice') === 'choice').map((it) => ({ stepId: step(src, 'practice', it.key), item: it })),
+    ...m.doc.practice.filter((it) => (it.kind ?? 'choice') === 'choice').map((it) => ({ stepId: step(m, 'practice', it.key), item: it })),
   ]
 }
 
@@ -775,3 +900,9 @@ export function reviewAnswer(lid: string, m: LiveModule, stepId: string, optionI
   const right = found.item.options.find((o) => o.correct) ?? found.item.options[0]
   return { correct: chosen.correct, feedback: slot(chosen.rationale, chosen.correct ? 'That’s right.' : 'Not quite.'), answerId: optId(lid, stepId, right.key) }
 }
+
+/* ───────── For the Ask panel ───────── */
+
+/** The module exactly as this learner has it open. */
+export const sourceForLearner = (lid: string, moduleId: string, preview: boolean) => srcFor(lid, moduleId, preview ? 'previews' : 'modules')
+export const placeIn = seeOf

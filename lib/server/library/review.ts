@@ -2,6 +2,7 @@ import 'server-only'
 import { REVIEW_DAYS, type ItemResult, type ReviewPayload, type ReviewSession } from '@/lib/library/types'
 import { ApiError } from '@/lib/server/errors'
 import { learners, type LearnerRecord } from '@/lib/server/store'
+import { editionFor } from './editions'
 import { liveModule, type LiveModule } from './modules'
 import { prefsOf, reviewAnswer, reviewItem, reviewPool } from './player'
 import { logEvent } from './log'
@@ -30,7 +31,9 @@ async function slots(rec: LearnerRecord): Promise<Slot[]> {
     const done = rec.reviews?.[id]?.done ?? []
     const day = REVIEW_DAYS.find((d) => !done.includes(d))
     if (!day) continue
-    const m = await liveModule(id)
+    const live = await liveModule(id)
+    // a review asks its questions in the same field the learner took the module in
+    const m = live ? (await editionFor(live, rec)).m : null
     if (!m || m.archived || !reviewPool(m).length) continue
     // a late review pushes the next one back, so the three never collapse into one sitting
     const prev = REVIEW_DAYS[REVIEW_DAYS.indexOf(day) - 1] ?? 0

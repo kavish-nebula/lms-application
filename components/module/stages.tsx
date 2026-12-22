@@ -3,12 +3,13 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { orbi } from '@/lib/orbi'
-import { clearQuizResult, openStage, openTopic, openView, send, toggleSheet, usePlayer } from '@/lib/library/client'
+import { clearQuizResult, goBack, openStage, openTopic, openView, send, toggleSheet, usePlayer } from '@/lib/library/client'
 import type { ItemResult, ModulePayload, PublicItem, PublicModule, Slot } from '@/lib/library/types'
 import { Bar, Btn, I, P, Ring, Rise, STAGE_ICON, Svg, T, pop, rise } from './kit'
 import { CodeInput, GapInput, NarrateButton, OrderInput, SortInput, SpotInput, Stepper, WriteInput, runChecks } from './hands'
 import { Figure } from './figure'
 import { OverviewCard } from './listen'
+import { EditionStrip, SeeButton } from './adapt'
 
 /** Optional text that was left empty is only pointed out to authors (in the Studio preview), never to learners. */
 const visible = (s: Slot, d: ModulePayload) => d.preview || !s.placeholder
@@ -24,6 +25,11 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const busy = usePlayer().busy
   return (
     <div className="cx-flow">
+      {d.edition ? (
+        <Rise>
+          <EditionStrip d={d} />
+        </Rise>
+      ) : null}
       {m.overview && !done ? (
         <Rise>
           <OverviewCard m={m} />
@@ -85,23 +91,30 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
 
 export function Concept({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const mp = d.progress
-  const { busy, topic } = usePlayer()
+  const { busy, topic, focus, back } = usePlayer()
+  // lessons the learner asked to see whole, although the pre-check showed they know them
+  const [whole, setWhole] = useState<string[]>([])
   const vids = m.concept.videos
   const sel = Math.min(topic, vids.length - 1)
   if (!vids.length) return <Empty text="This module has no lessons yet." />
-  return (
+  const list = (
     <motion.ol className="cx-topics" variants={{ center: { transition: { staggerChildren: 0.05 } } }}>
       {vids.map((v, i) => {
         const on = i === sel
         const seen = mp.videos.includes(v.stepId)
         const nextOpen = vids.findIndex((x, j) => j > i && !mp.videos.includes(x.stepId))
+        const at = focus?.topic === i ? focus : null
+        const tried = v.check ? mp.items[v.check.stepId] : undefined
+        const missed = !!tried && tried.tries > (tried.correct ? 1 : 0)
+        // a known lesson is a recap until it is opened in full, or its check is missed
+        const short = v.known && !whole.includes(v.stepId) && !at && !missed
         return (
           <motion.li key={v.stepId} variants={rise} className={`cx-topic ${on ? 'on' : ''} ${seen ? 'done' : ''}`}>
             <button className="cx-tophead" onClick={() => openTopic(on ? -1 : i)} aria-expanded={on}>
               <span className="cx-topn">{seen ? <Svg d={P.check} /> : String(i + 1).padStart(2, '0')}</span>
               <span className="cx-topt">
                 <span className="cx-kicker">
-                  Lesson {i + 1} · {v.steps.length ? `${v.steps.length} steps` : v.src ? 'video' : 'read'} · {v.minutes} min
+                  Lesson {i + 1} · {short ? 'recap · 1 min' : `${v.steps.length ? `${v.steps.length} steps` : v.src ? 'video' : 'read'} · ${v.minutes} min`}
                 </span>
                 <T s={v.title} as="h3" />
                 {visible(v.goal, d) ? <T s={v.goal} as="span" className="cx-muted cx-topsum" /> : null}
@@ -120,9 +133,25 @@ export function Concept({ m, d }: { m: PublicModule; d: ModulePayload }) {
                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div className="cx-topin">
-                    {v.steps.length ? (
+                    {short ? (
+                      <div className="mx-recap">
+                        <span className="cx-label">The short version</span>
+                        <p className="cx-muted">You got both pre-check questions on this right, so here are the main points.</p>
+                        <ul>
+                          {v.recap.map((r, j) => (
+                            <li key={j}>
+                              <Svg d={P.check} />
+                              <span>{r}</span>
+                            </li>
+                          ))}
+                        </ul>
+                        <button type="button" className="cx-link" onClick={() => setWhole((w) => [...w, v.stepId])}>
+                          <Svg d={P.play} /> Take the full lesson instead ({v.minutes} min)
+                        </button>
+                      </div>
+                    ) : v.steps.length ? (
                       <>
-                        <Stepper steps={v.steps} d={d} end={v.check ? 'That is every step. The quick check below finishes the lesson.' : 'That is every step.'} question={(q) => <ItemCard d={d} it={q} label="What do you think?" note="One go, then you see the answer." />} />
+                        <Stepper key={at?.n ?? 0} start={at?.step} steps={v.steps} d={d} end={v.check ? 'That is every step. The quick check below finishes the lesson.' : 'That is every step.'} question={(q) => <ItemCard d={d} it={q} label="What do you think?" note="One go, then you see the answer." />} />
                         {visible(v.transcript, d) ? (
                           <details className="cx-transcript">
                             <summary>
@@ -152,7 +181,7 @@ export function Concept({ m, d }: { m: PublicModule; d: ModulePayload }) {
                         <T s={v.transcript} className="cx-lead" />
                       </div>
                     )}
-                    {v.concepts.length ? (
+                    {v.concepts.length && !short ? (
                       <div className="cx-concepts">
                         <span className="cx-label">Key concepts</span>
                         <ul>
@@ -165,6 +194,7 @@ export function Concept({ m, d }: { m: PublicModule; d: ModulePayload }) {
                       </div>
                     ) : null}
                     {v.check ? <ItemCard d={d} it={v.check} label="Quick check" /> : null}
+                    {v.again && missed ? <ItemCard d={d} it={v.again} label="Another way to ask it" note={seen ? undefined : 'The same idea, a different question. Get this one right and the lesson is done.'} /> : null}
                     <div className="cx-row end">
                       {seen ? (
                         <>
@@ -193,6 +223,21 @@ export function Concept({ m, d }: { m: PublicModule; d: ModulePayload }) {
         )
       })}
     </motion.ol>
+  )
+  return (
+    <>
+      <AnimatePresence>
+        {back ? (
+          <motion.div className="mx-back" role="status" variants={pop} initial="hidden" animate="show" exit="hidden">
+            <span>Read this step, then go back to {back.label}.</span>
+            <Btn className="cx-btn sm" onClick={goBack}>
+              <Svg d={P.arrowL} /> Go back to it
+            </Btn>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+      {list}
+    </>
   )
 }
 
@@ -399,7 +444,7 @@ export function ItemCard({ d, it, n, label, note }: { d: ModulePayload; it: Publ
   const shownPick = finished ? (res?.answerId ?? pick) : pick
   const mark = (id: string) => (res?.answerId === id ? 'right' : !finished && tried === id && res && !res.correct ? 'wrong' : '')
   return (
-    <fieldset className={`cx-item ${finished ? 'finished' : ''}`}>
+    <fieldset id={it.stepId} className={`cx-item ${finished ? 'finished' : ''}`}>
       <legend>
         <span className="cx-itemn">{finished ? <Svg d={P.check} /> : (n ?? '?')}</span>
         <span>
@@ -428,6 +473,7 @@ export function ItemCard({ d, it, n, label, note }: { d: ModulePayload; it: Publ
             role="status"
           >
             <b>{res.correct ? 'Correct.' : st?.revealed ? 'Here’s the answer.' : 'Not quite.'}</b> <T s={res.feedback} as="span" />
+            {res.see && !res.correct ? <SeeButton see={res.see} from={{ itemId: it.stepId, label: 'your question' }} /> : null}
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -593,7 +639,7 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
               <li key={i} className={it.correct ? 'ok' : 'no'}>
                 <span className="cx-rvn">{it.correct ? <Svg d={P.check} /> : <Svg d={P.close} />}</span>
                 <span>Question {i + 1}</span>
-                <b>{it.correct ? 'Correct' : `Review: ${it.review ?? 'this module'}`}</b>
+                {it.correct ? <b>Correct</b> : it.see ? <SeeButton see={it.see} from={{ itemId: 'cx-stage', label: 'your quiz results' }} /> : <b>{`Review: ${it.review ?? 'this module'}`}</b>}
               </li>
             ))}
           </ol>

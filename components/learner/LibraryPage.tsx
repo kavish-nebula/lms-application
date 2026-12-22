@@ -135,6 +135,11 @@ export function ModuleCard({ m }: { m: CatalogModule }) {
         <span>
           <Svg d={I.clock} /> {m.minutes} min
         </span>
+        {m.setIn ? (
+          <span className="lx-setin">
+            <Svg d={I.users} /> {m.setIn} examples
+          </span>
+        ) : null}
       </div>
       <div className="ax-card-foot">
         {m.standing === 'in_progress' ? <Bar value={m.progress.done} max={m.progress.total} /> : null}
