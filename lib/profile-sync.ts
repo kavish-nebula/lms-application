@@ -2,6 +2,8 @@
 
 import { store } from './store'
 import { EMBED } from './env'
+import { STYLE_N } from './data'
+import { go } from './actions'
 import type { LearnerProfile } from './learner-types'
 import type { OnboardingState } from './types'
 
@@ -50,7 +52,8 @@ function restore(p: LearnerProfile) {
     s.rhythmDone = p.rhythmDone
     s.styles = p.styles
     s.idx = p.styleIdx
-    s.deckDone = p.deckDone
+    // cards added since they answered still need answering
+    s.deckDone = p.deckDone && p.styleIdx >= STYLE_N
     s.tutSeen = p.tutSeen
     s.enrolled = p.enrolled
     // keep the header's progress segments clickable up to where they got
@@ -100,7 +103,11 @@ export function startProfileSync(): () => void {
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { profile: LearnerProfile | null } | null) => {
         // only restore if the learner hasn't started answering in the meantime
-        if (!stopped && d?.profile && !hasAnything(profileOf(store.get()))) restore(d.profile)
+        if (!stopped && d?.profile && !hasAnything(profileOf(store.get()))) {
+          restore(d.profile)
+          // someone who finished onboarding comes back to their dashboard, not to the welcome screen
+          if (d.profile.max >= 7 && store.get().step === -1) go(7)
+        }
       })
       .catch(() => {})
       .finally(listen)

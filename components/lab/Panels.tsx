@@ -27,8 +27,10 @@ function useOpenCatalog() {
   const router = useRouter()
   return (topic: string) => {
     catalogTopic(topic)
-    if (store.get().step !== 8) go(8)
-    router.push('/')
+    // the old course catalog is gone: discoveries lead to the module library
+    void go
+    void store
+    router.push('/library')
   }
 }
 

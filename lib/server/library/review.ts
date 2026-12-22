@@ -1,0 +1,96 @@
+import 'server-only'
+import { REVIEW_DAYS, type ItemResult, type ReviewPayload, type ReviewSession } from '@/lib/library/types'
+import { ApiError } from '@/lib/server/errors'
+import { learners, type LearnerRecord } from '@/lib/server/store'
+import { liveModule, type LiveModule } from './modules'
+import { prefsOf, reviewAnswer, reviewItem, reviewPool } from './player'
+import { logEvent } from './log'
+
+/* ───────── Spaced review ─────────
+   Forgetting is fastest in the first days, so a finished module comes back
+   three times: 1, 3 and 7 days after it was finished. Each review is a few
+   of the module's own practice questions, takes minutes and is never scored.
+   One review per module is open at a time: the earliest one not yet done. */
+
+const DAY = 86_400_000
+/** questions in one review; learners who asked for more practice get a longer one */
+const perSession = (rec: LearnerRecord) => (rec.profile?.styles?.practice === 1 ? 6 : 4)
+
+interface Slot {
+  m: LiveModule
+  day: number
+  dueAt: number
+}
+
+/** The next review each finished module is waiting for (due now, or still ahead). */
+async function slots(rec: LearnerRecord): Promise<Slot[]> {
+  const out: Slot[] = []
+  for (const [id, lm] of Object.entries(rec.modules ?? {})) {
+    if (!lm.completedAt) continue
+    const done = rec.reviews?.[id]?.done ?? []
+    const day = REVIEW_DAYS.find((d) => !done.includes(d))
+    if (!day) continue
+    const m = await liveModule(id)
+    if (!m || m.archived || !reviewPool(m).length) continue
+    // a late review pushes the next one back, so the three never collapse into one sitting
+    const prev = REVIEW_DAYS[REVIEW_DAYS.indexOf(day) - 1] ?? 0
+    const last = rec.reviews?.[id]?.lastAt
+    const dueAt = Math.max(Date.parse(lm.completedAt) + day * DAY, last && prev ? Date.parse(last) + (day - prev) * DAY : 0)
+    out.push({ m, day, dueAt })
+  }
+  return out.sort((a, b) => a.dueAt - b.dueAt)
+}
+
+/** A few questions for this review; each of the three reviews starts further along the pool, so they differ. */
+function sessionOf(lid: string, s: Slot, size: number): ReviewSession {
+  const pool = reviewPool(s.m)
+  const n = Math.min(size, pool.length)
+  const start = (REVIEW_DAYS.indexOf(s.day as (typeof REVIEW_DAYS)[number]) * n) % pool.length
+  const picked = Array.from({ length: n }, (_, i) => pool[(start + i) % pool.length])
+  return { moduleId: s.m.id, title: s.m.doc.title, day: s.day, dueAt: new Date(s.dueAt).toISOString(), items: picked.map((x) => reviewItem(lid, x.stepId, x.item, `review-${s.day}`)) }
+}
+
+export async function reviewFor(lid: string | null): Promise<ReviewPayload> {
+  const rec = lid ? await learners.get(lid) : null
+  if (!lid || !rec) return { enabled: true, due: [], upcoming: [], doneCount: 0 }
+  const enabled = prefsOf(rec).spacedReview
+  const doneCount = Object.values(rec.reviews ?? {}).reduce((n, r) => n + r.done.length, 0)
+  if (!enabled) return { enabled, due: [], upcoming: [], doneCount }
+  const all = await slots(rec)
+  const now = Date.now()
+  return {
+    enabled,
+    due: all.filter((s) => s.dueAt <= now).map((s) => sessionOf(lid, s, perSession(rec))),
+    upcoming: all.filter((s) => s.dueAt > now).map((s) => ({ moduleId: s.m.id, title: s.m.doc.title, day: s.day, dueAt: new Date(s.dueAt).toISOString() })),
+    doneCount,
+  }
+}
+
+/** How many reviews are due right now (for the badge in the menu). */
+export const dueCount = async (lid: string | null) => (await reviewFor(lid)).due.length
+
+export async function answerReview(lid: string, moduleId: unknown, itemId: unknown, optionId: unknown): Promise<ItemResult> {
+  if (typeof moduleId !== 'string' || typeof itemId !== 'string' || typeof optionId !== 'string') throw new ApiError('Unknown or malformed answer.')
+  // only a question from a review that is open for this learner right now can be answered here
+  const rec = await learners.get(lid)
+  const open = rec ? (await slots(rec)).find((s) => s.m.id === moduleId && s.dueAt <= Date.now()) : null
+  if (!rec || !open || !sessionOf(lid, open, perSession(rec)).items.some((x) => x.stepId === itemId)) throw new ApiError('That review is not open.', 409)
+  const m = open.m
+  const result = reviewAnswer(lid, m, itemId, optionId)
+  logEvent({ actor: lid, verb: 'answered', object: { type: 'review', id: itemId }, result: { success: result.correct }, context: { moduleId } })
+  return result
+}
+
+/** Mark the open review of a module as done. */
+export async function finishReview(lid: string, moduleId: unknown, day: unknown): Promise<ReviewPayload> {
+  const rec = await learners.get(lid)
+  const open = rec ? (await slots(rec)).find((s) => s.m.id === moduleId) : null
+  if (!rec || !open || open.day !== day || open.dueAt > Date.now()) throw new ApiError('That review is not open.', 409)
+  await learners.update(lid, (r) => {
+    const state = ((r.reviews ??= {})[open.m.id] ??= { done: [], lastAt: null })
+    if (!state.done.includes(open.day)) state.done.push(open.day)
+    state.lastAt = new Date().toISOString()
+  })
+  logEvent({ actor: lid, verb: 'completed', object: { type: 'review', id: `${open.m.id}#day${open.day}` }, context: { moduleId: open.m.id, version: open.m.version } })
+  return reviewFor(lid)
+}

@@ -1,0 +1,256 @@
+import 'server-only'
+import { ITEM_KINDS, LEVELS, STEP_KINDS, type CapstoneDoc, type ItemDoc, type ItemKind, type Level, type ModuleDoc, type StepDoc, type StepKind } from '@/lib/library/types'
+import { DEFAULT_PASS_PCT } from '@/lib/library/rules'
+import { FIGURE_KINDS, FIGURE_VARIANTS, type FigureDoc, type FigureKind } from '@/lib/library/figure'
+
+/* ───────── Never trust what the Studio sends ─────────
+   Every document that arrives from a browser is rebuilt field by field here:
+   unknown fields are dropped, text is length-capped, lists are bounded and
+   block keys are made unique. What comes out always has the full shape. */
+
+type Raw = Record<string, unknown>
+const obj = (v: unknown): Raw => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Raw) : {})
+const arr = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(0, max) : [])
+const CTRL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(CTRL, '').slice(0, max) : '')
+const line = (v: unknown, max: number) => str(v, max).replace(/\s*\n\s*/g, ' ')
+const num = (v: unknown, lo: number, hi: number, dflt: number, step = 1) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v / step) * step)) : dflt
+const lines = (v: unknown, maxItems: number, maxLen: number) => arr(v, maxItems).map((x) => line(x, maxLen))
+const tags = (v: unknown, maxItems: number, maxLen = 48) => {
+  const seen = new Set<string>()
+  return lines(v, maxItems * 2, maxLen)
+    .map((t) => t.trim())
+    .filter((t) => t && !seen.has(t.toLowerCase()) && seen.add(t.toLowerCase()))
+    .slice(0, maxItems)
+}
+const level = (v: unknown): Level => (LEVELS.includes(v as Level) ? (v as Level) : 'beginner')
+const idList = (v: unknown, max: number) => [...new Set(arr(v, max).filter((x): x is string => typeof x === 'string' && /^[a-z0-9][a-z0-9-]{1,47}$/.test(x)))]
+
+/** Keys identify a block across versions, so they stay stable; clashes and bad keys get a fresh one. */
+function keyer(prefix: string) {
+  const used = new Set<string>()
+  return (v: unknown) => {
+    let k = typeof v === 'string' && /^[a-z0-9]{1,16}$/.test(v) && !used.has(v) ? v : ''
+    for (let i = 1; !k; i++) if (!used.has(`${prefix}${i}`)) k = `${prefix}${i}`
+    used.add(k)
+    return k
+  }
+}
+
+/** A picture written as lines; anything that is not a known kind is dropped. */
+function cleanFigure(raw: unknown): FigureDoc | null {
+  if (!raw) return null
+  const r = obj(raw)
+  if (!FIGURE_KINDS.includes(r.kind as FigureKind)) return null
+  const kind = r.kind as FigureKind
+  return {
+    kind,
+    variant: FIGURE_VARIANTS[kind].includes(r.variant as string) ? (r.variant as string) : FIGURE_VARIANTS[kind][0],
+    title: line(r.title, 120),
+    body: kind === 'image' ? '' : str(r.body, 3000),
+    notes: lines(r.notes, 6, 300),
+    src: kind === 'image' ? media(r.src) : '',
+    alt: kind === 'image' ? line(r.alt, 300) : '',
+  }
+}
+
+/** `handsOn` is false where a question must stay multiple choice (quiz, pre-check and the questions inside lessons are graded as choices). */
+function cleanItem(raw: unknown, key: string, handsOn = false): ItemDoc {
+  const r = obj(raw)
+  const ok = keyer('o')
+  const kind: ItemKind = handsOn && ITEM_KINDS.includes(r.kind as ItemKind) ? (r.kind as ItemKind) : 'choice'
+  const rows = arr(r.lines, 12).map((l) => str(l, 300).replace(/\n/g, ' '))
+  const buckets = kind === 'sort' ? arr(r.buckets, 4).map((b) => line(b, 80)) : []
+  const sortKeys = arr(r.sortKey, 12)
+  return {
+    key,
+    kind,
+    lines: kind === 'order' || kind === 'spot' || kind === 'sort' ? rows : [],
+    target: kind === 'spot' ? num(r.target, 0, Math.max(0, rows.length - 1), 0) : 0,
+    gapText: kind === 'gap' ? str(r.gapText, 1500) : '',
+    bank: kind === 'gap' ? tags(r.bank, 8, 60) : [],
+    starter: kind === 'code' || kind === 'write' ? str(r.starter, 4000) : '',
+    checks:
+      kind === 'code'
+        ? arr(r.checks, 8).map((c) => {
+            const x = obj(c)
+            return { label: line(x.label, 160), selector: line(x.selector, 120), contains: line(x.contains, 120) }
+          })
+        : [],
+    solution: kind === 'code' || kind === 'write' ? str(r.solution, 4000) : '',
+    buckets,
+    sortKey: kind === 'sort' ? rows.map((_, i) => num(sortKeys[i], 0, Math.max(0, buckets.length - 1), 0)) : [],
+    criteria:
+      kind === 'write'
+        ? arr(r.criteria, 6).map((c) => {
+            const x = obj(c)
+            return { label: line(x.label, 160), any: tags(x.any, 12, 80) }
+          })
+        : [],
+    figure: cleanFigure(r.figure),
+    explain: kind === 'choice' ? '' : str(r.explain, 800),
+    prompt: str(r.prompt, 1200),
+    options: arr(r.options, 6).map((o) => {
+      const x = obj(o)
+      return { key: ok(x.key), text: str(x.text, 400), correct: x.correct === true, rationale: str(x.rationale, 800) }
+    }),
+    hints: arr(r.hints, 4).map((h) => str(h, 500)),
+    review: line(r.review, 200),
+  }
+}
+
+function cleanItems(raw: unknown, max: number, prefix: string, handsOn = false): ItemDoc[] {
+  const k = keyer(prefix)
+  return arr(raw, max).map((it) => cleanItem(it, k(obj(it).key), handsOn))
+}
+
+function cleanSteps(raw: unknown): StepDoc[] {
+  const k = keyer('t')
+  return arr(raw, 10).map((s) => {
+    const x = obj(s)
+    const kind: StepKind = STEP_KINDS.includes(x.kind as StepKind) ? (x.kind as StepKind) : 'code'
+    return {
+      key: k(x.key),
+      caption: str(x.caption, 600),
+      kind,
+      code: kind === 'code' || kind === 'compare' ? str(x.code, 2500) : '',
+      codeB: kind === 'compare' ? str(x.codeB, 2500) : '',
+      labelA: kind === 'compare' ? line(x.labelA, 40) : '',
+      labelB: kind === 'compare' ? line(x.labelB, 40) : '',
+      highlight: [...new Set(arr(x.highlight, 20).filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 200))],
+      preview: kind === 'code' && x.preview === true,
+      predict: x.predict ? cleanItem(x.predict, 'predict') : null,
+      figure: kind === 'figure' ? cleanFigure(x.figure) : null,
+      say: str(x.say, 1200),
+      audio: media(x.audio),
+    }
+  })
+}
+
+/** Only our own hosted paths or https links are accepted as media sources. */
+const media = (v: unknown) => {
+  const s = line(v, 500).trim()
+  return /^https:\/\/[^\s"'<>]+$/.test(s) || /^\/(?!\/)[a-z0-9/_.-]+$/i.test(s) ? s : ''
+}
+
+export function cleanModuleDoc(raw: unknown): ModuleDoc {
+  const r = obj(raw)
+  const labels = obj(r.labels)
+  const hook = obj(r.hook)
+  const worked = obj(r.worked)
+  const scenario = obj(r.scenario)
+  const quiz = obj(r.quiz)
+  const overview = obj(r.overview)
+  const vk = keyer('v')
+  const wk = keyer('s')
+  const sk = keyer('c')
+  const variants = arr(quiz.variants, 4).map((set, i) => cleanItems(set, 20, `q${String.fromCharCode(97 + i)}`))
+  return {
+    title: line(r.title, 120),
+    summary: str(r.summary, 400),
+    objectives: lines(r.objectives, 8, 240),
+    labels: {
+      topic: line(labels.topic, 60).trim(),
+      level: level(labels.level),
+      minutes: num(labels.minutes, 0, 600, 30),
+      teaches: tags(labels.teaches, 12),
+      requires: tags(labels.requires, 12),
+      prerequisites: idList(labels.prerequisites, 12),
+      jobs: tags(labels.jobs, 12),
+    },
+    hook: {
+      scenario: str(hook.scenario, 3000),
+      question: str(hook.question, 400),
+      objective: str(hook.objective, 400),
+      guess: hook.guess ? cleanItem(hook.guess, 'guess') : null,
+      figure: cleanFigure(hook.figure),
+      say: str(hook.say, 1500),
+      audio: media(hook.audio),
+    },
+    concept: {
+      videos: arr(obj(r.concept).videos, 8).map((v) => {
+        const x = obj(v)
+        return {
+          key: vk(x.key),
+          title: line(x.title, 120),
+          goal: str(x.goal, 300),
+          concepts: tags(x.concepts, 8, 60),
+          minutes: num(x.minutes, 0.5, 30, 2, 0.5),
+          transcript: str(x.transcript, 8000),
+          src: media(x.src),
+          captions: media(x.captions),
+          steps: cleanSteps(x.steps),
+          check: x.check ? cleanItem(x.check, 'check') : null,
+        }
+      }),
+    },
+    worked: {
+      problem: str(worked.problem, 2000),
+      steps: arr(worked.steps, 12).map((s) => {
+        const x = obj(s)
+        return { key: wk(x.key), title: line(x.title, 160), body: str(x.body, 2000), figure: cleanFigure(x.figure), think: x.think ? cleanItem(x.think, 'think') : null, say: str(x.say, 1200), audio: media(x.audio) }
+      }),
+      takeaway: str(worked.takeaway, 600),
+      yourTurn: str(worked.yourTurn, 600),
+    },
+    practice: cleanItems(r.practice, 12, 'p', true),
+    scenario: {
+      enabled: scenario.enabled === true,
+      title: line(scenario.title, 160),
+      context: str(scenario.context, 3000),
+      decision: str(scenario.decision, 400),
+      figure: cleanFigure(scenario.figure),
+      options: arr(scenario.options, 5).map((o) => {
+        const x = obj(o)
+        return { key: sk(x.key), text: str(x.text, 400), expert: x.expert === true, consequence: str(x.consequence, 800) }
+      }),
+      debrief: str(scenario.debrief, 1500),
+    },
+    quiz: { passPct: num(quiz.passPct, 0, 100, DEFAULT_PASS_PCT), variants: variants.length ? variants : [[]] },
+    precheck: cleanItems(r.precheck, 10, 'pc'),
+    cheatSheet: arr(r.cheatSheet, 12).map((p) => str(p, 300)),
+    overview: {
+      title: line(overview.title, 160),
+      hosts: [line(arr(overview.hosts, 2)[0], 30).trim() || 'Maya', line(arr(overview.hosts, 2)[1], 30).trim() || 'Theo'],
+      script: str(overview.script, 12000),
+      audio: media(overview.audio),
+      cues: arr(overview.cues, 400).map((c) => num(c, 0, 7200, 0, 0.01)),
+    },
+    sources: lines(r.sources, 12, 300).filter((x) => x.trim()),
+  }
+}
+
+export function cleanCapstoneDoc(raw: unknown): CapstoneDoc {
+  const r = obj(raw)
+  const mk = keyer('ms')
+  const dk = keyer('d')
+  const rk = keyer('r')
+  return {
+    title: line(r.title, 120),
+    summary: str(r.summary, 400),
+    brief: str(r.brief, 4000),
+    topic: line(r.topic, 60).trim(),
+    level: level(r.level),
+    fields: [...new Set(arr(r.fields, 12).filter((x): x is string => typeof x === 'string' && /^[a-z0-9-]{1,24}$/.test(x)))],
+    estimateHours: num(r.estimateHours, 0, 400, 10),
+    milestones: arr(r.milestones, 12).map((m) => {
+      const x = obj(m)
+      // 'final' names the finished project, so a milestone can never take it
+      return { key: mk(x.key === 'final' ? '' : x.key), title: line(x.title, 160), detail: str(x.detail, 1500), moduleIds: idList(x.moduleIds, 12) }
+    }),
+    deliverables: arr(r.deliverables, 10).map((d) => {
+      const x = obj(d)
+      return { key: dk(x.key), title: line(x.title, 160), detail: str(x.detail, 800) }
+    }),
+    rubric: arr(r.rubric, 10).map((d) => {
+      const x = obj(d)
+      return { key: rk(x.key), criterion: str(x.criterion, 300), meets: str(x.meets, 600) }
+    }),
+    submission: str(r.submission, 1000),
+  }
+}
+
+/** Short free text from a form (comments, notes, names). */
+export const cleanText = (v: unknown, max: number) => str(v, max).trim()
+export const cleanLine = (v: unknown, max: number) => line(v, max).trim()

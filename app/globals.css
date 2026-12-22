@@ -932,6 +932,7 @@ body[data-step="-1"] .nova, body[data-step="0"] .nova { opacity: 0 !important; t
 :is(.nova, .big-nova).think .nb-eyes-think, :is(.nova, .big-nova).think .nb-dots { opacity: 1; }
 :is(.nova, .big-nova).think .nb-head { transform: rotate(-7deg); }
 :is(.nova, .big-nova).think .nb-arm-l { transform: rotate(-150deg); }
+.nb-hands { opacity: 0; pointer-events: none; }
 .nb-dots circle { fill: var(--muted); animation: nbDot 1.2s ease-in-out infinite; }
 .nb-dots circle:nth-child(2) { animation-delay: .15s; }
 .nb-dots circle:nth-child(3) { animation-delay: .3s; }

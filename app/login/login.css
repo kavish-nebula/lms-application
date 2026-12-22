@@ -1,0 +1,128 @@
+/* ───────────── Login ─────────────
+   Built from the app's own tokens (globals.css): same sky, panel, buttons and
+   Orbi. Orbi is the one moving part: eyes on your email, hands over the visor
+   for the password. */
+
+.login-app { min-height: 100vh; }
+
+.login-top { display: flex; align-items: center; justify-content: space-between; padding: 18px 28px; }
+.login-brand {
+  display: flex; align-items: center; gap: 10px; text-decoration: none;
+  font-family: var(--font-ubuntu), sans-serif; font-size: 17px; color: var(--word);
+  border-radius: 12px; padding: 4px 6px 4px 2px;
+}
+.login-brand .logo { width: 30px; }
+
+.login-main {
+  flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  align-items: center; gap: clamp(32px, 6vw, 96px);
+  width: min(1040px, 100%); margin: 0 auto; padding: 8px 32px 56px;
+}
+
+/* ── Left: Orbi and the brand line ── */
+.login-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.login-guide { display: flex; align-items: flex-end; gap: 6px; margin-bottom: 8px; }
+.login-orbi { width: 168px; height: 184px; cursor: default; margin: 0; }
+.login-say {
+  position: relative; align-self: flex-start; margin-top: 18px; max-width: 26ch;
+  padding: 12px 16px; border-radius: 18px 18px 18px 6px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent); border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm); backdrop-filter: blur(12px);
+  font-size: 14.5px; line-height: 1.45; color: var(--ink);
+  animation: sayIn .35s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes sayIn { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+.login-word {
+  font-family: var(--font-ubuntu), sans-serif; font-weight: 300;
+  font-size: clamp(40px, 5.4vw, 60px); line-height: 1.02; letter-spacing: -.01em; color: var(--word);
+}
+.login-intro .tagline { max-width: 32ch; }
+
+/* Orbi's two login poses. Hands come up over the visor; arms tuck away so he
+   doesn't grow extra limbs. "peek" lowers one hand when the password is shown. */
+.login-orbi .nb-hands { opacity: 0; transition: opacity .2s; }
+.login-orbi .nb-hand-l, .login-orbi .nb-hand-r { transform: translateY(34px); transition: transform .45s cubic-bezier(.3,1.35,.5,1); }
+.login-orbi .nb-arm-l, .login-orbi .nb-arm-r { transition: transform .4s, opacity .2s; }
+.login-orbi.shy .nb-hands, .login-orbi.peek .nb-hands { opacity: 1; }
+.login-orbi.shy .nb-hand-l, .login-orbi.shy .nb-hand-r,
+.login-orbi.peek .nb-hand-l { transform: none; }
+.login-orbi.peek .nb-hand-r { transform: translateY(13px); }
+.login-orbi.shy .nb-arm-l, .login-orbi.shy .nb-arm-r,
+.login-orbi.peek .nb-arm-l, .login-orbi.peek .nb-arm-r { opacity: 0; }
+.login-orbi.shy .nb-head { transform: rotate(-4deg); }
+.login-orbi.shy .nb-blush, .login-orbi.peek .nb-blush { opacity: .9; }
+.login-orbi.peek .nb-head { transform: rotate(4deg); }
+
+/* ── Right: the form ── */
+.login-card { padding: 34px 32px 30px; border-radius: 28px; }
+.login-title { font-weight: 500; font-size: clamp(26px, 3vw, 32px); letter-spacing: -.02em; line-height: 1.15; }
+.login-sub { color: var(--ink-2); font-size: 15px; margin-top: 6px; line-height: 1.5; }
+
+.login-form { display: flex; flex-direction: column; gap: 16px; margin-top: 26px; }
+.lf { display: flex; flex-direction: column; gap: 7px; }
+.lf label { font-size: 14px; font-weight: 500; color: var(--ink); }
+.lf input {
+  width: 100%; height: 50px; padding: 0 16px; border-radius: 16px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  font: inherit; font-size: 16px; outline: none;
+  transition: border-color .2s, box-shadow .2s, background-color .5s;
+}
+.lf input::placeholder { color: var(--muted); opacity: .8; }
+.lf input:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--line)); }
+.lf input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent); }
+.lf.bad input { border-color: var(--accent-text); }
+.lf.bad input:focus { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent); }
+.lf-err { font-size: 13.5px; color: var(--accent-text); line-height: 1.4; }
+
+.lf-pass { position: relative; }
+.lf-pass input { padding-right: 52px; }
+.lf-eye {
+  position: absolute; top: 5px; right: 5px; width: 40px; height: 40px; border-radius: 12px;
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  display: grid; place-items: center; transition: color .2s, background-color .2s;
+}
+.lf-eye:hover { color: var(--ink); background: color-mix(in srgb, var(--primary) 8%, transparent); }
+.lf-eye svg { width: 19px; height: 19px; }
+
+.login-submit { width: 100%; justify-content: center; height: 52px; margin-top: 6px; font-size: 16px; }
+.login-submit:disabled { opacity: .7; }
+
+.login-note { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.login-note:empty { display: none; }
+.login-note.show {
+  padding: 12px 14px; border-radius: 14px;
+  background: color-mix(in srgb, var(--primary-soft) 32%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.login-or { display: flex; align-items: center; gap: 14px; margin: 22px 0 18px; color: var(--muted); font-size: 13px; }
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.login-demo { width: 100%; justify-content: center; height: 52px; font-size: 16px; text-decoration: none; }
+.login-demo-note { margin-top: 10px; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+/* ── Small screens: Orbi and his line sit above the form ── */
+@media (max-width: 860px) {
+  .login-main { grid-template-columns: minmax(0, 480px); justify-content: center; gap: 18px; padding: 0 20px 40px; }
+  .login-intro { align-items: center; text-align: center; gap: 0; }
+  .login-guide { margin-bottom: 0; }
+  .login-orbi { width: 104px; height: 114px; }
+  .login-say { margin-top: 6px; font-size: 14px; text-align: left; }
+  .login-word, .login-intro .tagline { display: none; }
+}
+@media (max-width: 480px) {
+  .login-top { padding: 14px 16px; }
+  .login-main { padding: 0 14px 28px; }
+  .login-card { padding: 26px 20px 22px; border-radius: 24px; }
+}
+
+/* ── Sign in / create account ── */
+.login-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 24px; padding: 4px; border-radius: 16px; background: color-mix(in srgb, var(--primary-soft) 26%, transparent); border: 1px solid var(--line); }
+.login-tabs button { height: 40px; border: 0; border-radius: 12px; background: transparent; color: var(--ink-2); font: inherit; font-size: 14.5px; font-weight: 500; cursor: pointer; transition: background-color .2s, color .2s, box-shadow .2s; }
+.login-tabs button.on { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+.login-tabs + .login-form { margin-top: 20px; }
+.lf-hint { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.login-switch { align-self: flex-start; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 14px; color: var(--primary); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.login-switch.inline { display: inline; font-size: inherit; }
+.login-form + .login-demo-note { margin-top: 20px; }
+.login-demo { border: 1px solid var(--line); cursor: pointer; }

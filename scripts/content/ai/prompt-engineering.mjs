@@ -1,0 +1,1152 @@
+import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig } from '../helpers.mjs'
+
+// Prompt engineering: get reliable results from AI
+// Research checked December 2026 against Anthropic's prompting docs, OpenAI's and Google's prompting guides.
+
+export default module({
+  title: 'Prompt engineering: get reliable results from AI',
+  summary:
+    'Turn vague requests into prompts that give reliable, checkable results: brief the model like a new colleague, structure the prompt with tags and examples, and test it on real inputs before you trust it.',
+  objectives: [
+    'Write a prompt that states the goal, audience, context, constraints and output format',
+    'Structure a prompt with tags, a sensible order and varied examples',
+    'Reduce made-up facts by asking for quotes and allowing "not enough evidence"',
+    'Test a prompt against checkable criteria and a small set of awkward inputs',
+    'Improve a prompt one change at a time and know when to stop',
+  ],
+  topic: 'AI tools',
+  level: 'beginner',
+  minutes: 50,
+  teaches: ['Writing clear prompts', 'Few-shot examples', 'Reducing made-up answers', 'Testing prompts'],
+
+  hook: {
+    scenario: `It is Monday, 9.10. Your director wants the top three customer problems for Thursday's planning meeting, where one of them will get two engineers for the next quarter. You export last week's 214 complaints, paste them into an AI chat and type: "summarise these customer complaints". Ten seconds later you have five neat bullet points. "Customers are frustrated with delays." "Some users report issues with the app." And: "A billing bug is affecting many customers." You search the export. Not one complaint mentions billing. The summary sounds confident, could describe almost any company, and one line of it is made up. You nearly sent it.`,
+    question: 'Why did a capable model give you a generic, partly invented summary, and what would you have to write to get one you can trust?',
+    objective: 'By the end you will turn a vague request into a prompt that gives reliable, checkable results, and test it before you rely on it.',
+    guess: q(
+      'Before any teaching: the summary was generic and included a problem nobody raised. What is the most likely main cause?',
+      ['The prompt never said who it was for, what to count, or what to do when unsure', 'The model had to guess the reader, the purpose and the rules, so it gave the safest average answer and filled a gap with an invention.'],
+      [
+        ['The model is not powerful enough to handle 214 complaints at once', 'Current models handle far longer inputs than this. The same model gives a sharp summary when it is briefed properly.'],
+        ['The complaints were too long, so the model only skimmed them', 'Length was not the issue. Nothing in the prompt said what mattered, so even a careful read had no target.'],
+        ['It needed a stronger opening, such as "Act as a world-class analyst"', 'A role adds a little focus, but it tells the model nothing about your customers, your director or your deadline.'],
+      ],
+    ),
+    figure: fig(
+      'iso',
+      'blocks',
+      'What reached the model, and what stayed in your head',
+      `Your head | goal, reader, deadline | person | sand @0,1
+Director | funds one fix | team | slate @0,0 {3}
+Prompt | four words | chat | rust @1,1 {1}
+Complaints | 214 pasted | doc | slate @1,2
+Model | sees only the page | brain | teal @2,1
+Summary | generic, one invented | warning | rust @3,1 {2}
+Director -> Your head : wants top 3 with counts
+Your head -> Prompt : almost nothing gets through
+Complaints -> Model : raw text
+Prompt -> Model
+Model -> Summary : gaps filled with guesses`,
+      [
+        'Four words carried the whole request. Everything else stayed in your head.',
+        'With no reader, purpose or rule about uncertainty, the model guessed, and one guess was invented.',
+        'The real need, a ranked top three with counts, never reached the prompt.',
+      ],
+    ),
+    say: `Here's the thing about that summary. The model wasn't lazy, and it wasn't broken. It did exactly what four words asked for, and it filled every gap with the most average guess it could make. It had no idea who would read it, what decision hung on it, or that saying "I'm not sure" was allowed. Look at the picture: almost everything you knew stayed in your head. Over the next fifty minutes, you'll learn how to get it onto the page.`,
+  },
+
+  lessons: [
+    lesson({
+      title: 'Be clear and give context',
+      goal: 'Brief the model like a capable new colleague: goal, audience, context, constraints and format',
+      concepts: ['context', 'audience', 'constraint', 'output format'],
+      minutes: 5,
+      transcript: `A language model starts every conversation knowing a great deal about the world and nothing about your situation. It does not know your customers, your deadline or who will read its answer. When a prompt leaves a gap, the model fills it with the most likely, most average guess. That is why vague prompts give generic answers.
+
+A useful test, from Anthropic's guidance, is to picture a brilliant colleague on their first day. If they would need to ask questions before starting, your prompt is missing something. The model will not ask. It will guess.
+
+A clear brief answers five questions. What is the goal: what decision or action does the result feed? Who is the audience? What context that only you know matters, such as the product, the period and what counts as important? What are the constraints, such as length or which sources to use? And what format do you want back?
+
+Two habits make instructions stronger. First, give the reason behind a rule. "Keep it under 120 words because the director reads it on a phone" gives the model the limit and lets it make related choices, such as avoiding wide tables. Second, say what to do rather than what to avoid. "Write in short paragraphs" is easier to follow than "no bullet points", because it describes the target instead of one thing to miss.`,
+      steps: [
+        step(
+          'Four words in, five generic bullets out. The model filled every gap with the most average guess.',
+          `Look at what the model was actually given: four words and a wall of pasted text. It didn't know who would read the summary, what decision it fed, or what counted as important. So it did the sensible thing for an unknown reader and wrote a safe, middle of the road summary. Generic answers are usually a sign of missing context, not a weak model.`,
+          {
+            figure: fig(
+              'window',
+              'chat',
+              'Weekly complaints summary',
+              `> summarise these customer complaints {1}
+# [214 complaints pasted below]
+Here is a summary of the customer complaints:
+- Customers are frustrated with delays.
+- Some users report issues with the app. {2}
+- A billing bug is affecting many customers. {3}
+- Several people mention poor communication.
+- Overall sentiment is negative.`,
+              [
+                'Four words carry the whole request: no reader, no purpose, no format.',
+                'True of almost any company, so no help for a decision.',
+                'Not in the data at all. Nothing told the model it could say "not sure".',
+              ],
+            ),
+          },
+        ),
+        step(
+          'Treat the model like a brilliant new colleague on their first day: quick and capable, but with no context about your team.',
+          `Anthropic's own guidance uses this picture, and it makes a good test. Imagine handing your prompt to a sharp colleague who joined this morning. Would they know who the summary is for? What to count? What to do if the data is thin? If they would come back with questions, the model has the same questions. It just won't ask them. It will guess, quietly.`,
+          {
+            figure: fig(
+              'iso',
+              'blocks',
+              'The new colleague test',
+              `Deadline | Thursday meeting | calendar | slate @0,0
+You | know the goal | person | sand @0,1
+Director | picks one fix | team | slate @0,2
+Prompt | what you wrote | doc | teal @1,1 {1}
+New colleague | capable, no context | agent | plum @2,1 {2}
+Result | gaps become guesses | warning | rust @3,1 {3}
+Deadline -> You
+Director -> You
+You -> Prompt : only what you write
+Prompt -> New colleague : the whole brief
+New colleague -> Result`,
+              [
+                'Only what you write reaches the model. The deadline and the director stop with you.',
+                'Clever and fast, but it knows nothing about your team, customers or meeting.',
+                'Every missing fact becomes a guess, and you are not told which.',
+              ],
+            ),
+          },
+        ),
+        step(
+          'A clear brief answers five questions: what is the goal, who is it for, what context matters, what are the limits, and what should the result look like?',
+          `These are the same five things you would tell a human contractor. The goal says what the work is for. The audience sets the level and the tone. Context is what only you know: the product, the period, the decision. Constraints are limits, such as length or which sources to use. And the format tells it the shape you want back, so you don't have to rework it.`,
+          {
+            figure: fig(
+              'flow',
+              'line',
+              'Five parts of a clear brief',
+              `Goal | what it is for | bolt | teal {1}
+Audience | who reads it | person | plum
+Context | what only you know | book | sand {2}
+Constraints | length, sources, limits | lock | slate
+Format | the shape you want | list | green {3}`,
+              [
+                'Start with the purpose: the decision or action the result feeds.',
+                'The facts in your head: product, period, what counts as important.',
+                'Describe the shape exactly: ranking, counts, length.',
+              ],
+            ),
+          },
+        ),
+        step(
+          'Now add one sentence of purpose: the summary goes to our director, who will fund one fix next quarter.',
+          `Here's an experiment you can run yourself. Keep the prompt exactly the same, and add just that one line about who reads it and what decision it feeds. Before you see the new output, make a call. What do you think changes?`,
+          {
+            figure: fig(
+              'window',
+              'editor',
+              'prompt.txt',
+              `summarise these customer complaints
++ This goes to our director, who will choose one {1}
++ problem to fund with two engineers next quarter.`,
+              ['One added sentence: who reads it, and what decision it feeds.'],
+            ),
+            predict: q(
+              'You add only that sentence of purpose. What do you think happens to the summary?',
+              ['It starts ranking problems by how much they matter and drops vague filler', 'The purpose tells the model what "important" means, so it can prioritise instead of listing.'],
+              [
+                ['Almost nothing, because models follow the instruction and ignore background', 'Background is exactly what the model uses to decide what matters. Explaining the purpose leads to more targeted answers.'],
+                ['It mainly becomes longer and more formal, because a director is reading', 'The tone may shift a little, but the bigger change is in what gets selected and ranked.'],
+              ],
+            ),
+          },
+        ),
+        step(
+          'The purpose changes what gets picked. Do the same for rules: add the reason, so the model can handle cases the rule never mentioned.',
+          `With a purpose, the model ranks by impact instead of listing everything. The same trick works on rules. "Keep it short" leaves the model guessing. "The director reads this on a phone between meetings, so keep it under 120 words" is a rule with a reason, and the reason quietly answers other questions too, such as whether a wide table is a good idea. It isn't.`,
+          {
+            figure: fig(
+              'compare',
+              'cards',
+              'A rule with and without its reason',
+              `bad: A bare rule {1}
+Keep it short.
+! How short? Why?
+! Silent on tables, links, jargon
+---
+good: A rule with a reason {2}
+The director reads this on a phone between
+meetings, so keep it under 120 words.
+= A clear limit
+= The reason also rules out wide tables`,
+              ['The model has to guess the limit and the purpose behind it.', 'One reason answers questions you never thought to ask.'],
+            ),
+          },
+        ),
+        step(
+          'Say what to do, not what to avoid, and describe the exact shape you want. Here is the prompt after this lesson.',
+          `Notice what is new. The source and the dates. The decision. The reader, and why length matters. And a format written as a target: three problems, ranked, with counts. "Don't be vague" only names something to avoid. "Give the count for each" tells the model exactly what good looks like. This is already far better, but it still has no guard against invented problems. We'll fix that in lesson three.`,
+          {
+            code: `This week's 214 customer complaints are pasted below.
+They come from our broadband support inbox, 2 to 8 December.
+
+Goal: our director will choose one problem to fund with
+two engineers next quarter. Help them choose well.
+
+Write for the director, who reads this on a phone between
+meetings, so keep it under 150 words.
+
+Give the three most common problems, ranked by how many
+complaints mention each. For each one, give the count and
+one sentence on what customers experience.`,
+          },
+        ),
+      ],
+      check: q(
+        'A colleague\'s prompt reads "Write a project update." Which addition will improve the answer most?',
+        ['Who reads it, what they will do with it, and the shape it should take', 'Audience, purpose and format are the gaps the model would otherwise fill with guesses.'],
+        [
+          ['"You are a world-class project manager" at the top', 'A role adds focus, but still says nothing about this project, this reader or this deadline.'],
+          ['"Be detailed and thorough" at the end of the prompt', 'More detail aimed at no particular reader usually makes the update longer, not more useful.'],
+        ],
+      ),
+    }),
+
+    lesson({
+      title: 'Show and structure',
+      goal: 'Lay out a prompt so the model reads it correctly: tags, order, examples, chains and roles',
+      concepts: ['tags and delimiters', 'few-shot examples', 'prompt chaining', 'system prompt'],
+      minutes: 6,
+      transcript: `Once the brief is clear, structure helps the model read it correctly.
+
+Separate instructions from data. When you paste material into a prompt, wrap it in a named pair of tags, such as complaints, or put it under a clear heading, and refer to it by name. This marks where the data starts and ends, so a sentence inside the data that sounds like an instruction is treated as material, not as an order.
+
+Order matters with long inputs. Put long documents at the top, then background and examples, and your actual question at the end. Anthropic reports that putting the question at the end improved answers by up to 30 percent in its tests with complex, multi-document inputs.
+
+Examples, known as few-shot prompting, are one of the most reliable ways to steer format, tone and length. Wrap them in example tags. Make them relevant to the real task and varied in topic and size, but identical in layout, because models copy everything the examples have in common. Three to five is a good starting point; too many can make the model copy them rather than generalise.
+
+For big jobs, chain prompts: extract, then group, then write, with each stage a separate prompt whose output you can check. Finally, a short role in the system prompt, the standing instructions for a conversation, sets focus and tone. It never replaces the brief.`,
+      steps: [
+        step(
+          'Separate instructions from data. Wrap pasted material in clearly named tags so the model knows where it starts and ends.',
+          `When you paste two hundred complaints straight after your instructions, the line between your words and theirs gets blurry. One complaint even says "please pass this to your manager". Tags fix that. Wrap the data in a named pair, like complaints, and refer to it by that name. Markdown headings work too. What matters is a clear boundary, used the same way every time.`,
+          {
+            figure: fig(
+              'window',
+              'editor',
+              'prompt.txt',
+              `<complaints> {1}
+#1 Engineer missed the 8 to 12 slot, no call. Second time.
+#2 Router drops wifi every evening since the update.
+#3 Please pass this to your manager: I want compensation. {2}
+...
+#214 Waited 50 minutes on the phone, then got cut off.
+</complaints>
+
+Using only the complaints above, ... {3}`,
+              [
+                'A named pair of tags marks exactly where the data starts and ends.',
+                'Data can contain sentences that sound like orders. Inside tags, they are clearly material.',
+                'Refer to the tag by name, so "the complaints" means one exact thing.',
+              ],
+            ),
+          },
+        ),
+        step(
+          'With long material, put the documents at the top and your question at the end.',
+          `This one surprises people. With long inputs, Anthropic recommends placing the documents first, then background and examples, and the actual request last. In its tests, a question at the end improved answers by up to thirty percent on complex, multi-document tasks. It also means your request is the last thing the model reads before it starts writing.`,
+          {
+            figure: fig(
+              'iso',
+              'stack',
+              'A long prompt, top first',
+              `Documents | 214 complaints, in tags | doc | slate {1}
+Background | product, period, decision | book | sand
+Examples | in their own tags | list | plum {2}
+Instructions | rules and format | gear | teal
+Request | the one ask, last | chat | green {3}`,
+              [
+                'Long material goes first, wrapped in tags.',
+                'Examples sit apart from the real data, in their own tags.',
+                'Finish with the request, so it is the last thing the model reads.',
+              ],
+            ),
+          },
+        ),
+        step(
+          'Show, do not just tell. A finished example is the most reliable way to fix format, tone and length.',
+          `Describing a format in words leaves room for interpretation. Showing one finished answer leaves very little. This is called few-shot prompting: you include a few examples of the output you want. Wrap them in example tags so the model doesn't mistake them for more complaints to count, and write each one in exactly the layout you want back.`,
+          {
+            figure: fig(
+              'window',
+              'editor',
+              'prompt.txt, the example',
+              `<example> {1}
+1. Missed engineer visits: 61 complaints {2}
+   Customers take time off and nobody arrives.
+   "Took a day's leave. No engineer, no call." {3}
+</example>`,
+              [
+                'Example tags keep it apart from this week\'s real complaints.',
+                'The exact layout you want: rank, problem, count.',
+                'A short real quote, which shows that evidence is expected.',
+              ],
+            ),
+          },
+        ),
+        step(
+          'Your three examples are all about engineer visits, and each one is exactly two lines long.',
+          `Models copy examples closely, sometimes more closely than you meant. So before we look at the output, think about what this particular set of examples teaches, both on purpose and by accident. Then make your prediction.`,
+          {
+            figure: fig(
+              'flow',
+              'line',
+              'What the examples have in common',
+              `Example 1 | visits, two lines | doc | plum {1}
+Example 2 | visits, two lines | doc | plum
+Example 3 | visits, two lines | doc | plum
+Model | learns the pattern | brain | teal {2}`,
+              ['Same topic and same length, three times over.', 'It learns everything the examples share, wanted or not.'],
+            ),
+            predict: q(
+              'What do you think the model does with this week\'s complaints?',
+              ['Leans towards visit problems and squeezes every answer into two lines', 'Examples teach their surface as well as their point. The same topic and length in every example becomes a pattern to copy.'],
+              [
+                ['Learns the layout and ignores the topic of the examples completely', 'That is the hope, but with no variety the model cannot tell the layout from the topic.'],
+                ['Ignores the examples, because written instructions always outrank them', 'Examples are one of the strongest steers you have. They are rarely ignored.'],
+              ],
+            ),
+          },
+        ),
+        step(
+          'So vary everything except the layout. Make examples relevant, different from each other, and identical in shape. Three to five is a good start.',
+          `The fix is variety. Cover different kinds of problem, different counts, a busy week and a quiet one, while keeping the layout identical, because the layout is the part you do want copied. Anthropic suggests three to five examples. Google's guidance adds a warning: too many can make the model copy them instead of generalising. Start small, and watch the output for copied quirks.`,
+          {
+            figure: fig(
+              'compare',
+              'cards',
+              'One-note examples versus varied ones',
+              `bad: Three of a kind {1}
+All about engineer visits
+All exactly two lines
+! Topic and length get copied
+---
+good: Varied, same layout {2}
+Visits, wifi drops, phone waits
+A busy week and a quiet week
+= Only the layout repeats
+= Awkward cases are covered`,
+              ['Everything the examples share becomes a rule.', 'Vary the content, keep the shape.'],
+            ),
+          },
+        ),
+        step(
+          'For big jobs, chain prompts: extract, then group, then write. Each stage gives you something you can check.',
+          `Asking for everything at once hides the working, so split it. First, pull out each complaint's main problem with a short quote. Then group those into themes and count them. Then write from the counts. Each stage is its own prompt, so you can catch a bad count before it reaches the director. Current models reason well inside one prompt, so chain when you want to inspect the stages.`,
+          {
+            figure: fig(
+              'flow',
+              'line',
+              'A prompt chain for the weekly summary',
+              `Extract | one problem per complaint | search | slate {1}
+Group | themes with counts | list | sand
+Check | counts against the data | test | plum {2}
+Write | 150 words for the director | doc | green {3}`,
+              [
+                'Each complaint becomes one line with a quote: easy to spot-check.',
+                'A review stage compares the counts with the extracted lines.',
+                'The last prompt only writes. The facts are already settled.',
+              ],
+            ),
+          },
+        ),
+        step(
+          'A role in the system prompt sets focus in one line. It helps, but it never replaces the brief.',
+          `Many tools let you set a system prompt: standing instructions that apply to the whole conversation. A short role there, such as "you analyse customer feedback for a broadband provider", focuses tone and vocabulary. But a role is not a brief. "You are a world-class analyst" says nothing about your customers, deadline or director. Use the role for focus, and do the real work in the brief.`,
+          {
+            figure: fig(
+              'compare',
+              'cards',
+              'Role as a magic phrase, or role plus a brief',
+              `bad: Role as a magic phrase {1}
+You are a world-class analyst.
+Summarise these complaints.
+! Sounds expert, knows nothing new
+---
+good: Role plus the brief {2}
+You analyse customer feedback for a
+broadband provider's support team.
+Then: data in tags, goal, reader, format.
+= Focus from the role, facts from the brief`,
+              ['Impressive words, but no new information about the task.', 'The role sets the lens; the brief supplies the facts.'],
+            ),
+          },
+        ),
+      ],
+      check: q(
+        'You paste a 60-page contract and want answers to three questions about it. How should you lay out the prompt?',
+        ['The contract first, inside tags, then your three questions at the end', 'Long material at the top and the request last tends to give better answers, and the tags mark where the contract ends.'],
+        [
+          ['Your questions first, so the model knows what to look for while reading', 'It sounds logical, but with long inputs the request works better at the end, after the material.'],
+          ['The contract cut into pieces, each sent with all three questions', 'Splitting can lose links between clauses, and a 60-page contract fits in one prompt.'],
+        ],
+      ),
+    }),
+
+    lesson({
+      title: 'Test and improve',
+      goal: 'Define what good looks like, test on awkward inputs, and fix failures one change at a time',
+      concepts: ['success criteria', 'test set', 'edge case', 'grounding in quotes'],
+      minutes: 6,
+      transcript: `A prompt is not finished when it works once. It is finished when it works on the inputs you will actually give it.
+
+Start by writing down what a good answer looks like, in terms you could check: three problems, ranked by count, each count matching the data, one real quote each, under 150 words. A vague goal such as "a good summary" cannot be tested.
+
+Then build a small test set. Five to ten real inputs are enough to start, as long as some are awkward: a quiet week, sarcasm, an empty paste, an unusually long input. Save them so you can run them again.
+
+Now loop. Run every test, score the outputs against your criteria, look for the pattern behind the failures, and change one thing. Then rerun every test, not just the one you were fixing, because fixes often break something that used to work.
+
+Most failures have a usual first fix. Generic answers need more context. Ignored formats need an example and an instruction that says what to do. Answers that run long need a limit with a reason. Made-up facts need two things: permission to say "not enough evidence", and a request for a word-for-word quote behind each claim, dropping anything it cannot quote. These steps reduce errors; they do not remove them, so check anything that matters.
+
+Stop when the criteria pass at the level the job needs, and keep the tests for when the model or the data changes.`,
+      steps: [
+        step(
+          'Before changing a word, write down what a good answer looks like, in terms you could check.',
+          `"A good summary" can't be tested. "Three problems, ranked by count, each count matching the data, one real quote each, under one hundred and fifty words" can. Anthropic's guidance puts this first, before any prompt tweaking: specific, measurable success criteria. Without them, you'll judge each output by gut feel, and gut feel changes with your mood and your coffee.`,
+          {
+            figure: fig(
+              'compare',
+              'cards',
+              'What does good look like?',
+              `bad: A vague goal {1}
+The summary should be good
+and accurate.
+! Nothing you can check
+---
+good: Checkable criteria {2}
+Top 3 problems, ranked by count
+Every count matches the data
+One real quote per problem
+Under 150 words
+= Each line is a pass or a fail`,
+              ['Two people would judge the same output differently.', 'Each criterion can be ticked off in seconds.'],
+            ),
+          },
+        ),
+        step(
+          'Build a small test set: a few ordinary inputs plus awkward ones, such as a quiet week, a sarcastic rant or an empty export.',
+          `You don't need hundreds of cases to start. Five to ten real inputs will teach you a lot, as long as some are awkward. Anthropic's list of edge cases includes missing or irrelevant input, very long input, and cases where even people would disagree. Save them as files you can run again, because you'll rerun them after every change.`,
+          {
+            figure: fig(
+              'iso',
+              'blocks',
+              'A starter test set',
+              `Busy week | 214 complaints | doc | slate @0,0
+Quiet week | only 9 complaints | doc | sand @1,0 {1}
+Sarcasm | "Brilliant. Again." | chat | plum @2,0 {2}
+Empty export | nothing pasted | warning | rust @3,0 {3}
+Test set | saved, rerunnable | test | teal @1,2
+Busy week -> Test set
+Quiet week -> Test set
+Sarcasm -> Test set
+Empty export -> Test set`,
+              [
+                'Can the prompt cope when there are not three real problems?',
+                'Words that mean the opposite of what they say.',
+                'What should happen when there is no data at all?',
+              ],
+            ),
+          },
+        ),
+        step(
+          'Then loop: run every test, score the outputs, find the pattern behind the failures, and change one thing.',
+          `Change one thing at a time. If you add an example, tighten the format and reword the goal all at once, and the results get worse, you won't know which change did it. And rerun the whole set each time, not just the case you were fixing, because a fix for one case often breaks another that used to pass.`,
+          {
+            figure: fig(
+              'flow',
+              'loop',
+              'The improvement loop',
+              `Run all tests | every case, every time | test | teal {1}
+Score | against your criteria | check | sand
+Find the pattern | why did it fail? | search | slate {2}
+Change one thing | then run again | tool | plum {3}`,
+              [
+                'Every case, every time: fixes often break old passes.',
+                'Find the cause first. A pattern of failures usually points to one fix.',
+                'One change per loop, so you know what helped.',
+              ],
+            ),
+          },
+        ),
+        step(
+          'Your test run shows the old problem again: a billing bug that no complaint mentions.',
+          `Here is a real failure from the test set. The model invented a problem that is not in the data, and stated it confidently. You get one change before the next run. Which one do you think will stop it most reliably?`,
+          {
+            figure: fig(
+              'window',
+              'chat',
+              'Test: busy week',
+              `1. Missed engineer visits: 61
+2. Evening wifi drops: 44
+3. Billing bug: many customers {1}
+# Searching the 214 complaints for "bill": 0 results {2}`,
+              ['A confident line with no count and no evidence.', 'The data does not support it at all.'],
+            ),
+            predict: q(
+              'Which single change most likely stops the invented problem?',
+              ['Ask for a supporting quote for each problem, and allow "not enough evidence"', 'Grounding each claim in a quote, and making "not enough evidence" an acceptable answer, removes the pressure to fill gaps.'],
+              [
+                ['Add "NEVER INVENT ANYTHING" in capital letters at the very top', 'Shouting gives the model neither a way to check itself nor an acceptable alternative to guessing.'],
+                ['Run the same prompt again until the invented line disappears', 'A rerun may hide the problem once, but the next run can invent something new.'],
+                ['Ask for a longer summary so there is more room for detail', 'More words give more room for invented detail, not less.'],
+              ],
+            ),
+          },
+        ),
+        step(
+          'Ask for a quote behind every claim, and make "not enough evidence" an acceptable answer. Invented lines then have nowhere to hide.',
+          `Two instructions do the work. First, give permission to admit uncertainty. Anthropic says this alone can sharply reduce false information. Second, ask for a word for word quote supporting each problem, and to leave out any problem it cannot quote. Now the billing line either comes with evidence you can check, or it disappears. These steps reduce made-up facts but don't eliminate them, so still check anything that matters.`,
+          {
+            figure: fig(
+              'window',
+              'chat',
+              'Test: busy week, after the change',
+              `1. Missed engineer visits: 61 {1}
+   "Took a day's leave. No engineer, no call."
+2. Evening wifi drops: 44
+   "Drops every night at 8 since the update."
+3. Long phone waits: 29
+   "Waited 50 minutes on the phone, then got cut off."
+# Left out: billing. No complaint mentions it. {2}`,
+              ['Each claim now carries a quote you can search for in the export.', 'The model says what it left out and why, instead of guessing.'],
+            ),
+          },
+        ),
+        step(
+          'Most failures fall into a few families, and each family has a usual first fix.',
+          `Generic answers usually mean missing context, so add the goal and the reader. An ignored format usually means it was described but not shown, so add an example and say what to do rather than what to avoid. Answers that run long need a limit with a reason. And made-up facts need quotes plus permission to say "I don't know". Diagnose first, then reach for the matching fix.`,
+          {
+            figure: fig(
+              'iso',
+              'blocks',
+              'Failure and first fix',
+              `Generic | could be anyone | warning | rust @0,0 {1}
+Wrong format | layout drifts | warning | rust @0,1 {2}
+Made-up facts | no evidence | warning | rust @0,2 {3}
+Add context | goal and reader | book | green @2,0
+Show an example | exact layout | list | green @2,1
+Ask for quotes | evidence or nothing | search | green @2,2
+Generic -> Add context
+Wrong format -> Show an example
+Made-up facts -> Ask for quotes`,
+              [
+                'Missing context is the most common cause of bland answers.',
+                'Show the layout. Describing it leaves room to drift.',
+                'Ask for evidence, and allow "not enough evidence" as an answer.',
+              ],
+            ),
+          },
+        ),
+        step(
+          'Stop when it passes your tests at the level the job needs. Keep the tests: you will need them when the model or the data changes.',
+          `Prompt work has diminishing returns. Once your criteria pass on ordinary and awkward cases, ship it and move on. Keep the test set next to the prompt, because a new model version or a new kind of input can change behaviour overnight. And not every problem is a prompt problem: if you need lower cost or faster answers, choosing a different model may be the simpler fix.`,
+          {
+            code: `tests/weekly-summary/
+  busy-week.txt      PASS  3 problems, counts match, quotes found
+  quiet-week.txt     PASS  lists 2 problems and says the week was quiet
+  sarcasm.txt        PASS  "Brilliant. Again." read as a complaint
+  empty-export.txt   PASS  "No complaints were provided."
+  long-rant.txt      PASS  quote trimmed to one sentence`,
+          },
+        ),
+      ],
+      check: q(
+        'You changed the format instruction, and the quiet-week test now passes. What should you do next?',
+        ['Rerun the whole test set to check that nothing else broke', 'Fixes often break cases that used to pass, so every change is followed by a full rerun.'],
+        [
+          ['Ship it, since the failing case now passes', 'You have only checked one case. Another may have broken without you knowing.'],
+          ['Make two more changes while the prompt is going well', 'Several changes at once make it impossible to tell which one helped or hurt.'],
+        ],
+      ),
+    }),
+  ],
+
+  worked: {
+    problem: `Sam leads customer support at a broadband provider. Every Monday they paste the week's complaints into an AI chat with the words "summarise these customer complaints" and forward the result to the director, who decides which problem gets engineering time. Last week the summary named a billing bug that no complaint mentioned. Turn that four-word prompt into one Sam can rely on every week, and prove it on three test inputs before Monday.`,
+    steps: [
+      wstep(
+        'Read the failure before fixing it',
+        `Do not start by rewriting. Start by naming what went wrong, because each failure points to its own fix. The old output had three problems. Its lines were generic: "customers are frustrated with delays" is true of almost any company. One line was invented: 0 of the 214 complaints mention billing. And it had no shape: five bullets, no ranking, no numbers, when the director needs a ranked top three with counts. Three failures, three missing pieces: purpose and reader, permission to be unsure, and a format.`,
+        {
+          figure: fig(
+            'window',
+            'editor',
+            'diagnosis.md',
+            `# Prompt v0: "summarise these customer complaints"
+! "Customers are frustrated with delays." {1}
+#   true of any company; no count, no reader in mind
+! "A billing bug is affecting many customers." {2}
+#   0 of 214 complaints mention billing
+! Five bullets, no ranking, no numbers {3}
+#   the director needs a ranked top three with counts`,
+            [
+              'Generic: the model had no goal or reader to aim at.',
+              'Invented: nothing allowed it to say "not enough evidence".',
+              'No shape: the director needs a ranking with counts.',
+            ],
+          ),
+          say: `Resist the urge to start typing a better prompt. First, name what went wrong, because each kind of failure has its own fix. Here there are three: lines that could describe any company, a line with no basis in the data, and no ranking or numbers. Three failures, three missing pieces. Now we know what to add.`,
+        },
+      ),
+      wstep(
+        'Add the brief: goal, reader, context and limits',
+        `Version 1 answers the questions a new colleague would ask. Where the data comes from and which week. What decision it feeds: the director will fund one fix next quarter. Who reads it and why length matters: on a phone between meetings, so under 150 words. And the shape: the three most common problems, ranked by count. This makes the output specific and ranked. It does not yet stop invented problems; nothing in it says what to do when the evidence is thin.`,
+        {
+          think: q(
+            'The output is generic and unranked. What should Sam add first?',
+            ['The goal, the reader and what to count', 'Generic answers mean missing context. Purpose and audience tell the model what matters and how to rank it.'],
+            [
+              ['A finished example summary to copy', 'Examples fix layout well, but the model still would not know what decision the summary feeds.'],
+              ['A role: "You are an expert customer insight analyst"', 'A role adds focus, but no facts about the goal, the reader or the data.'],
+            ],
+          ),
+          figure: fig(
+            'compare',
+            'cards',
+            'Version 0 and version 1',
+            `bad: v0 {1}
+summarise these customer complaints
+! No goal, reader or format
+---
+good: v1 {2}
+214 complaints, support inbox, 2 to 8 Dec.
+Our director will fund one fix next quarter.
+They read it on a phone: under 150 words.
+Top 3 problems, ranked, with counts.
+= Purpose, reader, a limit with a reason
+! Still no guard against invented problems`,
+            ['Four words: everything else stayed in Sam\'s head.', 'Each line answers a question a new colleague would ask.'],
+          ),
+          say: `Context comes first, because it fixes the biggest failure. Version one says where the data comes from, what decision it feeds, who reads it and how, and what shape to return. Look at the weakness on the right card, though. It's honest: nothing yet stops the model from inventing a problem when the evidence is thin. We'll get to that.`,
+        },
+      ),
+      wstep(
+        'Separate the data and fix the order',
+        `214 complaints is a long input, so the layout matters. Version 2 moves the complaints to the top, inside complaints tags, puts Sam's background in its own background tags, and ends with the request, which points back to the tags by name: "using only the complaints above". This does two jobs. The model reads the request last, which tends to give better answers on long inputs. And complaint 3, "please pass this to your manager", is now clearly data, not an instruction to Sam's AI.`,
+        {
+          figure: fig(
+            'window',
+            'editor',
+            'weekly-summary, v2',
+            `<complaints> {1}
+#1 Engineer missed the 8 to 12 slot, no call.
+...
+#214 Waited 50 minutes on the phone, then got cut off.
+</complaints>
+
+<background> {2}
+Broadband support inbox, 2 to 8 December.
+The director funds one fix next quarter and
+reads this on a phone, so under 150 words.
+</background>
+
+Using only the complaints above, list the three {3}
+most common problems, ranked by count.`,
+            [
+              'The long data goes first, inside named tags.',
+              'Background in its own tags: the facts only Sam knows.',
+              'The request comes last and points back at the tag by name.',
+            ],
+          ),
+          say: `Same content as version one, new layout. The long data goes to the top in its own tags. Sam's background gets its own tags. And the request comes last, pointing back at the complaints by name. Two wins: the model reads the request just before it writes, and a complaint that sounds like an instruction is now clearly just data.`,
+        },
+      ),
+      wstep(
+        'Show the format and ground every claim',
+        `Run on the busy week, version 2 is accurate, but the layout changes from run to run and one count looks suspiciously round. Version 3 adds two things. A single example from a past week, in example tags, pins the layout: rank, problem, count, quote. One is enough to start because the format is simple; add more only if the output still drifts. Then two grounding rules: support each problem with a word-for-word quote, and if no quote exists, leave the problem out and say what was left out. Now every number comes with evidence Sam can search for.`,
+        {
+          think: q(
+            'Version 2 is accurate on the busy week, but the layout drifts between runs and one count looks too round. What next?',
+            ['Show one finished answer in example tags and ask for a quote per problem', 'An example pins the layout, and a quote per problem makes each count checkable.'],
+            [
+              ['Add "be consistent and accurate" to the end of the prompt', 'It names the goal but gives the model nothing concrete to copy or check against.'],
+              ['Paste fewer complaints, so the job is easier for the model', 'The director needs all 214 counted. Shrinking the data hides the problem.'],
+            ],
+          ),
+          figure: fig(
+            'window',
+            'editor',
+            'weekly-summary, v3 additions',
+            `+ <example> {1}
++ 1. Missed engineer visits: 61 complaints
++    "Took a day's leave. No engineer, no call."
++ </example>
++ Match the layout of the example exactly.
++ Support each problem with a word-for-word quote. {2}
++ If you cannot find a quote, leave the problem out
++ and say what you left out. {3}`,
+            [
+              'One example from a past week pins the layout.',
+              'Every count now comes with evidence Sam can search for.',
+              'Leaving something out is now an allowed, visible answer.',
+            ],
+          ),
+          say: `Two additions, each aimed at a named failure. The example fixes the drifting layout, because showing beats describing. The quote rule fixes trust: every problem now arrives with words Sam can find in the export. And the last line matters most. It gives the model an honest way out, so it reports a gap instead of filling it.`,
+        },
+      ),
+      wstep(
+        'Test on three inputs and fix the one that fails',
+        `Sam saves three inputs: the busy week (214 complaints), a sarcastic week (57 complaints full of lines like "Brilliant. Again."), and a quiet week (9 complaints). Run 1 on version 3: the busy and sarcastic weeks pass every criterion. The quiet week fails. Only two problems appear more than once, but the prompt asked for three, so the model promoted a single complaint into a "top problem". Sam makes one change, a minimum of five complaints per problem with permission to list fewer, and reruns all three. All pass.`,
+        {
+          figure: fig(
+            'window',
+            'editor',
+            'test-log.md',
+            `# Run 1, prompt v3
+= Busy week (214): 3 problems, counts match, quotes found {1}
+= Sarcastic week (57): "Brilliant. Again." read as a complaint
+! Quiet week (9): third "problem" has 1 complaint {2}
+# Change one thing: at least 5 complaints per problem
+# Run 2, prompt v4, all three inputs
+= Busy week: pass
+= Sarcastic week: pass
+= Quiet week: lists 2 problems, says the week was quiet {3}`,
+            [
+              'The ordinary input passes, with counts checked against the export.',
+              'The awkward input exposes a hidden rule: "always give three".',
+              'One change, all three rerun, all three pass.',
+            ],
+          ),
+          say: `This is where testing pays for itself. The busy week passes, so it would be tempting to stop. But the quiet week shows a hidden rule in the prompt: always give three. With only two real problems, the model invented a third from a single complaint. One change, a minimum of five complaints, then all three inputs again. All pass.`,
+        },
+      ),
+      wstep(
+        'Save the final prompt and its tests together',
+        `Version 4 becomes a template with a placeholder for each week's export. Sam saves it next to the three test inputs and their expected results, and reruns them whenever the AI tool changes its model or the complaints start to look different, for example after a new product launch. The prompt went from four words to about fifteen lines, and every line is there because a specific failure needed it.`,
+        {
+          figure: fig(
+            'window',
+            'editor',
+            'weekly-summary-prompt.txt',
+            `<complaints>
+{{THIS_WEEK}} {1}
+</complaints>
+
+<background>
+Broadband support inbox. Our director funds one fix
+next quarter and reads this on a phone.
+</background>
+
+<example>
+1. Missed engineer visits: 61 complaints
+   "Took a day's leave. No engineer, no call."
+</example>
+
+List the most common problems, ranked by count, at most 3.
+Only include problems in 5 or more complaints. {2}
+Support each with a word-for-word quote; leave out any
+you cannot quote and say what you left out.
+Under 150 words, in the layout of the example. {3}`,
+            [
+              'A placeholder: paste each week\'s export here.',
+              'The rule the quiet-week test taught Sam.',
+              'Length and layout stated once, at the end.',
+            ],
+          ),
+          say: `Here's the finished prompt. Notice that nothing in it is a magic phrase. Every line earns its place by fixing a failure you saw: the tags, the background, the example, the minimum count, the quotes, the length. And it isn't saved alone. The three tests go with it, ready for the day the model or the data changes.`,
+        },
+      ),
+    ],
+    takeaway:
+      'Reliable prompts are built, not found: give the brief a new colleague would need, keep data and instructions apart, show the format, ask for evidence, and prove it on a few awkward inputs before you trust it.',
+    yourTurn:
+      'Pick one prompt you reuse at work every week. Write three checkable criteria, collect three real inputs (one of them awkward), run your current prompt on all three, and make one change at a time until all three pass. Save the prompt and the tests together.',
+  },
+
+  practice: [
+    q(
+      'Read this prompt and the reply. What single addition would most improve the next reply?',
+      ['Who reads the notes and what they need from them', 'The reply is generic because the reader is unknown. Customers, support staff and engineers need very different release notes.'],
+      [
+        ['A line asking it to sound less enthusiastic', 'That fixes the tone, but the content stays vague because the model still does not know who it is for.'],
+        ['A role: "You are a senior technical writer"', 'A role adds focus, but still says nothing about the reader or what they need.'],
+        ['A request to use more of the ticket text', 'Closer, but with no reader in mind it may copy ticket titles that customers would not understand.'],
+      ],
+      {
+        hints: ['Imagine handing this prompt to a new colleague. What would they ask first?', 'Customers, support staff and engineers would each want different notes.'],
+        figure: fig(
+          'window',
+          'chat',
+          'Release notes',
+          `> Write release notes for version 4.2 from these tickets. {1}
+# [38 tickets pasted]
+Version 4.2 brings exciting improvements! We have
+enhanced performance, fixed various bugs and improved
+the overall user experience. {2}`,
+          ['Nothing says who reads the notes or what they need from them.', 'Upbeat and empty: the safe guess for an unknown reader.'],
+        ),
+      },
+    ),
+    sort(
+      'Sort each line of a brief by the job it does.',
+      ['Goal or context', 'Constraint', 'Output format'],
+      [
+        ['The director will pick one problem to fund next quarter.', 0],
+        ['These come from the support inbox, 2 to 8 December.', 0],
+        ['Our customers are home broadband users, not businesses.', 0],
+        ['Keep it under 150 words.', 1],
+        ['Use only the complaints provided, not general knowledge.', 1],
+        ['Only include problems mentioned in at least five complaints.', 1],
+        ['Give each problem as: rank, name, count, one quote.', 2],
+        ['Use three short sections, each with a heading.', 2],
+      ],
+      {
+        explain:
+          'Goal and context tell the model why, and about what. Constraints limit what it may say or how much. Format sets the shape of the answer. A strong brief usually has all three, and each line does one clear job.',
+        hints: ['Ask of each line: does it explain the situation, limit the answer, or shape it?', 'Word limits and "only use" rules are limits. Layouts and sections are shapes.'],
+      },
+    ),
+    order(
+      'Put the steps of improving an important prompt in a sensible order.',
+      [
+        'Write down what a good answer looks like, in checkable terms',
+        'Collect a few real test inputs, including awkward ones',
+        'Write a simple first prompt',
+        'Run every test and score the outputs against your criteria',
+        'Change one thing in the prompt',
+        'Rerun every test, not just the one that failed',
+        'Stop when it passes, and save the tests with the prompt',
+      ],
+      {
+        explain:
+          'Criteria and test inputs come first, because they are how you will judge every version. Then you loop: run, score, change one thing, rerun everything. You stop when the criteria pass, and keep the tests for the next model or data change.',
+        hints: ['How would you know a prompt got better without a definition of better?', 'The criteria and the test inputs come before the first prompt.'],
+      },
+    ),
+    spot(
+      'This prompt keeps producing summaries that include problems nobody reported. Tap the line most likely to cause it.',
+      [
+        '<complaints> ... 214 complaints ... </complaints>',
+        'These come from our broadband support inbox, 2 to 8 December.',
+        'The director will fund one fix next quarter.',
+        'List the most common problems, ranked by count.',
+        'If something seems to be missing, use your judgement to fill it in.',
+        'Give each problem a count and one short example.',
+        'Keep it under 150 words.',
+      ],
+      4,
+      {
+        explain:
+          'That line invites the model to fill gaps with guesses, which is exactly how invented problems appear. Replace it with permission to report the gap: "If the complaints do not support a problem, leave it out and say what you left out." Asking for a word-for-word quote instead of "one short example" would help too.',
+        hints: ['Look for a line that gives the model permission to go beyond the data.', 'Which line tells it to guess when something is missing?'],
+      },
+    ),
+    gap(
+      'Complete the rules for a prompt that works on a long document.',
+      'Put the long document at the [[top|start|beginning]] of the prompt, wrapped in [[tags|xml tags|delimiters]]. Put your question at the [[end|bottom]]. Add [[three to five|3 to 5|3-5|a few]] varied examples in the same layout, and tell the model it may answer "[[not enough evidence|i don\'t know|not enough information]]".',
+      ['middle', 'one', 'capitals', 'ten', 'summary'],
+      {
+        explain:
+          'Long material first and the question last tends to give better answers on long inputs. Tags mark where the data starts and ends. A few varied examples steer the format without being copied too closely, and permission to admit uncertainty cuts down invented answers.',
+        hints: ['Think about what the model should read last, just before it writes.', 'Anthropic suggests a small handful of examples, and an honest way out when the data is thin.'],
+      },
+    ),
+    write(
+      'A colleague uses this prompt every week, and the summaries are bland and sometimes name owners who were never mentioned. Rewrite it so a model with no context gives a summary you could forward. Use a placeholder for the pasted transcript.',
+      'Summarise this meeting transcript.',
+      [
+        ['Says who will read it', ['for my', 'for our', 'for the ', 'for a ', 'for two', 'reader', 'audience', 'manager', 'director', 'stakeholder', 'colleague', 'who missed', 'client', 'executive', 'team lead', 'engineers']],
+        ['Says what the summary is for', ['so they', 'so that', 'so we', 'so i ', 'so the', 'because', 'in order to', 'goal', 'purpose', 'decide', 'decision', 'will use', 'need to']],
+        ['Sets the shape of the answer', ['bullet', 'table', 'heading', 'section', 'numbered', 'list', 'json', 'paragraph', 'format', 'layout', 'columns']],
+        ['Sets a limit', ['words', 'sentences', 'under ', 'no more than', 'at most', 'maximum', 'max ', 'limit', 'one page']],
+        ['Keeps it to the transcript, with an honest way out', ['not stated', "don't know", 'do not know', 'not mentioned', 'only use', 'only what', 'only from', 'if unsure', 'not in the transcript', 'quote', 'say so', 'do not guess', "don't guess", 'rather than guessing']],
+      ],
+      `<transcript>
+{{TRANSCRIPT}}
+</transcript>
+
+This is the transcript of our weekly product meeting. The summary is for two engineering managers who missed it, so they can decide by Friday whether to move the release date.
+
+Write three sections with headings: Decisions, Open questions, and Actions (each with an owner and a due date). Use bullet points and keep the whole summary under 200 words.
+
+Use only what is said in the transcript. If an owner or a date is not stated, write "not stated" rather than guessing.`,
+      {
+        explain:
+          'A strong rewrite separates the transcript from the instructions, names the reader and the purpose, sets a clear shape and a limit, and says what to do when the transcript is silent, so the model writes "not stated" instead of inventing an owner or a date.',
+        hints: ['Start with who will read the summary and what they will do with it.', 'Then add a shape (sections or bullets), a limit (words), and a rule for anything the transcript does not say.'],
+      },
+    ),
+  ],
+
+  scenario: {
+    title: 'One bad label, two hours to go',
+    context: `Your team's ticket-triage prompt sorts about 400 support tickets a day into categories such as Refund, Fault and Praise. Last month it passed all 12 cases in your test set. This morning a colleague spots ticket 4471: "Brilliant. Third time I've been charged twice. Love that for me. Refund please." The prompt labelled it Praise, so it sat untouched for two days. Your colleague wants to add "IMPORTANT: NEVER MISCLASSIFY REFUNDS" in capitals at the top of the prompt and push it before the daily run in two hours.`,
+    decision: 'What do you do before the daily run?',
+    figure: fig(
+      'window',
+      'chat',
+      'Ticket triage, daily run',
+      `> Ticket 4471: "Brilliant. Third time I've been charged {1}
+> twice. Love that for me. Refund please."
+Category: Praise {2}
+# Colleague's proposed fix, at the top of the prompt:
+! IMPORTANT: NEVER MISCLASSIFY REFUNDS {3}`,
+      ['Positive words, angry meaning: classic sarcasm.', 'The label followed the tone, not the request.', 'A shouted rule names the symptom, not the cause.'],
+    ),
+    options: [
+      [
+        'Add the capitalised rule as suggested and push it, since it targets the exact failure',
+        false,
+        'Within a week, tickets that mention a refund in passing ("no refund needed, just fix it") are labelled Refund. You did not rerun the tests, so nobody notices until the refunds team complains about the noise.',
+      ],
+      [
+        'Add ticket 4471 to the test set, add one line about sarcasm with its reason and an example, rerun all 13 tests, then push',
+        true,
+        'The new line says customers often use sarcasm, so classify by what they ask for rather than their tone, and the example shows one such ticket. All 13 tests pass in about forty minutes. Next month, when the tool moves to a new model version, the saved case catches a regression before customers do.',
+      ],
+      [
+        'Rewrite the whole prompt from scratch with detailed rules for every category',
+        false,
+        'The new prompt labels ticket 4471 correctly but fails three old tests that used to pass. With twenty changes at once you cannot tell which one broke them, and the deadline passes with neither version trusted.',
+      ],
+      [
+        'Move the triage job to the largest, most expensive model available',
+        false,
+        'It labels this ticket correctly, but costs several times more per ticket and runs slower. You still do not know why the old setup failed, and with no new test case, the same kind of ticket could slip through again.',
+      ],
+    ],
+    debrief:
+      'A single failure is a new test case, not an emergency rewrite. Capture it, find the cause (here, sarcasm), make one targeted change that gives the model a reason and an example, and rerun the whole set before you ship. Capital letters feel decisive but tend to over-correct, big rewrites hide which change did what, and a bigger model is the right call only once you know the problem is capability rather than instructions.',
+  },
+
+  quiz: [
+    [
+      q(
+        'What is a quick way to tell whether a prompt has enough context?',
+        ['Ask whether a capable colleague new to the team could do the task from it alone', 'If a new colleague would need to ask questions, the model will fill those gaps with guesses.'],
+        [
+          ['Check that it is at least a hundred words long', 'Length is not the test. A long prompt can still leave out the reader or the goal.'],
+          ['Check that it opens with a role such as "You are an expert"', 'A role adds focus but no facts about your situation.'],
+          ['Ask the model whether it understood, and trust its answer', 'The model will usually say yes. It cannot know what you left out.'],
+        ],
+        { review: 'Lesson 1: the new colleague test' },
+      ),
+      q(
+        'Both instructions aim at a short summary. What advantage does the second one have?',
+        ['The model can apply the reason to cases the rule does not mention', 'Knowing it is read on a phone, the model can also avoid wide tables and long links without being told.'],
+        [
+          ['It is longer, and longer instructions are always followed more closely', 'Length alone does not help. The reason is what does the work.'],
+          ['It sounds more polite, which makes the model try harder', 'Politeness is fine, but it is not why the second version works better.'],
+        ],
+        {
+          review: 'Lesson 1: give the reason behind a rule',
+          figure: fig(
+            'compare',
+            'cards',
+            'Two ways to ask for a short summary',
+            `bad: Instruction A {1}
+Keep it short.
+---
+good: Instruction B {2}
+The director reads this on a phone
+between meetings, so keep it under
+120 words.`,
+            ['A bare rule with no limit and no purpose.', 'A limit plus the reason behind it.'],
+          ),
+        },
+      ),
+      q(
+        'This prompt gives patchy answers about a 40-page report. What would you change first?',
+        ['Move the report to the top in tags and put the questions at the end', 'With long inputs, material first and the request last tends to give better answers, and tags mark where the report ends.'],
+        [
+          ['Repeat the questions three times so they are not forgotten', 'Repetition adds noise. The order and the boundary are the real problems here.'],
+          ['Add "read carefully" before the report', 'It sounds helpful but changes nothing about how the prompt is laid out.'],
+        ],
+        {
+          review: 'Lesson 2: long documents first, request last',
+          figure: fig(
+            'window',
+            'editor',
+            'prompt.txt',
+            `Answer these three questions about the report: {1}
+1. What were the main cost increases?
+2. Which risks are new this year?
+3. What does the board recommend?
+Annual report, all 40 pages, pasted with no tags... {2}`,
+            ['The questions come first, before the material they are about.', 'Forty pages with no boundary, and nothing after them.'],
+          ),
+        },
+      ),
+      q(
+        'All three of your examples are complaints about late deliveries, each summarised in exactly two sentences. What risk does this create?',
+        ['The model copies their topic and length along with their layout', 'Everything the examples share becomes a pattern. Vary the content and keep only the layout the same.'],
+        [
+          ['The model ignores the examples because they are too alike', 'Examples are a strong steer. Similar ones are copied more, not ignored.'],
+          ['There is no risk; three examples is the recommended number', 'Three is a good number, but the examples also need to differ from each other.'],
+        ],
+        { review: 'Lesson 2: varied examples' },
+      ),
+      q(
+        'Here is a test log. What went wrong in how the prompt was improved?',
+        ['Several things changed at once, so nobody knows what helped or hurt', 'Change one thing per run. Then a drop in score points straight at its cause.'],
+        [
+          ['The test set is too small to be useful at all', 'Ten cases is a fine start. The problem is how the changes were made.'],
+          ['The prompt should have been tested on the failing cases only', 'Rerunning every case is right. That is how the drop was caught.'],
+        ],
+        {
+          review: 'Lesson 3: change one thing at a time',
+          figure: fig(
+            'window',
+            'editor',
+            'test-log.md',
+            `# Run 4: 7 of 10 tests pass
+# Changes before run 5: {1}
+#   new example, new word limit, reworded goal
+! Run 5: 6 of 10 tests pass {2}`,
+            ['Three changes made between runs.', 'The score dropped, but which change caused it?'],
+          ),
+        },
+      ),
+    ],
+    [
+      q(
+        'Which instruction is likely to work best?',
+        ['Write in short paragraphs that a busy manager can scan', 'It describes the target, so the model knows what to aim for.'],
+        [
+          ['Do not use bullet points, jargon or long sentences', 'A list of things to avoid leaves the target unclear.'],
+          ['NEVER write anything a manager would not like', 'Shouting a vague rule gives the model nothing concrete to aim at.'],
+        ],
+        { review: 'Lesson 1: say what to do, not what to avoid' },
+      ),
+      q(
+        'Why wrap pasted data in named tags?',
+        ['So the model can tell your instructions apart from the material it works on', 'Tags mark where the data starts and ends, so text inside it is treated as material, not orders.'],
+        [
+          ['Because the model cannot read text that is not inside tags', 'It reads everything. Tags only make the boundaries clear.'],
+          ['Because tags make the prompt shorter and therefore cheaper', 'Tags add a few words. Their value is clarity, not length.'],
+        ],
+        { review: 'Lesson 2: separate instructions from data' },
+      ),
+      q(
+        'When is splitting a job into a chain of prompts most worth the effort?',
+        ['When you want to check or reuse what comes out of each stage', 'Chaining lets you inspect intermediate results, such as counts, before the final answer is written.'],
+        [
+          ['Always, because one prompt can only do one thing well', 'Current models handle many multi-step tasks in one prompt.'],
+          ['Never, because current models reason everything internally', 'They reason well, but a chain still helps when you need to see and check the stages.'],
+        ],
+        { review: 'Lesson 2: chain prompts' },
+      ),
+      q(
+        'A summary of supplier contracts includes this line. Which change most directly reduces this kind of error?',
+        ['Ask for a quote behind each claim and allow "not found in the documents"', 'Grounding in quotes, plus an honest way out, removes the pressure to fill gaps.'],
+        [
+          ['Ask the model to double-check its work before answering', 'Self-checks can help, but without a quote to check against, a confident guess can survive.'],
+          ['Tell it to sound less certain throughout the whole summary', 'Hedged wording hides the problem. The claim is still made up.'],
+        ],
+        {
+          review: 'Lesson 3: quotes and permission to say "I don\'t know"',
+          figure: fig(
+            'window',
+            'chat',
+            'Contract summary',
+            `All three suppliers offer a 90-day payment term. {1}
+# Searching the contracts for "90 days": 1 of 3 found {2}`,
+            ['A confident claim about all three contracts.', 'Only one contract supports it.'],
+          ),
+        },
+      ),
+      q(
+        'When should you stop improving a prompt?',
+        ['When it passes your tests, including awkward cases, at the level the job needs', 'Beyond that, returns shrink. Keep the tests for when the model or the data changes.'],
+        [
+          ['When it has worked well on the first real input', 'One success says little about quiet weeks, sarcasm or empty inputs.'],
+          ['Never; a prompt can always be improved a little further', 'True in theory, but past your criteria the extra effort rarely pays.'],
+        ],
+        { review: 'Lesson 3: when to stop' },
+      ),
+    ],
+  ],
+
+  precheck: [
+    q(
+      'You paste a long report and ask one question about it. Where should the question go?',
+      ['After the report, at the end of the prompt', 'With long inputs, putting the request last tends to give better answers.'],
+      [
+        ['Before the report, so the model reads with it in mind', 'It sounds sensible, but the request works better after long material.'],
+        ['It makes no real difference where it goes', 'Order measurably affects answer quality with long inputs.'],
+      ],
+    ),
+    q(
+      'Which instruction most reduces made-up facts in a summary of documents?',
+      ['Quote the text behind each claim, and say so if you cannot find any', 'Grounding in quotes and allowing uncertainty are the standard techniques.'],
+      [
+        ['Be accurate and do not make any mistakes', 'A wish, not a method. It gives the model no way to check itself.'],
+        ['You are a meticulous and careful fact-checker', 'A role sets tone but gives no mechanism for grounding claims.'],
+      ],
+    ),
+    q(
+      'Before tweaking a prompt that matters, what should you have?',
+      ['Checkable success criteria and a few real test inputs', 'Without them you cannot tell whether a change made things better or worse.'],
+      [
+        ['A longer, more detailed version of the same prompt', 'Longer is not better by default. You need a way to measure better.'],
+        ['A list of phrases that usually make prompts work', 'There are no magic phrases. Testing tells you what works for your task.'],
+      ],
+    ),
+  ],
+
+  cheatSheet: [
+    'Write for a brilliant new colleague with no context: if they would have questions, the model will guess instead.',
+    'Every brief needs a goal, an audience, the context only you know, constraints and an output format.',
+    'Give the reason behind a rule; the model applies the reason to cases the rule never mentioned.',
+    'Say what to do, not what to avoid: "write in short paragraphs" beats "no bullet points".',
+    'Wrap pasted data in named tags, put long documents first and your request last.',
+    'Show the format with a few varied examples in example tags: vary the content, keep the layout identical.',
+    'Fight made-up facts with a quote behind every claim and permission to say "not enough evidence".',
+    'Define checkable success criteria and a small test set, with awkward cases, before you tweak.',
+    'Change one thing at a time, rerun every test, stop when it passes, and keep the tests.',
+  ],
+
+  overview: {
+    title: 'Why your AI answers sound like brochures, and how to fix it',
+    lines: [
+      ['A', `So most people's first prompt is one line. Why isn't that enough? These models are clever.`],
+      ['B', `They are clever. That's sort of the trap. The model has huge general knowledge and zero knowledge of your situation. It doesn't know your customers, your deadline, or who's reading. So every gap you leave, it fills with the most average answer it can.`],
+      ['A', `Which is why everything comes back sounding like a brochure.`],
+      ['B', `Exactly. I think of it like leaving a note for a house-sitter. "Feed the cat" gets you a fed cat. "Half a pouch at seven, she'll beg for more, ignore her, she's on a diet" gets you the cat you actually have.`],
+      ['A', `So the reason matters, not just the rule.`],
+      ['B', `The reason does a lot of quiet work. Write "keep it short" and the model has to guess how short. Write "my director reads this on a phone between meetings, so under a hundred and fifty words", and it gets the limit and works out that a wide table is a bad idea. You never had to say that part.`],
+      ['A', `Okay, structure. People get very excited about tags.`],
+      ['B', `They do, and honestly, tags aren't magic. The point is a clear boundary. If you paste two hundred complaints and one says "please pass this to your manager", you want the model to know that's data, not an order. Tags, headings, whatever. Just be consistent.`],
+      ['A', `And examples?`],
+      ['B', `Examples are the strongest steer you've got, which cuts both ways. I once gave three examples that all happened to be about late deliveries. Every summary after that found a delivery problem. Even in a week where there weren't any.`],
+      ['A', `Oh no.`],
+      ['B', `Yeah. It learned the topic, not just the layout. Now I vary everything except the layout. Different problems, busy weeks, quiet weeks.`],
+      ['A', `Let's do the scary one. The made-up billing bug from the start. How do you stop that?`],
+      ['B', `Two moves. First, give it permission to say "not enough evidence". That alone cuts a lot of invention, because you've removed the pressure to produce something. Second, ask for a word-for-word quote behind every claim, and to drop anything it can't quote. Now every line is something you can search for.`],
+      ['A', `Does that make it perfect?`],
+      ['B', `No, and I'd be wary of anyone who says it does. It makes errors rarer and easier to catch. For anything that matters, you still check.`],
+      ['A', `Testing sounds like a developer thing, though. Is it?`],
+      ['B', `It's a five-input thing. Write down what good looks like in a way you could tick off. Grab five real inputs and make two of them awkward. A quiet week, a sarcastic rant, an empty paste. Run your prompt on all of them.`],
+      ['A', `And then fiddle until it works?`],
+      ['B', `Then change one thing at a time. That's the discipline. Change three things, it gets worse, and you've learnt nothing. And rerun everything, because fixes love breaking the case that used to pass.`],
+      ['A', `So when do you stop?`],
+      ['B', `When it passes your tests at the level the job needs. Stop polishing, save the tests next to the prompt, and rerun them when the model or the data changes.`],
+      ['A', `So, to sum up: brief it like a new colleague, give reasons, keep data and instructions apart, show the format with varied examples, ask for evidence, and test on a few awkward cases before you trust it.`],
+      ['B', `That's it. And notice none of it is a magic phrase. It's just good delegation, written down.`],
+    ],
+  },
+
+  sources: [
+    'Prompting best practices (Anthropic), https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices',
+    'Prompt engineering overview (Anthropic), https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/overview',
+    'Reduce hallucinations (Anthropic), https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/reduce-hallucinations',
+    'Define success criteria and build evaluations (Anthropic), https://platform.claude.com/docs/en/test-and-evaluate/develop-tests',
+    'Best practices for prompt engineering (Claude blog), https://claude.com/blog/best-practices-for-prompt-engineering',
+    'Prompt engineering (OpenAI API documentation), https://developers.openai.com/api/docs/guides/prompt-engineering',
+    'Prompt design strategies (Google AI Studio documentation), https://aistudio.google.com/docs/prompting-strategies',
+  ],
+})

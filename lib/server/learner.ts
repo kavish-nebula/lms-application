@@ -1,8 +1,9 @@
 import 'server-only'
 import { cookies } from 'next/headers'
-import { FIELDS, STYLE_N } from '@/lib/data'
+import { FIELDS, STYLE_META, STYLE_N } from '@/lib/data'
 import type { LearnerProfile } from '@/lib/learner-types'
 import { validLearnerId } from './store'
+import { currentSession } from './accounts'
 
 /* ───────── Who is this learner? ─────────
    There is no sign-in yet, so each browser gets an anonymous learner id in an
@@ -15,6 +16,9 @@ const COOKIE = 'nkl_lid'
 export async function learnerId(create: true): Promise<string>
 export async function learnerId(create?: false): Promise<string | null>
 export async function learnerId(create = false): Promise<string | null> {
+  // a signed-in person's progress lives with their account
+  const session = await currentSession()
+  if (session) return session.learnerId
   const jar = await cookies()
   const id = jar.get(COOKIE)?.value
   if (validLearnerId(id)) return id
@@ -51,7 +55,7 @@ export function cleanProfile(raw: unknown): LearnerProfile | null {
 
   const styles: Record<string, 0 | 1 | null> = {}
   if (r.styles && typeof r.styles === 'object') {
-    for (const k of ['expert', 'short', 'cheat']) {
+    for (const k of STYLE_META.map((m) => m.id)) {
       const v = (r.styles as Record<string, unknown>)[k]
       if (v === 0 || v === 1 || v === null) styles[k] = v
     }

@@ -5,6 +5,8 @@ export interface AiStatus {
   provider: string | null
   model: string | null
   local: boolean
+  /** switched on and has what it needs to answer (for Claude: a key or a signed-in profile) */
+  ready: boolean
 }
 
 /* ───────── AI provider layer ─────────
@@ -18,6 +20,10 @@ export interface CompletionRequest {
   /** hard cap on the reply length */
   maxTokens: number
   signal?: AbortSignal
+  /** a JSON schema the reply must follow (providers that can't enforce one get it in the prompt) */
+  schema?: Record<string, unknown>
+  /** how hard the model should think; providers without the setting ignore it */
+  effort?: 'low' | 'medium' | 'high'
 }
 
 export interface AIProvider {

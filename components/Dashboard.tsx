@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { store, useStore } from '@/lib/store'
 import { F, RO, answered, completeness, edit, fieldName, roleName, minsPerDay, goalDate, fmtDate } from '@/lib/actions'
 import { FIELDS, STYLE_META, ART, ROLE_IC, PERSON_P, ARROW_P, PLAY_P, PENCIL_P, ST_IC, roleIcon } from '@/lib/data'
@@ -182,9 +183,28 @@ export default function Dashboard({ compact }: { compact: boolean }) {
     </div>
   )
 
+  // the way into the module library: a goal project, and the modules that lead to it
+  const pathCard = (
+    <div className="panel dcard" style={{ gridColumn: '1 / -1' }}>
+      <div className="dh">
+        <h4>Your learning path</h4>
+        <Link href="/library" className="edit ans">
+          Browse the library
+        </Link>
+      </div>
+      <div className="wk-foot" style={{ marginTop: 0, alignItems: 'center', gap: 16 }}>
+        <span>Pick a goal project and get the modules that lead to it, in order, fitted to your week.</span>
+        <Link href="/path" className="btn" style={{ flex: 'none', textDecoration: 'none' }}>
+          Open my path <Ic paths={ARROW_P} strokeWidth={2} />
+        </Link>
+      </div>
+    </div>
+  )
+
   return (
     <div className={`dgrid${compact ? ' compact' : ''}`}>
       {goalCard}
+      {compact ? null : pathCard}
       {profileCard}
       {weekCard}
       {styleCard}

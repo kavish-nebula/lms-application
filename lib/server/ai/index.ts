@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
-import { promises as fs } from 'node:fs'
+import { existsSync, promises as fs } from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { DATA_DIR } from '../store'
 import { AIRequestError, AIUnavailableError, type AIProvider, type AiStatus } from './types'
@@ -30,9 +31,16 @@ export function provider(): AIProvider | null {
   return cached
 }
 
+/** Claude needs credentials: a key in the environment, or a profile from `ant auth login`. */
+function hasClaudeCredentials(): boolean {
+  if (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE) return true
+  const dir = process.env.ANTHROPIC_CONFIG_DIR || path.join(os.homedir(), '.config', 'anthropic')
+  return existsSync(dir)
+}
+
 export function aiStatus(): AiStatus {
   const p = provider()
-  return p ? { enabled: true, provider: p.id, model: p.model, local: p.local } : { enabled: false, provider: null, model: null, local: false }
+  return p ? { enabled: true, provider: p.id, model: p.model, local: p.local, ready: p.id !== 'claude' || hasClaudeCredentials() } : { enabled: false, provider: null, model: null, local: false, ready: false }
 }
 
 /** "gemma-4-e4b via lmstudio, on this machine": shown next to anything a model wrote. */
@@ -44,9 +52,11 @@ export const sourceLabel = (p: AIProvider) => `${p.model.split('/').pop()} via $
    in-flight requests, a per-learner rate limit, a timeout, and an on-disk
    cache so the same personalisation is only ever generated once. */
 
-const MAX_CONCURRENT = Math.max(1, Number(process.env.AI_MAX_CONCURRENCY) || 2)
+const MAX_CONCURRENT = Math.max(1, Number(process.env.AI_MAX_CONCURRENCY) || 3)
 const TIMEOUT_MS = Math.max(5000, Number(process.env.AI_TIMEOUT_MS) || 60000)
 const PER_LEARNER = { max: 12, windowMs: 10 * 60 * 1000 }
+/** an author drafting a whole module asks for a dozen or so parts in a few minutes */
+const PER_AUTHOR = { max: 60, windowMs: 10 * 60 * 1000 }
 
 interface QueueState {
   running: number
@@ -70,10 +80,10 @@ async function slot<T>(fn: () => Promise<T>): Promise<T> {
 
 export class RateLimitedError extends Error {}
 
-function allow(learner: string) {
+function allow(learner: string, limit = PER_LEARNER) {
   const now = Date.now()
-  const hits = (q.recent.get(learner) ?? []).filter((t) => now - t < PER_LEARNER.windowMs)
-  if (hits.length >= PER_LEARNER.max) throw new RateLimitedError('Too many generation requests. Try again in a few minutes.')
+  const hits = (q.recent.get(learner) ?? []).filter((t) => now - t < limit.windowMs)
+  if (hits.length >= limit.max) throw new RateLimitedError('Too many generation requests. Try again in a few minutes.')
   hits.push(now)
   q.recent.set(learner, hits)
 }
@@ -115,6 +125,12 @@ export async function generate(opts: {
   maxTokens: number
   clean: (raw: string) => string | null
   cache?: boolean
+  schema?: Record<string, unknown>
+  effort?: 'low' | 'medium' | 'high'
+  /** longer jobs (drafting a whole section) can ask for more than the default time */
+  timeoutMs?: number
+  /** a Studio author's draft: a higher request allowance than a learner's */
+  studio?: boolean
 }): Promise<{ text: string; source: string }> {
   const p = provider()
   if (!p) throw new AIUnavailableError('No AI provider is configured.')
@@ -125,16 +141,21 @@ export async function generate(opts: {
   const existing = q.inflight.get(opts.key)
   if (existing) return { text: await existing, source: sourceLabel(p) }
 
-  allow(opts.learner)
+  allow(opts.learner, opts.studio ? PER_AUTHOR : PER_LEARNER)
   const job = slot(async () => {
     const ctl = new AbortController()
-    const t = setTimeout(() => ctl.abort(), TIMEOUT_MS)
+    const limit = Math.max(TIMEOUT_MS, opts.timeoutMs ?? 0)
+    const t = setTimeout(() => ctl.abort(), limit)
     try {
       let raw: string
       try {
-        raw = await p.complete({ system: opts.system, prompt: opts.prompt, maxTokens: opts.maxTokens, signal: ctl.signal })
+        raw = await p.complete({ system: opts.system, prompt: opts.prompt, maxTokens: opts.maxTokens, signal: ctl.signal, schema: opts.schema, effort: opts.effort })
       } catch (e) {
-        throw new AIRequestError(ctl.signal.aborted ? `${p.id} took longer than ${TIMEOUT_MS / 1000}s.` : `${p.id} could not be reached: ${(e as Error).message}`)
+        if (ctl.signal.aborted) throw new AIRequestError(`${p.id} took longer than ${limit / 1000} seconds. Try again, or draft a smaller section.`)
+        // the provider's own wording is for us; the author gets a plain sentence, the detail goes to the server log
+        if (e instanceof AIRequestError) throw e
+        console.warn('[ai]', p.id, (e as Error).message)
+        throw new AIRequestError(`The AI service (${p.id}) did not answer. Check that it is set up on this server, then try again.`)
       }
       const text = opts.clean(raw)
       if (!text) throw new AIRequestError('The model reply did not pass validation.')
