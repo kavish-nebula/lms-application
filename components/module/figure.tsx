@@ -975,13 +975,16 @@ interface Box {
 const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y))
 type Side = 'below' | 'right' | 'left' | 'above'
 
-function IsoBlocks({ nodes, links, width }: { nodes: FigNode[]; links: FigLink[]; width: number }) {
-  const uid = useSafeId()
-  const { hot } = useContext(Hot)
-  const W = width
-  const narrow = W < 480
-  const places = blockPlaces(nodes, narrow)
+/** The same blocks, further apart from top to bottom. Across the screen nothing moves. */
+const spread = (places: P2[], by: number): P2[] =>
+  places.map(([x, y]) => {
+    const down = ((x + y) * by) / 2
+    const across = (x - y) / 2
+    return [down + across, down - across]
+  })
 
+/** Where everything goes for one set of places, and how much of it would sit on top of something else. */
+function layoutBlocks(nodes: FigNode[], links: FigLink[], W: number, narrow: boolean, places: P2[]) {
   // bounds in units (x across, y down), before scaling
   const unit = (x: number, y: number, z = 0): P2 => [(x - y) * COS, (x + y) * 0.5 - z]
   const xs: number[] = []
@@ -1041,7 +1044,9 @@ function IsoBlocks({ nodes, links, width }: { nodes: FigNode[]; links: FigLink[]
     return [{ x: mx - 16, y: my - 30, w: 32, h: 32 }]
   })
   const placed: { box: Box; side: Side }[] = []
-  nodes.forEach((nd, i) => {
+  // inside the frame on a phone, where there is no margin to spill into
+  const keepIn = (b: Box): Box => (narrow ? { ...b, x: Math.max(0, Math.min(W - b.w, b.x)) } : b)
+  const place = (nd: FigNode, i: number) => {
     const [x, y] = places[i]
     const h = textHeight(nd.label, nd.detail, labelW - 16) + 8
     const front = at(x + 1, y + 1)
@@ -1056,12 +1061,13 @@ function IsoBlocks({ nodes, links, width }: { nodes: FigNode[]; links: FigLink[]
     ]
     let best: { box: Box; side: Side } | null = null
     let bestScore = Infinity
-    for (const [side, box, cost] of options) {
-      let score = cost
+    for (const [side, raw, cost] of options) {
+      const box = keepIn(raw)
+      let score = cost + Math.abs(box.x - raw.x) * 12
       cubes.forEach((c) => (score += overlap(box, c) * 2))
       pills.forEach((p) => (score += overlap(box, p) * 5))
       marks.forEach((m) => (score += overlap(box, m) * 6))
-      placed.forEach((p) => (score += overlap(box, p.box) * 3))
+      placed.forEach((p, j) => j !== i && (score += overlap(box, p.box) * 3))
       for (const lp of lpaths) for (const [px, py] of lp.along) if (px > box.x && px < box.x + box.w && py > box.y && py < box.y + box.h) score += 220
       score += (Math.max(0, -box.x) + Math.max(0, box.x + box.w - W)) * h * 3
       if (score < bestScore) {
@@ -1069,8 +1075,58 @@ function IsoBlocks({ nodes, links, width }: { nodes: FigNode[]; links: FigLink[]
         best = { box, side }
       }
     }
-    placed.push(best!)
+    placed[i] = best!
+  }
+  nodes.forEach(place)
+  // the first labels were placed before the last ones were known: on a phone, let them all settle
+  if (narrow)
+    for (let pass = 0; pass < 3; pass++) {
+      lpaths.forEach((lp, i) => {
+        const p = pills[i]
+        if (!p.h) return
+        const boxAt = (q: P2): Box => keepIn({ ...p, x: q[0] - p.w / 2, y: q[1] - 11 })
+        const crowd = (b: Box) =>
+          pills.reduce((n, o, j) => n + (j === i ? 0 : overlap(b, o) * 4), 0) +
+          placed.reduce((n, o) => n + overlap(b, o.box) * 4, 0) +
+          marks.reduce((n, o) => n + overlap(b, o) * 4, 0) +
+          cubes.reduce((n, o) => n + overlap(b, o) * 0.4, 0) +
+          Math.hypot(b.x + b.w / 2 - lp.label[0], b.y + 11 - lp.label[1]) * 2
+        const best = lp.along.map(boxAt).reduce((a, b) => (crowd(b) < crowd(a) ? b : a), keepIn(p))
+        pills[i] = best
+        pillMove[i] = [best.x + best.w / 2 - lp.label[0], best.y + 11 - lp.label[1]]
+      })
+      nodes.forEach(place)
+    }
+
+  // words on words are worst, then words off the edge, then words on a block
+  let clash = 0
+  placed.forEach(({ box }, i) => {
+    for (const o of placed.slice(i + 1)) clash += overlap(box, o.box)
+    for (const o of pills) clash += overlap(box, o)
+    for (const o of marks) clash += overlap(box, o)
+    for (const o of cubes) clash += overlap(box, o) * 0.4
+    clash += (Math.max(0, -box.x) + Math.max(0, box.x + box.w - W)) * box.h
   })
+  pills.forEach((a, i) => pills.slice(i + 1).forEach((b) => (clash += overlap(a, b))))
+  return { places, k, at, cubes, pills, pillMove, placed, clash }
+}
+
+function IsoBlocks({ nodes, links, width }: { nodes: FigNode[]; links: FigLink[]; width: number }) {
+  const uid = useSafeId()
+  const { hot } = useContext(Hot)
+  const W = width
+  const narrow = W < 480
+  const flat = blockPlaces(nodes, narrow)
+  // A phone shrinks the blocks but not the words, so labels can land on each other. There is room
+  // below, so try the blocks further apart that way, and keep the first spread that is clearly better.
+  let plan = layoutBlocks(nodes, links, W, narrow, flat)
+  if (narrow && plan.clash > 60)
+    for (const by of [1.4, 1.8, 2.2, 2.6, 3, 3.4]) {
+      const next = layoutBlocks(nodes, links, W, narrow, spread(flat, by))
+      if (next.clash < plan.clash * 0.8) plan = next
+      if (plan.clash <= 60) break
+    }
+  const { places, k, at, cubes, pills, pillMove, placed } = plan
 
   // everything must start below the top edge
   const top = Math.min(0, ...placed.map((p) => p.box.y - 6))

@@ -1,6 +1,6 @@
 # Personalized modules: design
 
-Date: 2026-12-22. Status: pilot on one module, "How AI agents work". Approved in chat ("start writing and make the necessary changes").
+Date: 2026-12-22. Status: pilot on one module, "How AI agents work"; extended on 2026-12-23 to all five AI modules, with no change to the design. Approved in chat ("start writing and make the necessary changes").
 
 ## Why
 
