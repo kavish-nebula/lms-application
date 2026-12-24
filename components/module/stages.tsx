@@ -47,7 +47,7 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
       </Rise>
       {slides ? (
         <Rise>
-          <Slides set={slides} title="The situation, the problem and the solution, as narrated slides" d={d} />
+          <Slides key={slides.page} set={slides} title="The situation, the problem and the solution, as narrated slides" d={d} />
         </Rise>
       ) : m.hook.figure ? (
         <Rise>

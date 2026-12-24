@@ -7,19 +7,25 @@
 // Reads each module (scripts/content/ai) and its slide plan (scripts/slides/decks), makes sure every
 // part has a recording, works out when each sentence is spoken, and writes public/slides. A page holds
 // its own styles and code; recordings and fonts come from public/media/narration and public/slides/fonts,
-// so it needs no internet. Opened with ?embed, a deck is a part of a course page: no links to other decks,
+// so it needs no internet. A module's versions for a field of work (scripts/content/ai/editions) get decks of
+// their own when there is a plan for them, such as decks/prompt-engineering.health.mjs: same slides and design,
+// the field's own words, pictures and recordings. Opened with ?embed, a deck is a part of a course page: no links to other decks,
 // and it tells the page about answers and sound (see deck.js).
 // Slide format: the fixed 1920 x 1080 stage of the frontend-slides skill (MIT, zarazhangrui).
 
 import '../ts.mjs'
 import { spawnSync, execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { editionsFor } from '../content/check.mjs'
+import { bindEdition } from '../content/helpers.mjs'
 import { narrate } from '../narrate.mjs'
 
 const HERE = import.meta.dirname
 const PUBLIC = resolve(HERE, '../../public')
 const { parseFigure } = await import('../../lib/library/figure.ts')
+const { mergeEdition } = await import('../../lib/library/editions.ts')
+const { SECTORS, SECTOR_LABEL } = await import('../../lib/library/sectors.ts')
 
 const course = (await import('./course.mjs')).default
 const only = process.argv.slice(2)
@@ -69,7 +75,8 @@ function captions({ dur, list, at }) {
     bits.push(rest)
     let t = at[i]
     for (const b of bits) {
-      out.push([round(t), b])
+      // the narration spells some things out for the voice; on screen they read as typed
+      out.push([round(t), b.replace(/slash M C P/g, '/mcp')])
       t += ((end - at[i]) * b.length) / s.length
     }
   })
@@ -150,7 +157,7 @@ function flowLine(f, p, when, plan, sentence) {
   return `<div class="flow" style="--n:${p.nodes.length}">${p.nodes
     .map((n, i) => {
       const at = plan.nodes ? sentence(plan.nodes[i]) : 0.2 + i * 0.25
-      return `<div class="step">${nodeHtml(n, when, at, 'r tall')}${i ? '<svg class="arrow" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg>' : ''}<ol class="notes">${note(f, n.mark, when)}</ol></div>`
+      return `<div class="step">${nodeHtml(n, when, at, 'r tall')}${i ? `<svg class="arrow" data-at="${at}" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg>` : ''}<ol class="notes">${note(f, n.mark, when)}</ol></div>`
     })
     .join('')}</div>`
 }
@@ -185,7 +192,7 @@ function blocks(f, p, when, plan) {
   const tip = head()
   const W = 1728
   const H = 450
-  const w = 316
+  const w = plan.width ?? 316
   const h = 118
   const at = p.nodes.map((n) => plan.at?.[n.label] ?? n.at ?? [0, 0])
   const cols = Math.max(...at.map((a) => a[0]))
@@ -283,10 +290,37 @@ const fonts = css.slice(0, css.indexOf('* { box-sizing'))
 const clock = (s) => (s < 50 ? `${Math.round(s / 5) * 5} seconds` : `${Math.max(1, Math.round(s / 60))} minute${Math.round(s / 60) > 1 ? 's' : ''}`)
 const MADE = '<!-- Made by scripts/slides/build.mjs. Change the module, the plan in scripts/slides/decks or the design in scripts/slides, then build again. -->'
 
-/** Read a module and its slide plan, and list its decks: the hook, then each lesson. */
-async function load(name) {
-  const plan = (await import(`./decks/${name}.mjs`)).default
-  const mod = structuredClone((await import(`../content/ai/${name}.mjs`)).default)
+/** A field's plan: the general one, with the field's own hook and its changes to single lesson slides ('2.6' is lesson 2, slide 6). */
+function planFor(plan, own) {
+  const known = plan.lessons.flatMap((l, i) => l.map((_, k) => `${i + 1}.${k + 1}`))
+  for (const k of Object.keys(own.lessons)) if (!known.includes(k)) throw new Error(`There is no lesson slide ${k}`)
+  return { ...plan, cover: own.cover, hook: own.hook, lessons: plan.lessons.map((l, i) => l.map((s, k) => ({ ...s, ...own.lessons[`${i + 1}.${k + 1}`] }))) }
+}
+
+/** The fields a module has slides for, besides the general ones: [field, its plan, its version of the module]. */
+async function fieldsOf(name) {
+  const editions = await editionsFor(resolve(HERE, `../content/ai/${name}.mjs`))
+  const out = []
+  for (const field of SECTORS) {
+    const file = `./decks/${name}.${field}.mjs`
+    if (!existsSync(join(HERE, file))) continue
+    const edition = editions.find(([f]) => f === field)
+    if (!edition) throw new Error(`${name} has slides for ${field}, but no version for that field`)
+    out.push([field, (await import(file)).default, edition[1]])
+  }
+  return out
+}
+
+/** Read a module and its slide plan, and list its decks: the hook, then each lesson. `version`: one of fieldsOf(). */
+async function load(name, version) {
+  let plan = (await import(`./decks/${name}.mjs`)).default
+  let mod = structuredClone((await import(`../content/ai/${name}.mjs`)).default)
+  const [field, own, edition] = version ?? []
+  if (field) {
+    plan = planFor(plan, own)
+    mod = structuredClone(mergeEdition(mod, bindEdition(structuredClone(edition), mod)))
+  }
+  const end = field ? `-${field}` : ''
   mod.overview.script = '' // the audio overview is not part of the slides
   const videos = mod.concept.videos
   if (plan.lessons.length !== videos.length) throw new Error(`${name}: ${videos.length} lessons, the plan has ${plan.lessons.length}`)
@@ -295,10 +329,10 @@ async function load(name) {
   })
   const story = plan.hook.parts
   const decks = [
-    { file: 'hook.html', label: 'Problem hook', title: plan.hook.title, parts: story ? story.map((own) => ({ src: { say: own.say, figure: own.figure === 'module' ? mod.hook.figure : own.figure }, own })) : [{ src: mod.hook, own: plan.hook }] },
-    ...videos.map((v, i) => ({ file: `lesson-${i + 1}.html`, label: `Lesson ${i + 1}`, title: v.title, lesson: v, parts: v.steps.map((src, k) => ({ src, own: plan.lessons[i][k] })) })),
+    { file: `hook${end}.html`, label: 'Problem hook', title: plan.hook.title, parts: story ? story.map((own) => ({ src: { say: own.say, figure: own.figure === 'module' ? mod.hook.figure : own.figure }, own })) : [{ src: mod.hook, own: plan.hook }] },
+    ...videos.map((v, i) => ({ file: `lesson-${i + 1}${end}.html`, label: `Lesson ${i + 1}`, title: v.title, lesson: v, parts: v.steps.map((src, k) => ({ src, own: plan.lessons[i][k] })) })),
   ]
-  return { name, plan, mod, decks }
+  return { name, field, plan, mod, decks }
 }
 
 /** Measure one deck's recordings: when each sentence starts, and how long it all takes. */
@@ -308,7 +342,9 @@ function measure(deck) {
   deck.questions = deck.parts.filter((p) => p.src.predict).length
 }
 
-function deckHtml({ name, plan, mod }, deck, next) {
+function deckHtml({ name, field, plan, mod }, deck, next) {
+  heads = 0 // numbered page by page, so a new deck leaves the others as they are
+  const about = field ? ` · ${SECTOR_LABEL[field]}` : ''
   const slides = deck.parts.map(({ src, own, time: t }, i) => {
     // a sentence number may carry a fraction: 2.5 is half-way through sentence 2
     const sentence = (n) => {
@@ -333,9 +369,9 @@ function deckHtml({ name, plan, mod }, deck, next) {
   const asks = deck.questions ? `, with ${deck.questions === 1 ? 'a question' : `${deck.questions} questions`} along the way` : ''
   const start = `<button type="button" class="big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Start with sound</button><p class="fine">${clock(deck.seconds)}${asks}</p>`
   const cover = deck.lesson
-    ? `<div class="covertext"><p class="kick">${esc(plan.title)} · ${esc(deck.label)} of ${mod.concept.videos.length}</p><h1 class="long">${esc(deck.title)}</h1><p class="lead">${esc(deck.lesson.goal.replace(/\.$/, ''))}.</p>${start}</div>
+    ? `<div class="covertext"><p class="kick">${esc(plan.title)} · ${esc(deck.label)} of ${mod.concept.videos.length}${esc(about)}</p><h1 class="long">${esc(deck.title)}</h1><p class="lead">${esc(deck.lesson.goal.replace(/\.$/, ''))}.</p>${start}</div>
 <aside class="story"><p class="kick">In this lesson</p><ol class="toc">${deck.parts.map((p, i) => `<li><b>${i + 1}</b><span>${esc(p.own.title)}</span></li>`).join('')}</ol></aside>`
-    : `<div class="covertext"><p class="kick">${esc(plan.title)} · Problem hook</p><h1 class="long">${esc(plan.cover.title)}</h1>${start}</div>${plan.cover.story ? `
+    : `<div class="covertext"><p class="kick">${esc(plan.title)} · Problem hook${esc(about)}</p><h1 class="long">${esc(plan.cover.title)}</h1>${start}</div>${plan.cover.story ? `
 <aside class="story"><p class="kick">${esc(plan.cover.kicker)}</p>${plan.cover.story.map((t) => `<p${t.startsWith('> ') ? ' class="bubble"' : ''}>${esc(t.replace(/^> /, ''))}</p>`).join('')}</aside>` : ''}`
 
   const data = slides.map(({ title, audio, caps, hold }) => ({ title, audio, caps, hold }))
@@ -345,7 +381,7 @@ ${MADE}
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(deck.label)}: ${esc(deck.title)} · ${esc(plan.title)} · Nebula KnowLab</title>
+<title>${esc(deck.label)}: ${esc(deck.title)} · ${esc(plan.title)}${esc(about)} · Nebula KnowLab</title>
 <link rel="icon" href="../../logo.png">
 <style>
 ${css}</style>
@@ -394,10 +430,11 @@ ${fonts.replaceAll('../fonts/', 'fonts/')}${listCss}</style>
 <ol class="mods">
 ${all
   .map(
-    ({ name, plan, decks }, i) => `<li><h2><small>Module ${i + 1}</small>${esc(plan.title)}</h2>
+    ({ name, plan, decks, fields }, i) => `<li><h2><small>Module ${i + 1}</small>${esc(plan.title)}</h2>
 ${[['Problem hook', decks.slice(0, 1)], ['Concept', decks.slice(1)]]
   .map(([stage, list]) => `<section><h3>${stage}</h3><ul>${list.map((d) => `<li><a href="${name}/${d.file}"><span><small>${esc(d.lesson ? d.label : 'The story')}</small><strong>${esc(d.title)}</strong></span><em>${d.parts.length} slide${d.parts.length > 1 ? 's' : ''} · ${clock(d.seconds)}</em></a></li>`).join('')}</ul></section>`)
-  .join('\n')}</li>`,
+  .join('\n')}${fields.length ? `
+<section class="fields"><h3>The same slides, set in one field</h3><ul>${fields.map((v) => `<li><strong>${esc(SECTOR_LABEL[v.field])}</strong>${v.decks.map((d) => `<a href="${name}/${d.file}">${esc(d.label)}</a>`).join('')}</li>`).join('')}</ul></section>` : ''}</li>`,
   )
   .join('\n')}
 </ol>
@@ -406,31 +443,48 @@ ${[['Problem hook', decks.slice(0, 1)], ['Concept', decks.slice(1)]]
 </html>
 `
 
+/** Read one version of a module, record what has no recording yet, and time it. */
+async function ready(name, version) {
+  const m = await load(name, version)
+  const slug = version ? `${name}-${version[0]}` : name
+  await narrate(m.mod, slug)
+  // a hook that tells its own story has recordings of its own
+  if (m.plan.hook.parts) await narrate({ hook: {}, concept: { videos: [{ steps: m.decks[0].parts.map((p) => p.src) }] }, worked: { steps: [] }, overview: { script: '' } }, slug)
+  m.decks.forEach(measure)
+  return m
+}
+
 const all = []
 for (const name of course.modules) {
-  const m = await load(name)
-  await narrate(m.mod, name)
-  // a hook that tells its own story has recordings of its own
-  if (m.plan.hook.parts) await narrate({ hook: {}, concept: { videos: [{ steps: m.decks[0].parts.map((p) => p.src) }] }, worked: { steps: [] }, overview: { script: '' } }, name)
-  m.decks.forEach(measure)
+  const m = await ready(name)
+  m.fields = []
+  for (const version of await fieldsOf(name)) m.fields.push(await ready(name, version))
   all.push(m)
 }
-for (const [i, m] of all.entries()) {
-  if (only.length && !only.includes(m.name)) continue
-  asked = i // each module starts the round somewhere else
-  const dir = join(PUBLIC, 'slides', m.name)
+for (const [i, general] of all.entries()) {
+  if (only.length && !only.includes(general.name)) continue
+  const dir = join(PUBLIC, 'slides', general.name)
   mkdirSync(dir, { recursive: true })
-  m.decks.forEach((deck, k) => {
-    const after = m.decks[k + 1]
-    const mod = all[i + 1]
-    const next = after ? { href: after.file, text: `Next: ${after.label}` } : mod ? { href: `../${mod.name}/hook.html`, text: `Next module: ${mod.plan.title}` } : null
-    writeFileSync(join(dir, deck.file), deckHtml(m, deck, next))
-  })
-  console.log(`${m.name}: ${m.decks.map((d) => `${d.file} ${d.parts.length} slides ${Math.round(d.seconds)} s`).join(' | ')}`)
+  for (const m of [general, ...general.fields]) {
+    asked = i // each module starts the round somewhere else
+    m.decks.forEach((deck, k) => {
+      const after = m.decks[k + 1]
+      const mod = all[i + 1]
+      // stay in the learner's field when the next module has it
+      const hook = [mod, ...(mod?.fields ?? [])].find((x) => x?.decks[0].file === m.decks[0].file) ? m.decks[0].file : 'hook.html'
+      const next = after ? { href: after.file, text: `Next: ${after.label}` } : mod ? { href: `../${mod.name}/${hook}`, text: `Next module: ${mod.plan.title}` } : null
+      writeFileSync(join(dir, deck.file), deckHtml(m, deck, next))
+    })
+    console.log(`${m.name}${m.field ? ` (${m.field})` : ''}: ${m.decks.map((d) => `${d.file} ${d.parts.length} slides ${Math.round(d.seconds)} s`).join(' | ')}`)
+  }
 }
 writeFileSync(join(PUBLIC, 'slides', 'index.html'), listHtml(all))
 
 // for the course itself: which slides belong to which recordings of the module (components/module/slides.tsx)
 const sets = all
+  .flatMap((m) => [m, ...m.fields])
   .flatMap((m) => m.decks.map((d) => ({ page: `/slides/${m.name}/${d.file}`, seconds: Math.round(d.seconds), story: d.lesson ? '' : m.mod.hook.scenario, audio: d.lesson ? d.parts.map((p) => p.src.audio) : [m.mod.hook.audio] })))
+// two sets for the same recordings could show a learner another field's slides
+const same = sets.find((a, i) => sets.findIndex((b) => b.story === a.story && b.audio.join() === a.audio.join()) !== i)
+if (same) throw new Error(`${same.page} has the same recordings as another set of slides`)
 writeFileSync(resolve(HERE, '../../lib/library/slides.json'), `${JSON.stringify(sets, null, 2)}\n`)

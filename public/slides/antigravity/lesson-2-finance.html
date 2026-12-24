@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!-- Made by scripts/slides/build.mjs. Change the module, the plan in scripts/slides/decks or the design in scripts/slides, then build again. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Artifacts: checking work without watching every step · Google Antigravity · Finance · Nebula KnowLab</title>
+<link rel="icon" href="../../logo.png">
+<style>
+/* ───────── Fonts: the app's own, stored next to the slides ───────── */
+@font-face { font-family: 'DM Sans'; font-weight: 400 600; font-display: swap; src: url(../fonts/dm-sans.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 300; font-display: swap; src: url(../fonts/ubuntu-300.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 400; font-display: swap; src: url(../fonts/ubuntu-400.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 500; font-display: swap; src: url(../fonts/ubuntu-500.woff2) format('woff2'); }
+
+/* ───────── KnowLab colours (app/globals.css, light theme) ───────── */
+:root {
+  --bg: #f5f2f0; --surface: #fff; --surface-2: #f6f3f1; --ink: #1e2f34; --ink-2: #48575c; --muted: #686779;
+  --line: rgba(51, 90, 100, .18); --primary: #335a64; --soft: #bdd1cf; --rust: #a63826; --plum: #592d58; --green: #2f6b4f;
+  --sand: #8a5a3c; --slate: #565568; --shadow: 0 24px 60px -32px rgba(30, 47, 52, .4), 0 2px 6px rgba(30, 47, 52, .05);
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace; --bar: 84px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+ol, ul { list-style: none; }
+
+/* ───────── The stage: always 1920 x 1080, scaled to fit above the player ───────── */
+.deck { position: fixed; inset: 0 0 var(--bar); overflow: hidden; }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(48vw 58vh at 4% -6%, rgba(51, 90, 100, .26), transparent 70%),
+  radial-gradient(43vw 52vh at 102% 104%, rgba(89, 45, 88, .17), transparent 70%),
+  radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .1), transparent 70%); }
+.slide { position: absolute; inset: 0; padding: 72px 96px 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
+.slide.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .45s ease; }
+.logo { position: absolute; right: 96px; top: 64px; width: 60px; height: 60px; object-fit: contain; }
+
+.kick { font-size: 26px; font-weight: 500; color: var(--rust); }
+h1, h2, h3 { font-family: 'Ubuntu', 'DM Sans', sans-serif; }
+h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; letter-spacing: -.012em; color: var(--primary); max-width: 1640px; text-wrap: balance; }
+.pic { position: absolute; left: 96px; right: 96px; top: 238px; height: 680px; display: flex; flex-direction: column; justify-content: center; }
+
+/* things that arrive with the voice */
+.r { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.r.on { opacity: 1; transform: none; }
+
+/* numbered notes and their markers */
+.mk, .note b { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 500 22px/1 'Ubuntu', sans-serif; }
+.mk { background: var(--surface); color: var(--muted); border: 2px solid var(--line); transition: background .4s, color .4s, border-color .4s, box-shadow .4s; }
+.mk.on, .note b { background: var(--rust); color: #fff; border: 2px solid var(--rust); }
+.mk.now { box-shadow: 0 0 0 9px rgba(166, 56, 38, .16); }
+.note { display: flex; gap: 18px; font-size: 28px; line-height: 1.4; color: var(--ink); }
+.notes.col { display: grid; gap: 34px; align-content: center; }
+.notes.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 48px; margin-top: 44px; }
+.notes.row .note { font-size: 26px; }
+.notes.under { display: grid; gap: 16px; margin-top: 30px; }
+.notes.under .note { font-size: 25px; }
+
+.side { display: grid; grid-template-columns: 1180px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split { display: grid; grid-template-columns: 830px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split.even { grid-template-columns: 760px minmax(0, 1fr); gap: 90px; }
+
+/* ───────── Slides that are words, not a picture ───────── */
+.said { max-width: 1560px; font: 300 44px/1.38 'Ubuntu', sans-serif; color: var(--ink); text-wrap: pretty; }
+.points { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; margin-top: 60px; }
+.points .card { padding: 34px 36px 40px; }
+.points .card > b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rust); color: #fff; font: 500 23px/1 'Ubuntu', sans-serif; }
+.points .card h3 { margin-top: 24px; color: var(--primary); }
+.points .card > p { margin: 12px 0 0; padding: 0; background: none; font-size: 28px; color: var(--ink-2); }
+
+/* ───────── Windows: a chat, an editor ───────── */
+.win { border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 23px; color: var(--ink-2); }
+.bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--soft); }
+.bar span { margin-left: 12px; }
+.win .body { padding: 26px 28px 30px; font: 400 var(--fs)/1.5 var(--mono); }
+.ln { display: flex; align-items: center; gap: 14px; margin: 0 -12px; padding: 0 12px; border-radius: 10px; transition: background .4s; }
+.ln.gap { height: .75em; line-height: .75; }
+.ln .tx { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wraps .ln { align-items: flex-start; }
+.wraps .ln .mk { margin-top: 2px; }
+.win.chat .ln { align-items: center; }
+.ln > i { flex: none; width: 1.1ch; font-style: normal; font-weight: 700; }
+.ln .mk { margin-left: auto; width: 34px; height: 34px; font-size: 19px; }
+.ln.now { background: rgba(166, 56, 38, .09); }
+.ln.tag { color: var(--plum); font-weight: 600; }
+.ln.dim { color: var(--muted); }
+.ln.add { background: rgba(47, 107, 79, .1); color: #22513b; border-radius: 0; }
+.ln.add.now { background: rgba(47, 107, 79, .24); }
+.ln.del { background: rgba(166, 56, 38, .08); color: #7d2a1c; border-radius: 0; }
+.ln.del.now { background: rgba(166, 56, 38, .2); }
+.ln.agent { color: var(--ink-2); }
+.ln.agent > i { color: var(--plum); font-size: .6em; width: 1.83ch; line-height: 2.5; }
+.ln.cmd > i, .ln.user > i { color: var(--primary); }
+.ln.user { font-weight: 600; }
+.ln.ask { color: var(--sand); font-weight: 600; }
+.ln.head { margin-top: .35em; color: var(--primary); font-weight: 700; }
+.ln.ok { color: var(--green); }
+.ln.warn { color: var(--rust); }
+.win.chat .body { font-family: 'DM Sans', sans-serif; line-height: 1.5; }
+.win.chat .ln.user { width: fit-content; margin: 0 0 14px auto; padding: 14px 24px; border-radius: 24px 24px 6px 24px; background: var(--primary); color: #fff; }
+.win.chat .ln.user + .ln.user { margin-top: -6px; }
+.win.chat .ln.dim { font-size: .86em; margin-top: 8px; }
+.code .ln { transition: opacity .4s, background .4s; }
+.code.focus .ln { opacity: .42; }
+.code.focus .ln.lit { opacity: 1; background: rgba(189, 209, 207, .5); }
+.code em { font-style: normal; font-weight: 700; color: var(--green); }
+
+/* ───────── Boxes ───────── */
+.t-teal { --t: #335a64; } .t-plum { --t: #592d58; } .t-rust { --t: #a63826; } .t-sand { --t: #8a5a3c; } .t-slate { --t: #565568; } .t-green { --t: #2f6b4f; }
+.node { position: relative; display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 20px; background: var(--surface); border: 2px solid color-mix(in srgb, var(--t) 34%, transparent); box-shadow: var(--shadow); }
+.node .ic { flex: none; color: var(--t); }
+.node strong { display: block; font: 500 28px/1.2 'Ubuntu', sans-serif; color: var(--t); }
+.node small { display: block; margin-top: 4px; font-size: 22px; line-height: 1.25; color: var(--ink-2); }
+.node .mk { position: absolute; right: -14px; top: -16px; }
+.rows { display: grid; gap: 20px; }
+
+.flow { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 60px; align-items: start; }
+.step { position: relative; }
+.node.tall { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 30px; min-height: 236px; padding: 28px 26px; }
+.node.tall .ic { width: 56px; height: 56px; }
+.node.tall strong { font-size: 34px; }
+.node.tall small { font-size: 26px; margin-top: 8px; }
+.arrow { position: absolute; left: -54px; top: 106px; width: 48px; height: 24px; opacity: 0; transition: opacity .55s ease; }
+.arrow.on { opacity: 1; }
+.arrow path, .link { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+marker path { fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step .notes { margin-top: 32px; }
+.step .note { font-size: 26px; }
+
+.loop { position: relative; height: 516px; }
+.loop > svg, .blocks > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loop .node, .blocks .node { position: absolute; }
+.loop .node strong { font-size: 32px; } .loop .node small { font-size: 25px; }
+.blocks { position: relative; }
+.lk { position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 112px; padding: 3px 6px; border-radius: 8px; background: rgba(245, 242, 240, .93); font-size: 21px; line-height: 1.2; text-align: center; color: var(--ink-2); }
+.lk.level { transform: translate(-50%, 14px); background: none; }
+.lk.beside { transform: translateY(-50%); max-width: 300px; background: none; }
+
+.stack { display: grid; gap: 18px; }
+.layer { display: grid; grid-template-columns: 1040px 1fr; gap: 64px; align-items: center; }
+.layer .node { width: 930px; min-height: 108px; padding: 18px 30px; }
+.layer .node strong { font-size: 31px; } .layer .node small { font-size: 25px; }
+
+/* ───────── Side by side ───────── */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: stretch; }
+.card { position: relative; display: flex; flex-direction: column; padding: 38px 42px; border-radius: 28px; background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); }
+.card h3 { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 500; }
+.card.plain h3 { color: var(--primary); }
+.card.bad h3 { color: var(--rust); } .card.good h3 { color: var(--green); }
+.card.good { border-color: rgba(47, 107, 79, .38); }
+.card h3 .mk { margin-left: auto; }
+.card > p { margin: 26px 0; padding: 22px 26px; border-radius: 16px; background: var(--surface-2); font-size: 29px; line-height: 1.45; }
+.card ul { display: grid; gap: 12px; font-size: 27px; line-height: 1.35; }
+.card li { display: flex; gap: 14px; }
+.card li .ic { flex: none; margin-top: 2px; }
+.pro .ic { color: var(--green); } .con .ic { color: var(--rust); }
+.card .notes { margin-top: auto; padding-top: 28px; }
+
+/* ───────── Pause questions ───────── */
+.quiz { padding: 30px 38px; border-radius: 28px; background: var(--surface); border: 2px solid var(--primary); box-shadow: var(--shadow); }
+.quiz h3 { font-size: 32px; line-height: 1.3; font-weight: 400; color: var(--primary); }
+.opts { display: grid; gap: 11px; margin-top: 20px; }
+.opts button { padding: 14px 24px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); font-size: 26px; line-height: 1.32; text-align: left; transition: border-color .2s, background .2s; }
+.opts button:not(:disabled):hover { border-color: var(--primary); background: #fff; }
+.opts button:disabled { cursor: default; color: var(--ink-2); }
+.opts .right { border-color: var(--green); background: rgba(47, 107, 79, .12); color: var(--ink) !important; font-weight: 500; }
+.opts .wrong { border-color: var(--rust); background: rgba(166, 56, 38, .08); }
+.why { margin-top: 16px; font-size: 25px; line-height: 1.4; min-height: 106px; color: var(--ink); }
+.why:empty::before { content: 'Choose an answer to carry on.'; color: var(--muted); }
+.free .why:empty::before { content: 'Choose an answer to carry on, or press next to skip.'; }
+
+/* ───────── Cover, chapters, end ───────── */
+.cover { display: grid; grid-template-columns: 860px 1fr; gap: 88px; align-items: center; padding-bottom: 60px; }
+.cover .kick, .cardtext .kick { font-size: 29px; }
+h1 { margin: 22px 0 0 -5px; font-size: 118px; line-height: 1.02; font-weight: 300; letter-spacing: -.025em; color: var(--primary); }
+.lead { margin-top: 28px; font-size: 38px; line-height: 1.42; color: var(--ink-2); max-width: 1240px; }
+.big { display: inline-flex; align-items: center; gap: 18px; margin-top: 52px; padding: 26px 48px; border: 0; border-radius: 99px; background: var(--primary); color: #fff; font-size: 34px; font-weight: 500; }
+.big:hover { background: #274850; }
+.big svg { width: 34px; height: 34px; fill: currentColor; }
+.fine { margin-top: 24px; font-size: 26px; color: var(--muted); }
+.story { padding: 46px 50px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 30px; line-height: 1.5; }
+.story p + p { margin-top: 24px; }
+.story .bubble { width: fit-content; margin-left: auto; padding: 16px 28px; border-radius: 26px 26px 6px 26px; background: var(--primary); color: #fff; }
+h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: balance; }
+.toc { display: grid; gap: 17px; margin-top: 24px; }
+.toc li { display: flex; gap: 20px; font-size: 28px; line-height: 1.35; }
+.toc b { flex: none; width: 1.1em; font: 500 28px/1.35 'Ubuntu', sans-serif; color: var(--rust); }
+.end { display: grid; align-items: center; padding-bottom: 70px; }
+.end h2 { margin-top: 16px; font-size: 78px; }
+.end h2.ask-you { max-width: 1480px; font-size: 64px; line-height: 1.24; }
+.recap { display: grid; gap: 22px; margin-top: 44px; max-width: 1560px; font-size: 32px; line-height: 1.42; }
+.recap li { display: flex; gap: 22px; }
+.recap .ic { flex: none; margin-top: 5px; color: var(--green); }
+.acts { display: flex; gap: 20px; }
+.acts .big { font-size: 30px; padding: 23px 42px; text-decoration: none; }
+.big.quiet { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 2px var(--line); }
+.big.quiet:hover { background: var(--surface-2); }
+
+.after { display: none; margin-top: 30px; font-size: 32px; color: var(--ink-2); }
+
+/* ───────── Inside the course: the page around it already tells the story and leads on ───────── */
+.embed { --bar: 66px; }
+.embed .story:not(:has(.toc)), .embed .acts a { display: none; }
+.embed .cover:not(:has(.toc)) { grid-template-columns: 1fr; }
+.embed .after { display: block; }
+.embed .segs { height: 16px; } .embed .segs button { height: 16px; padding: 5px 0; } .embed .btns { height: 48px; } .embed .btns button { height: 42px; min-width: 42px; }
+
+.cover:not(:has(.story)) { grid-template-columns: 1fr; }
+
+/* ───────── Captions and the player ───────── */
+.cap { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: max-content; max-width: 1240px; padding: 14px 30px; border-radius: 18px; background: rgba(30, 47, 52, .92); color: #fff; font-size: 31px; line-height: 1.38; text-align: center; text-wrap: balance; }
+.cap[hidden] { display: none; }
+.ctl { position: fixed; inset: auto 0 0; height: var(--bar); padding: 0 18px; background: var(--surface); border-top: 1px solid var(--line); }
+.segs { display: flex; gap: 3px; height: 20px; align-items: center; }
+.segs button { flex: 1; height: 20px; padding: 7px 0; border: 0; background: none; }
+.segs span { display: block; height: 6px; border-radius: 4px; background: rgba(51, 90, 100, .18); overflow: hidden; }
+.segs span i { display: block; width: 0; height: 100%; background: var(--primary); }
+.btns { display: flex; align-items: center; gap: 6px; height: 60px; }
+.btns button { display: grid; place-items: center; min-width: 46px; height: 46px; border: 0; border-radius: 14px; background: none; color: var(--primary); }
+.btns button:hover:not(:disabled) { background: var(--surface-2); }
+.btns button:disabled { opacity: .3; cursor: default; }
+.btns svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#play { background: var(--primary); color: #fff; border-radius: 50%; }
+#play .i-play { fill: currentColor; }
+#play .i-pause, .playing #play .i-play { display: none; }
+.playing #play .i-pause { display: block; }
+.btns .txt { padding: 0 14px; font-size: 16px; font-weight: 500; }
+.btns .txt[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.where { margin-left: 10px; font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btns .gap { flex: 1; }
+@media (max-width: 640px) {
+  .segs { gap: 1px; }
+  .ctl { padding: 0 10px; } .btns { gap: 2px; } .btns button { min-width: 40px; } .btns .txt { padding: 0 4px; }
+  #play { width: 46px; } .where { flex: none; margin-left: 6px; font-size: 14px; }
+  #cc { font-size: 0; align-content: center; } #cc::after { content: "CC"; font-size: 16px; } #cc[aria-pressed="false"]::after { text-decoration: line-through; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+
+/* ───────── Paper: one slide a page, everything shown ───────── */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; }
+  .deck, .stage { position: static; transform: none !important; width: auto; height: auto; overflow: visible; }
+  .slide { position: relative; width: 1920px; height: 1080px; visibility: visible; opacity: 1; break-after: page; overflow: hidden; }
+  .cover, .end { display: grid; align-items: center; }
+  .cover { grid-template-columns: 860px 1fr; gap: 88px; }
+  .r, .arrow { opacity: 1; transform: none; }
+  .ctl, .cap, .logo, .big, .sky { display: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="deck" aria-label="Artifacts: checking work without watching every step slides"><div class="sky" aria-hidden="true"></div><div class="stage" id="stage">
+<section class="slide cover active" aria-label="Start"><div class="covertext"><p class="kick">Google Antigravity · Lesson 2 of 3 · Finance</p><h1 class="long">Artifacts: checking work without watching every step</h1><p class="lead">Use plans, comments, walkthroughs and screenshots to steer an agent and judge its work quickly.</p><button type="button" class="big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Start with sound</button><p class="fine">3 minutes, with a question along the way</p></div>
+<aside class="story"><p class="kick">In this lesson</p><ol class="toc"><li><b>1</b><span>Review the evidence, not the log</span></li><li><b>2</b><span>Read the plan like a colleague’s proposal</span></li><li><b>3</b><span>Comment on the line that worries you</span></li><li><b>4</b><span>Two comments, then Proceed</span></li><li><b>5</b><span>The plan changes before the code does</span></li><li><b>6</b><span>The walkthrough shows its proof</span></li><li><b>7</b><span>Match the gate to the risk</span></li></ol></aside></section>
+<section class="slide " data-i="1" aria-label="Review the evidence, not the log"><header><p class="kick">Lesson 2 · Artifacts: checking work without watching every step</p><h2>Review the evidence, not the log</h2></header><div class="pic"><div class="flow" style="--n:5"><div class="step"><div class="node t-slate r tall" data-at="0.2"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20M4.5 6.5h.75M4.5 12h.75M4.5 17.5h.75" /></svg><div><strong>Task list</strong><small>what it will do</small></div></div><ol class="notes"></ol></div><div class="step"><div class="node t-plum r tall" data-at="0.45"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5" /> <path d="M8.75 8h6.5M8.75 12h6.5M8.75 16h4" /></svg><div><strong>Plan</strong><small>how, before edits</small></div><span class="mk" data-at="5.64">1</span></div><svg class="arrow" data-at="0.45" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="5.64"><b>1</b><span>The plan is a gate: the agent waits for you before it changes files.</span></li></ol></div><div class="step"><div class="node t-teal r tall" data-at="0.7"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14" /></svg><div><strong>Code diffs</strong><small>exactly what changed</small></div></div><svg class="arrow" data-at="0.7" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"></ol></div><div class="step"><div class="node t-sand r tall" data-at="0.95"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /> <circle cx="12" cy="12" r="3" /></svg><div><strong>Screenshots</strong><small>the page, seen</small></div><span class="mk" data-at="9.71">2</span></div><svg class="arrow" data-at="0.95" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="9.71"><b>2</b><span>Pictures of the running page catch what automatic tests miss.</span></li></ol></div><div class="step"><div class="node t-green r tall" data-at="1.2"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><div><strong>Walkthrough</strong><small>what was proven</small></div><span class="mk" data-at="12.15">3</span></div><svg class="arrow" data-at="1.2" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="12.15"><b>3</b><span>The walkthrough is the handover note, with the commands run and their results.</span></li></ol></div></div></div></section>
+<section class="slide " data-i="2" aria-label="Read the plan like a colleague’s proposal"><header><p class="kick">Lesson 2 · Artifacts: checking work without watching every step</p><h2>Read the plan like a colleague’s proposal</h2></header><div class="pic"><div class="side"><div class="win editor code" style="--fs:24.8px"><div class="bar"><i></i><i></i><i></i><span>implementation_plan.md</span></div><div class="body"><div class="ln out" data-line="1"><span class="tx"># Date filter for Claims</span></div><div class="ln gap"></div><div class="ln out" data-line="3"><span class="tx">## Goal</span></div><div class="ln out" data-line="4"><span class="tx">Let the finance team see claims submitted between two dates.</span></div><div class="ln gap"></div><div class="ln out" data-line="6"><span class="tx">## Proposed changes</span></div><div class="ln out" data-line="7"><span class="tx">### lib/api/claims.ts</span></div><div class="ln out" data-line="8"><span class="tx">- Accept optional from and to dates.</span></div><div class="ln out" data-line="9"><span class="tx">- Change approvedBy from a list of names to one name.</span></div><div class="ln gap"></div><div class="ln out" data-line="11"><span class="tx">### app/claims/page.tsx</span></div><div class="ln out" data-line="12"><span class="tx">- Add two date boxes above the table.</span></div><div class="ln out" data-line="13"><span class="tx">- Add the dayjs package to read dates.</span></div><div class="ln gap"></div><div class="ln out" data-line="15"><span class="tx">## Verification plan</span></div><div class="ln out" data-line="16"><span class="tx">- Run npm test.</span></div><div class="ln out" data-line="17"><span class="tx">- Open /claims, pick 1 to 31 March, check the total.</span></div></div></div><ol class="notes col"><li class="note r" data-at="3.43" data-from="3" data-to="4"><b>1</b><span>Is this the goal you gave?</span></li><li class="note r" data-at="5.17" data-from="15" data-to="17"><b>2</b><span>A check you could repeat yourself</span></li><li class="note r" data-at="13.12" data-from="9" data-to="9"><b>3</b><span>Not asked for: loses the second approver</span></li><li class="note r" data-at="17.59" data-from="13" data-to="13"><b>4</b><span>Not asked for: a new add-on</span></li></ol></div></div></section>
+<section class="slide " data-i="3" aria-label="Comment on the line that worries you"><header><p class="kick">Lesson 2 · Artifacts: checking work without watching every step</p><h2>Comment on the line that worries you</h2></header><div class="pic"><div class="side"><div class="win editor" style="--fs:29.7px"><div class="bar"><i></i><i></i><i></i><span>implementation_plan.md</span></div><div class="body"><div class="ln out"><span class="tx">### lib/api/claims.ts</span></div><div class="ln out"><span class="tx">Accept optional from and to dates.</span></div><div class="ln out" data-at="8.82"><span class="tx">Change approvedBy from a list of names to one name.</span><span class="mk" data-at="8.82">1</span></div><div class="ln dim"><span class="tx">Comment: keep the list; claims over 1,000 need two approvers.</span></div><div class="ln out"><span class="tx">### app/claims/page.tsx</span></div><div class="ln out"><span class="tx">Add two date boxes above the table.</span></div><div class="ln out" data-at="18.58"><span class="tx">Add the dayjs package to read dates.</span><span class="mk" data-at="18.58">2</span></div><div class="ln dim"><span class="tx">Comment: use our own date helper, lib/dates.ts, instead.</span></div><div class="ln ask" data-at="21"><i>?</i><span class="tx">2 comments attached: Proceed</span><span class="mk" data-at="21">3</span></div></div></div><ol class="notes col"><li class="note r" data-at="8.82"><b>1</b><span>It sounds like tidying. It would lose the record of the second approver.</span></li><li class="note r" data-at="18.58"><b>2</b><span>An add-on nobody asked for, when the project already has a file that handles dates.</span></li><li class="note r" data-at="21"><b>3</b><span>Your comments ride along with your next message to the agent.</span></li></ol></div></div></section>
+<section class="slide " data-i="4" aria-label="Two comments, then Proceed"><header><p class="kick">Lesson 2 · Artifacts: checking work without watching every step</p><h2>Two comments, then Proceed</h2></header><div class="pic"><div class="split even"><p class="said">You have left two comments and clicked Proceed. The agent has not touched a file yet.</p><section class="quiz r" data-at="12.32"><h3>What does the agent most likely do with your two comments?</h3><div class="opts"><button type="button" data-ok="1" data-why="Comments on a plan steer the agent before it modifies local files. It may show a revised plan for another look.">Fold them in, revising its approach before changing any files</button><button type="button" data-ok="0" data-why="Comments are input for the agent now, not a list for later.">Build the original plan, then list your comments as follow-ups</button><button type="button" data-ok="0" data-why="No restart is needed. Steering a task while it runs is the point of commenting.">Stop and ask you to restart the task in a new conversation</button><button type="button" data-ok="0" data-why="You do not need to edit the plan yourself. The comments are enough.">Ignore them until you edit the plan file by hand yourself</button></div><p class="why" aria-live="polite"></p></section></div></div></section>
+<section class="slide " data-i="5" aria-label="The plan changes before the code does"><header><p class="kick">Lesson 2 · Artifacts: checking work without watching every step</p><h2>The plan changes before the code does</h2></header><div class="pic"><div class="side"><div class="win editor" style="--fs:30px"><div class="bar"><i></i><i></i><i></i><span>implementation_plan.md (revised)</span></div><div class="body"><div class="ln out"><span class="tx">### lib/api/claims.ts</span></div><div class="ln out"><span class="tx">Accept optional from and to dates.</span></div><div class="ln del"><i>−</i><span class="tx">Change approvedBy from a list of names to one name.</span></div><div class="ln add" data-at="5.51"><i>+</i><span class="tx">Leave approvals and amounts exactly as they are.</span><span class="mk" data-at="5.51">1</span></div><div class="ln out"><span class="tx">### app/claims/page.tsx</span></div><div class="ln out"><span class="tx">Add two date boxes above the table.</span></div><div class="ln del"><i>−</i><span class="tx">Add the dayjs package to read dates.</span></div><div class="ln add" data-at="11.51"><i>+</i><span class="tx">Read dates with our own helper, lib/dates.ts.</span><span class="mk" data-at="11.51">2</span></div><div class="ln ok"><i>✓</i><span class="tx">Plan updated from 2 comments</span></div></div></div><ol class="notes col"><li class="note r" data-at="5.51"><b>1</b><span>The record of who approved each claim is safe.</span></li><li class="note r" data-at="11.51"><b>2</b><span>No new add-on: the agent reuses a file the project already has.</span></li></ol></div></div></section>
+<section class="slide " data-i="6" aria-label="The walkthrough shows its proof"><header><p class="kick">Lesson 2 · Artifacts: checking work without watching every step</p><h2>The walkthrough shows its proof</h2></header><div class="pic"><div class="side"><div class="win editor" style="--fs:30px"><div class="bar"><i></i><i></i><i></i><span>walkthrough.md</span></div><div class="body"><div class="ln out"><span class="tx">## Summary</span></div><div class="ln out"><span class="tx">Claims can now be filtered by a from and to date.</span></div><div class="ln out"><span class="tx">## Changes made</span></div><div class="ln out"><span class="tx">app/claims/page.tsx: two date boxes</span></div><div class="ln out"><span class="tx">lib/api/claims.ts: from and to dates</span></div><div class="ln out"><span class="tx">## What was tested</span></div><div class="ln cmd"><i>$</i><span class="tx">npm test</span></div><div class="ln ok" data-at="9.13"><i>✓</i><span class="tx">20 passed, 0 failed</span><span class="mk" data-at="9.13">1</span></div><div class="ln out" data-at="16.88"><span class="tx">Browser: picked 1 to 31 March on /claims</span><span class="mk" data-at="16.88">2</span></div><div class="ln out" data-at="18.53"><span class="tx">[Screenshot: 41 claims, total 17,890]</span><span class="mk" data-at="18.53">3</span></div></div></div><ol class="notes col"><li class="note r" data-at="9.13"><b>1</b><span>Exact commands and their output, not just the words tests pass.</span></li><li class="note r" data-at="16.88"><b>2</b><span>A check of the real page in a browser, done by the agent.</span></li><li class="note r" data-at="18.53"><b>3</b><span>A figure you can compare with one you trust.</span></li></ol></div></div></section>
+<section class="slide " data-i="7" aria-label="Match the gate to the risk"><header><p class="kick">Lesson 2 · Artifacts: checking work without watching every step</p><h2>Match the gate to the risk</h2></header><div class="pic"><div class="compare"><section class="card plain"><h3>Go straight through<span class="mk" data-at="1.73">1</span></h3><p>Fix the typo on the Submit button.<br>Make the page heading larger.</p><ul><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Quick to check, easy to undo</span></li><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>A look at the diff is enough</span></li></ul><ol class="notes"><li class="note r" data-at="1.73"><b>1</b><span>Small, reversible changes: a quick look at the changed lines is enough.</span></li></ol></section><section class="card plain"><h3>Plan first<span class="mk" data-at="5.48">2</span></h3><p>Change how a claim is added up.<br>Change who can approve a claim.</p><ul><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Mistakes caught before any edit</span></li><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>Costs a few minutes of review</span></li></ul><ol class="notes"><li class="note r" data-at="5.48"><b>2</b><span>Amounts and approvals: review the plan before any file changes.</span></li></ol></section></div></div></section>
+<section class="slide end" data-i="8" aria-label="What to remember"><div><p class="kick">Lesson 2 · What to remember</p><h2>Artifacts: checking work without watching every step</h2><ul class="recap"><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Artifacts are pieces of work the agent leaves for you to review: a plan, diffs, screenshots, recordings and a walkthrough. Review those, not the log.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>The implementation plan comes before any edit. Read it for changes you did not ask for and for checks that are switched off or loosened, and comment on the line.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>The walkthrough comes at the end and blocks nothing. Look for the commands, their results and pictures of the page. If something is missing, comment and ask for it.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Match the gate to the risk: small, reversible edits go straight through, shared or costly changes get a plan first.</span></li></ul><div class="acts"><a class="big" href="lesson-3-finance.html">Next: Lesson 3</a><button type="button" class="big quiet" id="again">Watch again</button><a class="big quiet" href="../index.html">All slides</a></div><p class="after">The quick check below finishes the lesson.</p></div></section>
+<img class="logo" src="../../logo.png" alt="Nebula KnowLab">
+<p class="cap" id="cap" hidden></p>
+</div></main>
+<nav class="ctl" aria-label="Player">
+<div class="segs" id="segs"></div>
+<div class="btns">
+<button type="button" id="prev" aria-label="Previous slide" title="Previous slide (left arrow)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" id="play" aria-label="Play" title="Play or pause (space)"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+<button type="button" id="next" aria-label="Next slide" title="Next slide (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<span class="where" id="where" aria-live="polite"></span>
+<span class="gap"></span>
+<button type="button" id="speed" class="txt" aria-label="Speed" title="Speed">1×</button>
+<button type="button" id="cc" class="txt" aria-pressed="true" title="Captions (C)">Captions</button>
+<button type="button" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div></nav>
+<script id="data" type="application/json">[{"title":"Review the evidence, not the log","audio":"../../media/narration/96f496aec07e93.mp3","caps":[[0,"An agent might work for twenty minutes and run dozens of commands."],[3.6,"Nobody wants to read that log."],[5.54,"So the agent leaves artifacts, structured pieces of work you can review:"],[9.91,"a checklist, a plan, pictures of the page and a final report."],[13.68,"It also leaves diffs, which show the exact lines added and removed."],[17.94,"Google's launch post put it simply: verify with artifacts, not logs."],[22.68,"Each one answers a different question at a different moment."]]},{"title":"Read the plan like a colleague’s proposal","audio":"../../media/narration/044cec0d7c5016.mp3","caps":[[0,"Read a plan the way you would read a colleague's working paper."],[3.33,"Is the goal what you asked for?"],[5.07,"Is there a real check you could repeat yourself, and is no existing check switched off or loosened?"],[10.57,"Two lines here deserve a second look."],[13.02,"One keeps a single approver's name for each claim, where there used to be a list."],[17.49,"The other adds a package, an add-on written by somebody else."],[21.62,"Neither was in your request."]]},{"title":"Comment on the line that worries you","audio":"../../media/narration/a4bf54c29ede35.mp3","caps":[[0,"Commenting on a plan feels like leaving review notes on a reconciliation."],[4.24,"You select the line that worries you, write what you want instead, and move on."],[8.72,"The first comment matters most."],[10.76,"At this company, a claim over one thousand needs two approvers."],[14.84,"Keep only one name and the second approval has nowhere to go, and nobody can show later that it happened."],[20.9,"No file has been changed yet, so putting that right costs seconds."]]},{"title":"Two comments, then Proceed","audio":"../../media/narration/f99ed867b6e940.mp3","caps":[[0,"Pause here and make a prediction."],[2.34,"You raised two concerns on the plan and gave the go-ahead."],[6.21,"Will the agent build the original plan and keep your notes for later, or will it change course first?"],[12.22,"Think about what artifacts are for before you answer."]]},{"title":"The plan changes before the code does","audio":"../../media/narration/4d56f022c0d0dd.mp3","caps":[[0,"Here is the revised plan."],[1.92,"Lines with a minus are gone and lines with a plus are new."],[5.41,"Every approver is still recorded, so the company's two-person rule still works and can still be shown."],[11.41,"The new add-on has gone, replaced by the date helper the project already trusts."],[16.2,"After a revision like this the agent may ask you to look again, or begin building if the change is small."],[22.35,"One minute of review saved a very long afternoon of explaining."]]},{"title":"The walkthrough shows its proof","audio":"../../media/narration/6393d3f68fbfae.mp3","caps":[[0,"Treat the walkthrough as supporting documents, not as the conclusion."],[3.64,"Read the summary first and ask whether it is what you wanted."],[6.91,"Then go straight to what was tested."],[9.03,"Here a command called npm test ran the project's tests, small automatic checks on the code, and you can see what came back."],[16.78,"For a page, look at the screenshots, and at the total."],[20.07,"A walkthrough blocks nothing."],[21.92,"If a claim looks unproven, comment on that line and ask for proof."]]},{"title":"Match the gate to the risk","audio":"../../media/narration/1084a405eebb5d.mp3","caps":[[0,"Planning is not free."],[1.63,"For a typo on a button, a plan and a review are pure overhead."],[5.38,"For a change to how a claim is added up, skipping the plan is reckless."],[9.43,"The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent pauses for review."],[16.51,"Whenever it writes an implementation plan, including with the plan slash command, it waits for your approval before editing."],[23.67,"The harder a mistake is to undo, the earlier you want to see the plan."]]},{"title":"What to remember","hold":0}]</script>
+<script>
+(() => {
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const data = JSON.parse($('data').textContent)
+  const stage = $('stage')
+  const slides = [...document.querySelectorAll('.slide')] // 0 is the cover; slide n uses data[n - 1]
+  const last = slides.length - 1
+  const audio = new Audio()
+  const ahead = new Audio() // fetches the next recording while this one plays
+  audio.preload = ahead.preload = 'auto'
+  const speeds = [1, 1.25, 1.5, 0.75]
+  let speed = 0
+  let now = 0
+  let playing = false
+  let held = 0 // seconds spent on a slide that has no recording
+  let tick = 0
+  let leaving = 0
+  let captions = true
+  let broken = false
+
+  /* ── inside the course (?embed) ──
+     The page around the slides hears when they play, so only one voice speaks at a time, and gets each
+     answer, because the course keeps the record. There a question cannot be skipped, as in the course's
+     own steps, unless it was answered before (?answered). */
+  const ask = new URLSearchParams(location.search)
+  const embed = ask.has('embed') && parent !== window
+  let free = !embed || ask.has('answered')
+  const tell = (message) => embed && parent.postMessage({ slides: true, ...message }, location.origin)
+  if (embed) {
+    document.documentElement.classList.add('embed')
+    if (ask.get('cc') === '0') captions = false
+    $('cc').setAttribute('aria-pressed', captions)
+    addEventListener('message', (e) => {
+      if (e.source === parent && e.origin === location.origin && e.data === 'pause-slides') pause()
+    })
+  }
+  document.documentElement.classList.toggle('free', free)
+
+  /* ── fit the stage above the player ── */
+  const fit = () => {
+    const box = stage.parentElement.getBoundingClientRect()
+    const k = Math.min(box.width / 1920, box.height / 1080)
+    stage.style.transform = `translate(${(box.width - 1920 * k) / 2}px, ${(box.height - 1080 * k) / 2}px) scale(${k})`
+  }
+  addEventListener('resize', fit)
+  fit()
+
+  /* ── one segment a slide ── */
+  const segs = data.map((d, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.title = d.title
+    b.setAttribute('aria-label', `Go to slide ${i + 1}: ${d.title}`)
+    b.innerHTML = '<span><i></i></span>'
+    b.onclick = () => go(i + 1, true)
+    $('segs').append(b)
+    return b.querySelector('i')
+  })
+
+  const info = () => data[now - 1]
+  const hasQuestion = () => slides[now].querySelector('.quiz:not(.done)')
+  const time = () => (info()?.audio && !broken ? audio.currentTime : held)
+  const length = () => (info()?.audio ? audio.duration || info().caps.at(-1)[0] + 4 : info()?.hold || 0)
+
+  /* ── show what the voice has reached ── */
+  function paint(t) {
+    const s = slides[now]
+    const timed = [...s.querySelectorAll('[data-at]')]
+    let newest = -1
+    for (const el of timed) {
+      const on = t >= Number(el.dataset.at)
+      el.classList.toggle('on', on)
+      if (on && el.matches('.mk')) newest = Math.max(newest, Number(el.dataset.at))
+    }
+    for (const el of timed) if (el.matches('.mk, .ln')) el.classList.toggle('now', newest >= 0 && Number(el.dataset.at) === newest)
+    const code = s.querySelector('.code')
+    if (code) {
+      const lit = [...s.querySelectorAll('.note.on[data-from]')].at(-1)
+      const same = lit ? [...s.querySelectorAll('.note.on[data-from]')].filter((n) => n.dataset.at === lit.dataset.at) : []
+      code.classList.toggle('focus', !!lit)
+      for (const l of code.querySelectorAll('[data-line]')) l.classList.toggle('lit', same.some((n) => +l.dataset.line >= +n.dataset.from && +l.dataset.line <= +n.dataset.to))
+    }
+    const caps = info()?.caps
+    const line = captions && caps && caps.findLast(([at]) => t >= at)
+    $('cap').hidden = !line
+    if (line && $('cap').textContent !== line[1]) $('cap').textContent = line[1]
+    segs.forEach((el, i) => (el.style.width = i < now - 1 ? '100%' : i > now - 1 ? '0' : `${Math.min(100, (t / (length() || 1)) * 100)}%`))
+  }
+
+  function loop(at) {
+    if (!playing) return
+    const d = info()
+    if (d && !d.audio && d.hold) {
+      held += ((at - (tick || at)) / 1000) * speeds[speed]
+      tick = at
+      if (held >= d.hold) return go(now + 1, true)
+    }
+    paint(time())
+    requestAnimationFrame(loop)
+  }
+
+  function setPlaying(on) {
+    if (playing !== on) tell({ playing: on })
+    playing = on
+    document.body.classList.toggle('playing', on)
+    $('play').setAttribute('aria-label', on ? 'Pause' : 'Play')
+    tick = 0
+    if (on) requestAnimationFrame(loop)
+  }
+
+  function play() {
+    clearTimeout(leaving)
+    if (now === 0) return go(1, true)
+    const d = info()
+    if (!d.audio && !d.hold) return
+    if (d.audio) {
+      if (audio.ended) return hasQuestion() ? go(now, true) : go(now + 1, true)
+      audio.playbackRate = speeds[speed]
+      audio.play().then(() => setPlaying(true), (e) => { if (e.name !== 'AbortError') setPlaying(false) })
+    } else setPlaying(true)
+  }
+  function pause() {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+  }
+
+  function go(to, start) {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+    to = Math.max(0, Math.min(last, to))
+    const waiting = free ? -1 : slides.findIndex((s) => s.querySelector('.quiz:not(.done)'))
+    if (waiting >= 0 && to > waiting) {
+      // stay on (or go to) the question; if it is already open, show all of it
+      if (now === waiting) return paint(Infinity)
+      to = waiting
+    }
+    now = to
+    held = 0
+    broken = false
+    slides.forEach((s, i) => s.classList.toggle('active', i === now))
+    const d = info()
+    if (d?.audio) {
+      audio.src = d.audio
+      const after = data.slice(now).find((x) => x.audio)
+      if (after) ahead.src = after.audio
+    }
+    paint(0)
+    $('where').textContent = now ? `${now} of ${last}` : ''
+    $('prev').disabled = now === 0
+    $('next').disabled = now === last
+    $('play').disabled = now === last
+    history.replaceState(null, '', now ? `#${now}` : location.pathname + location.search)
+    if (start) play()
+  }
+
+  audio.addEventListener('ended', () => {
+    setPlaying(false)
+    paint(Infinity)
+    if (!hasQuestion()) leaving = setTimeout(() => go(now + 1, true), 900)
+  })
+  audio.addEventListener('error', () => {
+    if (!info()?.audio) return
+    // no recording: show the whole slide and its words, and let the learner move on by hand
+    broken = true
+    setPlaying(false)
+    paint(Infinity)
+    $('cap').hidden = false
+    $('cap').textContent = 'The sound for this slide could not be loaded. Use the arrows to carry on.'
+  })
+
+  /* ── pause questions ── */
+  for (const ask of document.querySelectorAll('.quiz')) {
+    ask.addEventListener('click', (e) => {
+      const b = e.target.closest('.opts button')
+      if (!b || ask.classList.contains('done')) return
+      ask.classList.add('done')
+      const ok = b.dataset.ok === '1'
+      tell({ step: now - 1, answer: b.textContent })
+      for (const o of ask.querySelectorAll('.opts button')) {
+        o.disabled = true
+        if (o.dataset.ok === '1') o.classList.add('right')
+      }
+      if (!ok) b.classList.add('wrong')
+      pause()
+      ask.querySelector('.why').textContent = `${ok ? 'Yes.' : 'Not quite.'} ${b.dataset.why}`
+      $('next').focus()
+    })
+  }
+
+  /* ── controls ── */
+  const toggle = () => (playing ? pause() : play())
+  const captionsOnOff = () => {
+    captions = !captions
+    $('cc').setAttribute('aria-pressed', captions)
+    paint(audio.ended ? Infinity : time())
+  }
+  const fullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
+  $('start').onclick = () => go(1, true)
+  $('again').onclick = () => {
+    free = true
+    document.documentElement.classList.add('free')
+    for (const ask of document.querySelectorAll('.quiz.done')) {
+      ask.classList.remove('done')
+      ask.querySelector('.why').textContent = ''
+      for (const o of ask.querySelectorAll('button')) { o.disabled = false; o.classList.remove('right', 'wrong') }
+    }
+    go(1, true)
+  }
+  $('play').onclick = toggle
+  $('prev').onclick = () => go(now - 1, true)
+  $('next').onclick = () => go(now + 1, true)
+  $('cc').onclick = captionsOnOff
+  $('full').onclick = fullScreen
+  $('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length
+    audio.playbackRate = speeds[speed]
+    $('speed').textContent = `${speeds[speed]}×`
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const onButton = e.target.closest?.('button')
+    if (e.key === ' ' && !onButton) toggle()
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown') go(now + 1, true)
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(now - 1, true)
+    else if (e.key === 'Home') go(1, true)
+    else if (e.key === 'c' || e.key === 'C') captionsOnOff()
+    else if (e.key === 'f' || e.key === 'F') fullScreen()
+    else return
+    e.preventDefault()
+  })
+  let touch = null
+  stage.addEventListener('touchstart', (e) => (touch = [e.touches[0].clientX, e.touches[0].clientY]), { passive: true })
+  stage.addEventListener('touchend', (e) => {
+    if (!touch) return
+    const dx = e.changedTouches[0].clientX - touch[0]
+    const dy = e.changedTouches[0].clientY - touch[1]
+    touch = null
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(now + (dx < 0 ? 1 : -1), true)
+  })
+
+  // a link such as index.html#12 opens on that slide, paused (browsers allow sound only after a click)
+  go(Number(/^#(\d+)$/.exec(location.hash)?.[1] ?? 0), false)
+  window.deck = { go, audio, paint, get now() { return now } }
+})()
+</script>
+</body>
+</html>

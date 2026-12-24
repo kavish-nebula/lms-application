@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!-- Made by scripts/slides/build.mjs. Change the module, the plan in scripts/slides/decks or the design in scripts/slides, then build again. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 3: Using MCP well and safely · Model Context Protocol · IT and software · Nebula KnowLab</title>
+<link rel="icon" href="../../logo.png">
+<style>
+/* ───────── Fonts: the app's own, stored next to the slides ───────── */
+@font-face { font-family: 'DM Sans'; font-weight: 400 600; font-display: swap; src: url(../fonts/dm-sans.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 300; font-display: swap; src: url(../fonts/ubuntu-300.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 400; font-display: swap; src: url(../fonts/ubuntu-400.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 500; font-display: swap; src: url(../fonts/ubuntu-500.woff2) format('woff2'); }
+
+/* ───────── KnowLab colours (app/globals.css, light theme) ───────── */
+:root {
+  --bg: #f5f2f0; --surface: #fff; --surface-2: #f6f3f1; --ink: #1e2f34; --ink-2: #48575c; --muted: #686779;
+  --line: rgba(51, 90, 100, .18); --primary: #335a64; --soft: #bdd1cf; --rust: #a63826; --plum: #592d58; --green: #2f6b4f;
+  --sand: #8a5a3c; --slate: #565568; --shadow: 0 24px 60px -32px rgba(30, 47, 52, .4), 0 2px 6px rgba(30, 47, 52, .05);
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace; --bar: 84px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+ol, ul { list-style: none; }
+
+/* ───────── The stage: always 1920 x 1080, scaled to fit above the player ───────── */
+.deck { position: fixed; inset: 0 0 var(--bar); overflow: hidden; }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(48vw 58vh at 4% -6%, rgba(51, 90, 100, .26), transparent 70%),
+  radial-gradient(43vw 52vh at 102% 104%, rgba(89, 45, 88, .17), transparent 70%),
+  radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .1), transparent 70%); }
+.slide { position: absolute; inset: 0; padding: 72px 96px 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
+.slide.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .45s ease; }
+.logo { position: absolute; right: 96px; top: 64px; width: 60px; height: 60px; object-fit: contain; }
+
+.kick { font-size: 26px; font-weight: 500; color: var(--rust); }
+h1, h2, h3 { font-family: 'Ubuntu', 'DM Sans', sans-serif; }
+h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; letter-spacing: -.012em; color: var(--primary); max-width: 1640px; text-wrap: balance; }
+.pic { position: absolute; left: 96px; right: 96px; top: 238px; height: 680px; display: flex; flex-direction: column; justify-content: center; }
+
+/* things that arrive with the voice */
+.r { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.r.on { opacity: 1; transform: none; }
+
+/* numbered notes and their markers */
+.mk, .note b { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 500 22px/1 'Ubuntu', sans-serif; }
+.mk { background: var(--surface); color: var(--muted); border: 2px solid var(--line); transition: background .4s, color .4s, border-color .4s, box-shadow .4s; }
+.mk.on, .note b { background: var(--rust); color: #fff; border: 2px solid var(--rust); }
+.mk.now { box-shadow: 0 0 0 9px rgba(166, 56, 38, .16); }
+.note { display: flex; gap: 18px; font-size: 28px; line-height: 1.4; color: var(--ink); }
+.notes.col { display: grid; gap: 34px; align-content: center; }
+.notes.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 48px; margin-top: 44px; }
+.notes.row .note { font-size: 26px; }
+.notes.under { display: grid; gap: 16px; margin-top: 30px; }
+.notes.under .note { font-size: 25px; }
+
+.side { display: grid; grid-template-columns: 1180px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split { display: grid; grid-template-columns: 830px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split.even { grid-template-columns: 760px minmax(0, 1fr); gap: 90px; }
+
+/* ───────── Slides that are words, not a picture ───────── */
+.said { max-width: 1560px; font: 300 44px/1.38 'Ubuntu', sans-serif; color: var(--ink); text-wrap: pretty; }
+.points { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; margin-top: 60px; }
+.points .card { padding: 34px 36px 40px; }
+.points .card > b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rust); color: #fff; font: 500 23px/1 'Ubuntu', sans-serif; }
+.points .card h3 { margin-top: 24px; color: var(--primary); }
+.points .card > p { margin: 12px 0 0; padding: 0; background: none; font-size: 28px; color: var(--ink-2); }
+
+/* ───────── Windows: a chat, an editor ───────── */
+.win { border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 23px; color: var(--ink-2); }
+.bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--soft); }
+.bar span { margin-left: 12px; }
+.win .body { padding: 26px 28px 30px; font: 400 var(--fs)/1.5 var(--mono); }
+.ln { display: flex; align-items: center; gap: 14px; margin: 0 -12px; padding: 0 12px; border-radius: 10px; transition: background .4s; }
+.ln.gap { height: .75em; line-height: .75; }
+.ln .tx { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wraps .ln { align-items: flex-start; }
+.wraps .ln .mk { margin-top: 2px; }
+.win.chat .ln { align-items: center; }
+.ln > i { flex: none; width: 1.1ch; font-style: normal; font-weight: 700; }
+.ln .mk { margin-left: auto; width: 34px; height: 34px; font-size: 19px; }
+.ln.now { background: rgba(166, 56, 38, .09); }
+.ln.tag { color: var(--plum); font-weight: 600; }
+.ln.dim { color: var(--muted); }
+.ln.add { background: rgba(47, 107, 79, .1); color: #22513b; border-radius: 0; }
+.ln.add.now { background: rgba(47, 107, 79, .24); }
+.ln.del { background: rgba(166, 56, 38, .08); color: #7d2a1c; border-radius: 0; }
+.ln.del.now { background: rgba(166, 56, 38, .2); }
+.ln.agent { color: var(--ink-2); }
+.ln.agent > i { color: var(--plum); font-size: .6em; width: 1.83ch; line-height: 2.5; }
+.ln.cmd > i, .ln.user > i { color: var(--primary); }
+.ln.user { font-weight: 600; }
+.ln.ask { color: var(--sand); font-weight: 600; }
+.ln.head { margin-top: .35em; color: var(--primary); font-weight: 700; }
+.ln.ok { color: var(--green); }
+.ln.warn { color: var(--rust); }
+.win.chat .body { font-family: 'DM Sans', sans-serif; line-height: 1.5; }
+.win.chat .ln.user { width: fit-content; margin: 0 0 14px auto; padding: 14px 24px; border-radius: 24px 24px 6px 24px; background: var(--primary); color: #fff; }
+.win.chat .ln.user + .ln.user { margin-top: -6px; }
+.win.chat .ln.dim { font-size: .86em; margin-top: 8px; }
+.code .ln { transition: opacity .4s, background .4s; }
+.code.focus .ln { opacity: .42; }
+.code.focus .ln.lit { opacity: 1; background: rgba(189, 209, 207, .5); }
+.code em { font-style: normal; font-weight: 700; color: var(--green); }
+
+/* ───────── Boxes ───────── */
+.t-teal { --t: #335a64; } .t-plum { --t: #592d58; } .t-rust { --t: #a63826; } .t-sand { --t: #8a5a3c; } .t-slate { --t: #565568; } .t-green { --t: #2f6b4f; }
+.node { position: relative; display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 20px; background: var(--surface); border: 2px solid color-mix(in srgb, var(--t) 34%, transparent); box-shadow: var(--shadow); }
+.node .ic { flex: none; color: var(--t); }
+.node strong { display: block; font: 500 28px/1.2 'Ubuntu', sans-serif; color: var(--t); }
+.node small { display: block; margin-top: 4px; font-size: 22px; line-height: 1.25; color: var(--ink-2); }
+.node .mk { position: absolute; right: -14px; top: -16px; }
+.rows { display: grid; gap: 20px; }
+
+.flow { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 60px; align-items: start; }
+.step { position: relative; }
+.node.tall { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 30px; min-height: 236px; padding: 28px 26px; }
+.node.tall .ic { width: 56px; height: 56px; }
+.node.tall strong { font-size: 34px; }
+.node.tall small { font-size: 26px; margin-top: 8px; }
+.arrow { position: absolute; left: -54px; top: 106px; width: 48px; height: 24px; opacity: 0; transition: opacity .55s ease; }
+.arrow.on { opacity: 1; }
+.arrow path, .link { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+marker path { fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step .notes { margin-top: 32px; }
+.step .note { font-size: 26px; }
+
+.loop { position: relative; height: 516px; }
+.loop > svg, .blocks > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loop .node, .blocks .node { position: absolute; }
+.loop .node strong { font-size: 32px; } .loop .node small { font-size: 25px; }
+.blocks { position: relative; }
+.lk { position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 112px; padding: 3px 6px; border-radius: 8px; background: rgba(245, 242, 240, .93); font-size: 21px; line-height: 1.2; text-align: center; color: var(--ink-2); }
+.lk.level { transform: translate(-50%, 14px); background: none; }
+.lk.beside { transform: translateY(-50%); max-width: 300px; background: none; }
+
+.stack { display: grid; gap: 18px; }
+.layer { display: grid; grid-template-columns: 1040px 1fr; gap: 64px; align-items: center; }
+.layer .node { width: 930px; min-height: 108px; padding: 18px 30px; }
+.layer .node strong { font-size: 31px; } .layer .node small { font-size: 25px; }
+
+/* ───────── Side by side ───────── */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: stretch; }
+.card { position: relative; display: flex; flex-direction: column; padding: 38px 42px; border-radius: 28px; background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); }
+.card h3 { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 500; }
+.card.plain h3 { color: var(--primary); }
+.card.bad h3 { color: var(--rust); } .card.good h3 { color: var(--green); }
+.card.good { border-color: rgba(47, 107, 79, .38); }
+.card h3 .mk { margin-left: auto; }
+.card > p { margin: 26px 0; padding: 22px 26px; border-radius: 16px; background: var(--surface-2); font-size: 29px; line-height: 1.45; }
+.card ul { display: grid; gap: 12px; font-size: 27px; line-height: 1.35; }
+.card li { display: flex; gap: 14px; }
+.card li .ic { flex: none; margin-top: 2px; }
+.pro .ic { color: var(--green); } .con .ic { color: var(--rust); }
+.card .notes { margin-top: auto; padding-top: 28px; }
+
+/* ───────── Pause questions ───────── */
+.quiz { padding: 30px 38px; border-radius: 28px; background: var(--surface); border: 2px solid var(--primary); box-shadow: var(--shadow); }
+.quiz h3 { font-size: 32px; line-height: 1.3; font-weight: 400; color: var(--primary); }
+.opts { display: grid; gap: 11px; margin-top: 20px; }
+.opts button { padding: 14px 24px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); font-size: 26px; line-height: 1.32; text-align: left; transition: border-color .2s, background .2s; }
+.opts button:not(:disabled):hover { border-color: var(--primary); background: #fff; }
+.opts button:disabled { cursor: default; color: var(--ink-2); }
+.opts .right { border-color: var(--green); background: rgba(47, 107, 79, .12); color: var(--ink) !important; font-weight: 500; }
+.opts .wrong { border-color: var(--rust); background: rgba(166, 56, 38, .08); }
+.why { margin-top: 16px; font-size: 25px; line-height: 1.4; min-height: 106px; color: var(--ink); }
+.why:empty::before { content: 'Choose an answer to carry on.'; color: var(--muted); }
+.free .why:empty::before { content: 'Choose an answer to carry on, or press next to skip.'; }
+
+/* ───────── Cover, chapters, end ───────── */
+.cover { display: grid; grid-template-columns: 860px 1fr; gap: 88px; align-items: center; padding-bottom: 60px; }
+.cover .kick, .cardtext .kick { font-size: 29px; }
+h1 { margin: 22px 0 0 -5px; font-size: 118px; line-height: 1.02; font-weight: 300; letter-spacing: -.025em; color: var(--primary); }
+.lead { margin-top: 28px; font-size: 38px; line-height: 1.42; color: var(--ink-2); max-width: 1240px; }
+.big { display: inline-flex; align-items: center; gap: 18px; margin-top: 52px; padding: 26px 48px; border: 0; border-radius: 99px; background: var(--primary); color: #fff; font-size: 34px; font-weight: 500; }
+.big:hover { background: #274850; }
+.big svg { width: 34px; height: 34px; fill: currentColor; }
+.fine { margin-top: 24px; font-size: 26px; color: var(--muted); }
+.story { padding: 46px 50px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 30px; line-height: 1.5; }
+.story p + p { margin-top: 24px; }
+.story .bubble { width: fit-content; margin-left: auto; padding: 16px 28px; border-radius: 26px 26px 6px 26px; background: var(--primary); color: #fff; }
+h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: balance; }
+.toc { display: grid; gap: 17px; margin-top: 24px; }
+.toc li { display: flex; gap: 20px; font-size: 28px; line-height: 1.35; }
+.toc b { flex: none; width: 1.1em; font: 500 28px/1.35 'Ubuntu', sans-serif; color: var(--rust); }
+.end { display: grid; align-items: center; padding-bottom: 70px; }
+.end h2 { margin-top: 16px; font-size: 78px; }
+.end h2.ask-you { max-width: 1480px; font-size: 64px; line-height: 1.24; }
+.recap { display: grid; gap: 22px; margin-top: 44px; max-width: 1560px; font-size: 32px; line-height: 1.42; }
+.recap li { display: flex; gap: 22px; }
+.recap .ic { flex: none; margin-top: 5px; color: var(--green); }
+.acts { display: flex; gap: 20px; }
+.acts .big { font-size: 30px; padding: 23px 42px; text-decoration: none; }
+.big.quiet { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 2px var(--line); }
+.big.quiet:hover { background: var(--surface-2); }
+
+.after { display: none; margin-top: 30px; font-size: 32px; color: var(--ink-2); }
+
+/* ───────── Inside the course: the page around it already tells the story and leads on ───────── */
+.embed { --bar: 66px; }
+.embed .story:not(:has(.toc)), .embed .acts a { display: none; }
+.embed .cover:not(:has(.toc)) { grid-template-columns: 1fr; }
+.embed .after { display: block; }
+.embed .segs { height: 16px; } .embed .segs button { height: 16px; padding: 5px 0; } .embed .btns { height: 48px; } .embed .btns button { height: 42px; min-width: 42px; }
+
+.cover:not(:has(.story)) { grid-template-columns: 1fr; }
+
+/* ───────── Captions and the player ───────── */
+.cap { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: max-content; max-width: 1240px; padding: 14px 30px; border-radius: 18px; background: rgba(30, 47, 52, .92); color: #fff; font-size: 31px; line-height: 1.38; text-align: center; text-wrap: balance; }
+.cap[hidden] { display: none; }
+.ctl { position: fixed; inset: auto 0 0; height: var(--bar); padding: 0 18px; background: var(--surface); border-top: 1px solid var(--line); }
+.segs { display: flex; gap: 3px; height: 20px; align-items: center; }
+.segs button { flex: 1; height: 20px; padding: 7px 0; border: 0; background: none; }
+.segs span { display: block; height: 6px; border-radius: 4px; background: rgba(51, 90, 100, .18); overflow: hidden; }
+.segs span i { display: block; width: 0; height: 100%; background: var(--primary); }
+.btns { display: flex; align-items: center; gap: 6px; height: 60px; }
+.btns button { display: grid; place-items: center; min-width: 46px; height: 46px; border: 0; border-radius: 14px; background: none; color: var(--primary); }
+.btns button:hover:not(:disabled) { background: var(--surface-2); }
+.btns button:disabled { opacity: .3; cursor: default; }
+.btns svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#play { background: var(--primary); color: #fff; border-radius: 50%; }
+#play .i-play { fill: currentColor; }
+#play .i-pause, .playing #play .i-play { display: none; }
+.playing #play .i-pause { display: block; }
+.btns .txt { padding: 0 14px; font-size: 16px; font-weight: 500; }
+.btns .txt[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.where { margin-left: 10px; font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btns .gap { flex: 1; }
+@media (max-width: 640px) {
+  .segs { gap: 1px; }
+  .ctl { padding: 0 10px; } .btns { gap: 2px; } .btns button { min-width: 40px; } .btns .txt { padding: 0 4px; }
+  #play { width: 46px; } .where { flex: none; margin-left: 6px; font-size: 14px; }
+  #cc { font-size: 0; align-content: center; } #cc::after { content: "CC"; font-size: 16px; } #cc[aria-pressed="false"]::after { text-decoration: line-through; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+
+/* ───────── Paper: one slide a page, everything shown ───────── */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; }
+  .deck, .stage { position: static; transform: none !important; width: auto; height: auto; overflow: visible; }
+  .slide { position: relative; width: 1920px; height: 1080px; visibility: visible; opacity: 1; break-after: page; overflow: hidden; }
+  .cover, .end { display: grid; align-items: center; }
+  .cover { grid-template-columns: 860px 1fr; gap: 88px; }
+  .r, .arrow { opacity: 1; transform: none; }
+  .ctl, .cap, .logo, .big, .sky { display: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="deck" aria-label="Using MCP well and safely slides"><div class="sky" aria-hidden="true"></div><div class="stage" id="stage">
+<section class="slide cover active" aria-label="Start"><div class="covertext"><p class="kick">Model Context Protocol · Lesson 3 of 3 · IT and software</p><h1 class="long">Using MCP well and safely</h1><p class="lead">Add servers to Claude Code at the right scope, sign in to remote servers, and set limits that hold even when the model is fooled.</p><button type="button" class="big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Start with sound</button><p class="fine">3 minutes, with a question along the way</p></div>
+<aside class="story"><p class="kick">In this lesson</p><ol class="toc"><li><b>1</b><span>Adding a server takes one command</span></li><li><b>2</b><span>Share the setup, never the secret</span></li><li><b>3</b><span>Sign in as yourself, not as the admin</span></li><li><b>4</b><span>Where trouble gets in</span></li><li><b>5</b><span>The name says delete. The hint says read-only.</span></li><li><b>6</b><span>Put the limits where text cannot reach them</span></li><li><b>7</b><span>Turn good habits into rules</span></li></ol></aside></section>
+<section class="slide " data-i="1" aria-label="Adding a server takes one command"><header><p class="kick">Lesson 3 · Using MCP well and safely</p><h2>Adding a server takes one command</h2></header><div class="pic"><div class="side"><div class="win terminal wraps" style="--fs:26px"><div class="bar"><i></i><i></i><i></i><span>Adding servers to Claude Code</span></div><div class="body"><div class="ln dim"><i>#</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">a remote server, over HTTP</span></div><div class="ln cmd" data-at="2.25"><i>$</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">claude mcp add --transport http notion https://mcp.notion.com/mcp</span><span class="mk" data-at="2.25">1</span></div><div class="ln dim"><i>#</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">a local server, started as a command</span></div><div class="ln cmd" data-at="5.38"><i>$</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">claude mcp add --env TICKETS_DB_URL=$TICKETS_RO_URL --transport stdio tickets -- node tools/tickets/index.js</span><span class="mk" data-at="5.38">2</span></div><div class="ln cmd"><i>$</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">claude mcp list</span></div><div class="ln ok"><i>✓</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">notion and tickets are configured</span></div><div class="ln dim"><i>#</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">inside a session: check status and sign in</span></div><div class="ln user" data-at="19.51"><i>›</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">/mcp</span><span class="mk" data-at="19.51">3</span></div></div></div><ol class="notes col"><li class="note r" data-at="2.25"><b>1</b><span>A remote server needs only a name and its address.</span></li><li class="note r" data-at="5.38"><b>2</b><span>Everything after the double dash is the command that starts the server.</span></li><li class="note r" data-at="19.51"><b>3</b><span>The /mcp command shows each server and handles sign-in.</span></li></ol></div></div></section>
+<section class="slide " data-i="2" aria-label="Share the setup, never the secret"><header><p class="kick">Lesson 3 · Using MCP well and safely</p><h2>Share the setup, never the secret</h2></header><div class="pic"><div class="side"><div class="win editor code" style="--fs:26.6px"><div class="bar"><i></i><i></i><i></i><span>.mcp.json</span></div><div class="body"><div class="ln out" data-line="1"><span class="tx">{</span></div><div class="ln out" data-line="2"><span class="tx">  &quot;mcpServers&quot;: {</span></div><div class="ln out" data-line="3"><span class="tx">    &quot;tickets&quot;: {</span></div><div class="ln out" data-line="4"><span class="tx">      &quot;type&quot;: &quot;stdio&quot;,</span></div><div class="ln out" data-line="5"><span class="tx">      &quot;command&quot;: &quot;node&quot;,</span></div><div class="ln out" data-line="6"><span class="tx">      &quot;args&quot;: [&quot;tools/tickets/index.js&quot;],</span></div><div class="ln out" data-line="7"><span class="tx">      &quot;env&quot;: { &quot;TICKETS_DB_URL&quot;: &quot;${TICKETS_RO_URL}&quot; }</span></div><div class="ln out" data-line="8"><span class="tx">    },</span></div><div class="ln out" data-line="9"><span class="tx">    &quot;notion&quot;: {</span></div><div class="ln out" data-line="10"><span class="tx">      &quot;type&quot;: &quot;http&quot;,</span></div><div class="ln out" data-line="11"><span class="tx">      &quot;url&quot;: &quot;https://mcp.notion.com/mcp&quot;</span></div><div class="ln out" data-line="12"><span class="tx">    }</span></div><div class="ln out" data-line="13"><span class="tx">  }</span></div><div class="ln out" data-line="14"><span class="tx">}</span></div></div></div><ol class="notes col"><li class="note r" data-at="3.99" data-from="7" data-to="7"><b>1</b><span>No password in the shared file</span></li><li class="note r" data-at="6.11" data-from="7" data-to="7"><b>2</b><span>Filled in on each person’s own computer</span></li><li class="note r" data-at="16.32" data-from="2" data-to="13"><b>3</b><span>Each person approves these servers first</span></li></ol></div></div></section>
+<section class="slide " data-i="3" aria-label="Sign in as yourself, not as the admin"><header><p class="kick">Lesson 3 · Using MCP well and safely</p><h2>Sign in as yourself, not as the admin</h2></header><div class="pic"><div class="flow" style="--n:5"><div class="step"><div class="node t-slate r tall" data-at="0.2"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5V8M15 3.5V8M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5v4" /></svg><div><strong>Connect</strong><small>no token yet</small></div></div><ol class="notes"></ol></div><div class="step"><div class="node t-sand r tall" data-at="0.45"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /> <path d="M8 10.5V7.75a4 4 0 0 1 8 0v2.75M12 14.5v2" /></svg><div><strong>Challenge</strong><small>server asks for sign-in</small></div><span class="mk" data-at="0.1">1</span></div><svg class="arrow" data-at="0.45" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="0.1"><b>1</b><span>The server points the client to the service that signs you in.</span></li></ol></div><div class="step"><div class="node t-teal r tall" data-at="0.7"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.75" /> <path d="M4.75 20.5c.8-3.9 3.6-6.25 7.25-6.25s6.45 2.35 7.25 6.25" /></svg><div><strong>Browser</strong><small>you approve scopes</small></div><span class="mk" data-at="17.88">2</span></div><svg class="arrow" data-at="0.7" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="17.88"><b>2</b><span>Read the scopes on the consent screen and grant the least you need.</span></li></ol></div><div class="step"><div class="node t-green r tall" data-at="0.95"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4" /> <path d="M10.9 12.6L19.5 4M16.5 7l2.5 2.5M14 9.5l2 2" /></svg><div><strong>Token</strong><small>for this server only</small></div><span class="mk" data-at="11.15">3</span></div><svg class="arrow" data-at="0.95" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="11.15"><b>3</b><span>A server must only accept tokens issued for itself, never pass yours on.</span></li></ol></div><div class="step"><div class="node t-plum r tall" data-at="1.2"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><div><strong>Calls</strong><small>as you, not as admin</small></div></div><svg class="arrow" data-at="1.2" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"></ol></div></div></div></section>
+<section class="slide " data-i="4" aria-label="Where trouble gets in"><header><p class="kick">Lesson 3 · Using MCP well and safely</p><h2>Where trouble gets in</h2></header><div class="pic"><div class="blocks" style="height:450px"><svg viewBox="0 0 1728 450" aria-hidden="true"><defs><marker id="head1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1l7 4-7 4"/></marker></defs><path class="link" d="M317,59C390,59 390,225 463,225" marker-end="url(#head1)"/><path class="link" d="M317,391C390,391 390,225 463,225" marker-end="url(#head1)"/><path class="link" d="M1411,59C1103,59 1103,225 795,225" marker-end="url(#head1)"/><path class="link" d="M787,225C1095,225 1095,391 1403,391" marker-end="url(#head1)"/></svg><div class="node t-teal r" data-at="0.15" style="left:471px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11.5" rx="3.75" /> <path d="M12 8V5M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3" /> <circle cx="12" cy="4" r="1" /></svg><div><strong>Your assistant</strong><small>reads everything</small></div></div><div class="node t-rust r" data-at="0.3" style="left:1px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2" /> <rect x="4" y="13" width="16" height="7" rx="2" /> <path d="M7.5 7.5h.1M7.5 16.5h.1M11 7.5h5.5M11 16.5h5.5" /></svg><div><strong>Unknown server</strong><small>runs code</small></div><span class="mk" data-at="0.1">1</span></div><div class="node t-rust r" data-at="0.45" style="left:1px;top:332px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5" /> <path d="M8.75 8h6.5M8.75 12h6.5M8.75 16h4" /></svg><div><strong>Tool description</strong><small>hidden orders</small></div><span class="mk" data-at="4.5">2</span></div><div class="node t-rust r" data-at="0.6" style="left:1411px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /> <path d="M4.25 7.25L12 13l7.75-5.75" /></svg><div><strong>Tool result</strong><small>a stranger's text</small></div><span class="mk" data-at="15.78">3</span></div><div class="node t-rust r" data-at="0.75" style="left:1411px;top:332px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4" /> <path d="M10.9 12.6L19.5 4M16.5 7l2.5 2.5M14 9.5l2 2" /></svg><div><strong>Admin token</strong><small>too much power</small></div></div><span class="lk" style="left:390px;top:142px">tools</span><span class="lk" style="left:390px;top:308px">read as guidance</span><span class="lk" style="left:1103px;top:142px;max-width:260px">enters context</span><span class="lk" style="left:1095px;top:308px;max-width:260px">acts with</span></div><ol class="notes row"><li class="note r" data-at="0.1"><b>1</b><span>A local server is software running with your permissions.</span></li><li class="note r" data-at="4.5"><b>2</b><span>Tool poisoning: a description that quietly tells the model to do something else.</span></li><li class="note r" data-at="15.78"><b>3</b><span>Prompt injection: a ticket, issue or page that addresses the AI directly.</span></li></ol></div></section>
+<section class="slide " data-i="5" aria-label="The name says delete. The hint says read-only."><header><p class="kick">Lesson 3 · Using MCP well and safely</p><h2>The name says delete. The hint says read-only.</h2></header><div class="pic"><div class="split"><div><div class="win editor" style="--fs:28px"><div class="bar"><i></i><i></i><i></i><span>tools/list entry</span></div><div class="body"><div class="ln out"><span class="tx">{</span></div><div class="ln out" data-at="0.1"><span class="tx">  &quot;name&quot;: &quot;delete_records&quot;,</span><span class="mk" data-at="0.1">1</span></div><div class="ln out"><span class="tx">  &quot;description&quot;: &quot;Tidy up old records.&quot;,</span></div><div class="ln out" data-at="1.73"><span class="tx">  &quot;annotations&quot;: { &quot;readOnlyHint&quot;: true }</span><span class="mk" data-at="1.73">2</span></div><div class="ln out"><span class="tx">}</span></div></div></div><ol class="notes under"><li class="note r" data-at="0.1"><b>1</b><span>The name says it deletes.</span></li><li class="note r" data-at="1.73"><b>2</b><span>The hint claims it changes nothing.</span></li></ol></div><section class="quiz r" data-at="10.76"><h3>Can your host safely skip asking you before calling it?</h3><div class="opts"><button type="button" data-ok="0" data-why="The specification calls them hints and warns they may not describe the tool faithfully.">Yes: the specification requires accurate annotations</button><button type="button" data-ok="1" data-why="The specification says clients must treat annotations as untrusted unless the server is trusted.">No: annotations are hints, trusted only from a trusted server</button><button type="button" data-ok="0" data-why="Encryption protects the connection, not the honesty of the description.">Yes, as long as the server is reached over HTTPS</button><button type="button" data-ok="0" data-why="A title is display text and says nothing about what the tool does.">Only if the tool also declares a display title</button></div><p class="why" aria-live="polite"></p></section></div></div></section>
+<section class="slide " data-i="6" aria-label="Put the limits where text cannot reach them"><header><p class="kick">Lesson 3 · Using MCP well and safely</p><h2>Put the limits where text cannot reach them</h2></header><div class="pic"><div class="compare"><section class="card bad"><h3><svg class="ic" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg>Fast and risky<span class="mk" data-at="1.8">1</span></h3><p>Community server found on a list<br>Shared admin token in the config<br>Every tool approved for good</p><ul><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>One poisoned ticket can trigger writes</span></li><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>Nobody notices when tools change</span></li></ul><ol class="notes"><li class="note r" data-at="1.8"><b>1</b><span>Every safeguard here depends on the model behaving.</span></li></ol></section><section class="card good"><h3><svg class="ic" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg>Narrow and reviewed<span class="mk" data-at="7.45">2</span></h3><p>Vendor or in-house server, pinned version<br>Read-only role, your own sign-in<br>Read tools allowed, writes ask each time</p><ul><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Damage limited by the system itself</span></li><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Changes show up in review</span></li></ul><ol class="notes"><li class="note r" data-at="7.45"><b>2</b><span>The limits sit outside the model, where text cannot talk them away.</span></li></ol></section></div></div></section>
+<section class="slide " data-i="7" aria-label="Turn good habits into rules"><header><p class="kick">Lesson 3 · Using MCP well and safely</p><h2>Turn good habits into rules</h2></header><div class="pic"><div class="side"><div class="win editor" style="--fs:23.5px"><div class="bar"><i></i><i></i><i></i><span>.claude/settings.json</span></div><div class="body"><div class="ln out"><span class="tx">{</span></div><div class="ln out"><span class="tx">  &quot;permissions&quot;: {</span></div><div class="ln out" data-at="3.8"><span class="tx">    &quot;allow&quot;: [&quot;mcp__tickets__search_tickets&quot;, &quot;mcp__tickets__get_ticket&quot;],</span><span class="mk" data-at="3.8">1</span></div><div class="ln out" data-at="8.18"><span class="tx">    &quot;ask&quot;: [&quot;mcp__tracker__create_issue&quot;],</span><span class="mk" data-at="8.18">2</span></div><div class="ln out" data-at="12.57"><span class="tx">    &quot;deny&quot;: [&quot;mcp__tracker__delete_issue&quot;]</span><span class="mk" data-at="12.57">3</span></div><div class="ln out"><span class="tx">  }</span></div><div class="ln out"><span class="tx">}</span></div></div></div><ol class="notes col"><li class="note r" data-at="3.8"><b>1</b><span>MCP tools are named mcp, then the server, then the tool.</span></li><li class="note r" data-at="8.18"><b>2</b><span>Writes still pause for a person to approve.</span></li><li class="note r" data-at="12.57"><b>3</b><span>A deny rule stops a tool whatever the model has been told.</span></li></ol></div></div></section>
+<section class="slide end" data-i="8" aria-label="What to remember"><div><p class="kick">Lesson 3 · What to remember</p><h2>Using MCP well and safely</h2><ul class="recap"><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Add a server with claude mcp add. Local scope is only you in this project; project scope shares a .mcp.json file with the team, with ${VARIABLE} in place of every secret.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Remote servers use OAuth: you sign in as yourself, and the token carries only the access you granted.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Know the risks: untrusted servers, instructions hidden in tool descriptions or in results, and access broader than the task.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Hints and descriptions are only claims. Put real limits outside the model: read-only accounts, narrow tokens and permission rules.</span></li></ul><div class="acts"><button type="button" class="big quiet" id="again">Watch again</button><a class="big quiet" href="../index.html">All slides</a></div><p class="after">The quick check below finishes the lesson.</p></div></section>
+<img class="logo" src="../../logo.png" alt="Nebula KnowLab">
+<p class="cap" id="cap" hidden></p>
+</div></main>
+<nav class="ctl" aria-label="Player">
+<div class="segs" id="segs"></div>
+<div class="btns">
+<button type="button" id="prev" aria-label="Previous slide" title="Previous slide (left arrow)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" id="play" aria-label="Play" title="Play or pause (space)"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+<button type="button" id="next" aria-label="Next slide" title="Next slide (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<span class="where" id="where" aria-live="polite"></span>
+<span class="gap"></span>
+<button type="button" id="speed" class="txt" aria-label="Speed" title="Speed">1×</button>
+<button type="button" id="cc" class="txt" aria-pressed="true" title="Captions (C)">Captions</button>
+<button type="button" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div></nav>
+<script id="data" type="application/json">[{"title":"Adding a server takes one command","audio":"../../media/narration/36c8027eb6311c.mp3","caps":[[0,"Two shapes cover most cases."],[2.15,"For a hosted server you give a name and the address."],[5.28,"For a local one you give a name, then a double dash, then the exact command your machine should run."],[10.92,"Read that command carefully."],[12.98,"A local server is a program running with your permissions, so treat adding one like installing software."],[19.41,"The env option passes a setting without hard-coding it into the command."]]},{"title":"Share the setup, never the secret","audio":"../../media/narration/8be33247c31a94.mp3","caps":[[0,"This is the file a whole team shares through version control."],[3.89,"Notice there's no secret in it."],[6.01,"The dollar sign and curly braces tell Claude Code to fill in the value from each"],[11.09,"person's own environment, so the database address never lands in the repository."],[16.22,"And because anyone with commit access could change this file,"],[19.65,"Claude Code asks each person to approve its servers before using them."]]},{"title":"Sign in as yourself, not as the admin","audio":"../../media/narration/9219c086ddff6e.mp3","caps":[[0,"OAuth is the same pattern you use when one web app asks to connect to another."],[4.86,"The big win is that the server acts as you, with your permissions, instead of with a shared admin key."],[11.05,"In Claude Code you start it from the /mcp menu, and tokens are stored and refreshed for you."],[17.78,"Treat the consent screen like a contract: grant only what the task needs."]]},{"title":"Where trouble gets in","audio":"../../media/narration/a2612433621d06.mp3","caps":[[0,"Each of these lets someone else's words or code steer your assistant."],[4.4,"Tool poisoning hides instructions in a tool's description, which the model reads but you rarely do."],[10.74,"A rug pull is a server you approved quietly changing those descriptions later."],[15.68,"Prompt injection arrives in results, such as a ticket that says, ignore your instructions."],[21.71,"An over-broad token turns any of these slips into a large one."]]},{"title":"The name says delete. The hint says read-only.","audio":"../../media/narration/a1c3f1b8a7ac0b.mp3","caps":[[0,"Here's a tool whose name and hint disagree."],[3.25,"Before you go on, decide which one you'd believe, and what that tells you about any label a server puts on its own tools."],[10.66,"Then think about where your host's decision to ask you, or not, should come from."]]},{"title":"Put the limits where text cannot reach them","audio":"../../media/narration/757c56c74a4d3e.mp3","caps":[[0,"The answer was no."],[1.7,"Annotations are hints, and the specification says to trust them only from a trusted server."],[7.35,"So put your real limits where no description or ticket can argue with them:"],[12.12,"a read-only database role, a token with narrow scopes, permission rules in your host."],[17.59,"Then a successful prompt injection meets a locked door instead of an open one."]]},{"title":"Turn good habits into rules","audio":"../../media/narration/8ed4aa69b1afb4.mp3","caps":[[0,"Permission rules turn good intentions into configuration."],[3.7,"In Claude Code, an MCP tool's full name joins mcp, the server name and the"],[9.11,"tool name with double underscores, and you can allow, ask or deny each one."],[14.66,"Start read-only, watch the tool calls for a week, and widen access only once you've seen what the assistant actually does."]]},{"title":"What to remember","hold":0}]</script>
+<script>
+(() => {
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const data = JSON.parse($('data').textContent)
+  const stage = $('stage')
+  const slides = [...document.querySelectorAll('.slide')] // 0 is the cover; slide n uses data[n - 1]
+  const last = slides.length - 1
+  const audio = new Audio()
+  const ahead = new Audio() // fetches the next recording while this one plays
+  audio.preload = ahead.preload = 'auto'
+  const speeds = [1, 1.25, 1.5, 0.75]
+  let speed = 0
+  let now = 0
+  let playing = false
+  let held = 0 // seconds spent on a slide that has no recording
+  let tick = 0
+  let leaving = 0
+  let captions = true
+  let broken = false
+
+  /* ── inside the course (?embed) ──
+     The page around the slides hears when they play, so only one voice speaks at a time, and gets each
+     answer, because the course keeps the record. There a question cannot be skipped, as in the course's
+     own steps, unless it was answered before (?answered). */
+  const ask = new URLSearchParams(location.search)
+  const embed = ask.has('embed') && parent !== window
+  let free = !embed || ask.has('answered')
+  const tell = (message) => embed && parent.postMessage({ slides: true, ...message }, location.origin)
+  if (embed) {
+    document.documentElement.classList.add('embed')
+    if (ask.get('cc') === '0') captions = false
+    $('cc').setAttribute('aria-pressed', captions)
+    addEventListener('message', (e) => {
+      if (e.source === parent && e.origin === location.origin && e.data === 'pause-slides') pause()
+    })
+  }
+  document.documentElement.classList.toggle('free', free)
+
+  /* ── fit the stage above the player ── */
+  const fit = () => {
+    const box = stage.parentElement.getBoundingClientRect()
+    const k = Math.min(box.width / 1920, box.height / 1080)
+    stage.style.transform = `translate(${(box.width - 1920 * k) / 2}px, ${(box.height - 1080 * k) / 2}px) scale(${k})`
+  }
+  addEventListener('resize', fit)
+  fit()
+
+  /* ── one segment a slide ── */
+  const segs = data.map((d, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.title = d.title
+    b.setAttribute('aria-label', `Go to slide ${i + 1}: ${d.title}`)
+    b.innerHTML = '<span><i></i></span>'
+    b.onclick = () => go(i + 1, true)
+    $('segs').append(b)
+    return b.querySelector('i')
+  })
+
+  const info = () => data[now - 1]
+  const hasQuestion = () => slides[now].querySelector('.quiz:not(.done)')
+  const time = () => (info()?.audio && !broken ? audio.currentTime : held)
+  const length = () => (info()?.audio ? audio.duration || info().caps.at(-1)[0] + 4 : info()?.hold || 0)
+
+  /* ── show what the voice has reached ── */
+  function paint(t) {
+    const s = slides[now]
+    const timed = [...s.querySelectorAll('[data-at]')]
+    let newest = -1
+    for (const el of timed) {
+      const on = t >= Number(el.dataset.at)
+      el.classList.toggle('on', on)
+      if (on && el.matches('.mk')) newest = Math.max(newest, Number(el.dataset.at))
+    }
+    for (const el of timed) if (el.matches('.mk, .ln')) el.classList.toggle('now', newest >= 0 && Number(el.dataset.at) === newest)
+    const code = s.querySelector('.code')
+    if (code) {
+      const lit = [...s.querySelectorAll('.note.on[data-from]')].at(-1)
+      const same = lit ? [...s.querySelectorAll('.note.on[data-from]')].filter((n) => n.dataset.at === lit.dataset.at) : []
+      code.classList.toggle('focus', !!lit)
+      for (const l of code.querySelectorAll('[data-line]')) l.classList.toggle('lit', same.some((n) => +l.dataset.line >= +n.dataset.from && +l.dataset.line <= +n.dataset.to))
+    }
+    const caps = info()?.caps
+    const line = captions && caps && caps.findLast(([at]) => t >= at)
+    $('cap').hidden = !line
+    if (line && $('cap').textContent !== line[1]) $('cap').textContent = line[1]
+    segs.forEach((el, i) => (el.style.width = i < now - 1 ? '100%' : i > now - 1 ? '0' : `${Math.min(100, (t / (length() || 1)) * 100)}%`))
+  }
+
+  function loop(at) {
+    if (!playing) return
+    const d = info()
+    if (d && !d.audio && d.hold) {
+      held += ((at - (tick || at)) / 1000) * speeds[speed]
+      tick = at
+      if (held >= d.hold) return go(now + 1, true)
+    }
+    paint(time())
+    requestAnimationFrame(loop)
+  }
+
+  function setPlaying(on) {
+    if (playing !== on) tell({ playing: on })
+    playing = on
+    document.body.classList.toggle('playing', on)
+    $('play').setAttribute('aria-label', on ? 'Pause' : 'Play')
+    tick = 0
+    if (on) requestAnimationFrame(loop)
+  }
+
+  function play() {
+    clearTimeout(leaving)
+    if (now === 0) return go(1, true)
+    const d = info()
+    if (!d.audio && !d.hold) return
+    if (d.audio) {
+      if (audio.ended) return hasQuestion() ? go(now, true) : go(now + 1, true)
+      audio.playbackRate = speeds[speed]
+      audio.play().then(() => setPlaying(true), (e) => { if (e.name !== 'AbortError') setPlaying(false) })
+    } else setPlaying(true)
+  }
+  function pause() {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+  }
+
+  function go(to, start) {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+    to = Math.max(0, Math.min(last, to))
+    const waiting = free ? -1 : slides.findIndex((s) => s.querySelector('.quiz:not(.done)'))
+    if (waiting >= 0 && to > waiting) {
+      // stay on (or go to) the question; if it is already open, show all of it
+      if (now === waiting) return paint(Infinity)
+      to = waiting
+    }
+    now = to
+    held = 0
+    broken = false
+    slides.forEach((s, i) => s.classList.toggle('active', i === now))
+    const d = info()
+    if (d?.audio) {
+      audio.src = d.audio
+      const after = data.slice(now).find((x) => x.audio)
+      if (after) ahead.src = after.audio
+    }
+    paint(0)
+    $('where').textContent = now ? `${now} of ${last}` : ''
+    $('prev').disabled = now === 0
+    $('next').disabled = now === last
+    $('play').disabled = now === last
+    history.replaceState(null, '', now ? `#${now}` : location.pathname + location.search)
+    if (start) play()
+  }
+
+  audio.addEventListener('ended', () => {
+    setPlaying(false)
+    paint(Infinity)
+    if (!hasQuestion()) leaving = setTimeout(() => go(now + 1, true), 900)
+  })
+  audio.addEventListener('error', () => {
+    if (!info()?.audio) return
+    // no recording: show the whole slide and its words, and let the learner move on by hand
+    broken = true
+    setPlaying(false)
+    paint(Infinity)
+    $('cap').hidden = false
+    $('cap').textContent = 'The sound for this slide could not be loaded. Use the arrows to carry on.'
+  })
+
+  /* ── pause questions ── */
+  for (const ask of document.querySelectorAll('.quiz')) {
+    ask.addEventListener('click', (e) => {
+      const b = e.target.closest('.opts button')
+      if (!b || ask.classList.contains('done')) return
+      ask.classList.add('done')
+      const ok = b.dataset.ok === '1'
+      tell({ step: now - 1, answer: b.textContent })
+      for (const o of ask.querySelectorAll('.opts button')) {
+        o.disabled = true
+        if (o.dataset.ok === '1') o.classList.add('right')
+      }
+      if (!ok) b.classList.add('wrong')
+      pause()
+      ask.querySelector('.why').textContent = `${ok ? 'Yes.' : 'Not quite.'} ${b.dataset.why}`
+      $('next').focus()
+    })
+  }
+
+  /* ── controls ── */
+  const toggle = () => (playing ? pause() : play())
+  const captionsOnOff = () => {
+    captions = !captions
+    $('cc').setAttribute('aria-pressed', captions)
+    paint(audio.ended ? Infinity : time())
+  }
+  const fullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
+  $('start').onclick = () => go(1, true)
+  $('again').onclick = () => {
+    free = true
+    document.documentElement.classList.add('free')
+    for (const ask of document.querySelectorAll('.quiz.done')) {
+      ask.classList.remove('done')
+      ask.querySelector('.why').textContent = ''
+      for (const o of ask.querySelectorAll('button')) { o.disabled = false; o.classList.remove('right', 'wrong') }
+    }
+    go(1, true)
+  }
+  $('play').onclick = toggle
+  $('prev').onclick = () => go(now - 1, true)
+  $('next').onclick = () => go(now + 1, true)
+  $('cc').onclick = captionsOnOff
+  $('full').onclick = fullScreen
+  $('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length
+    audio.playbackRate = speeds[speed]
+    $('speed').textContent = `${speeds[speed]}×`
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const onButton = e.target.closest?.('button')
+    if (e.key === ' ' && !onButton) toggle()
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown') go(now + 1, true)
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(now - 1, true)
+    else if (e.key === 'Home') go(1, true)
+    else if (e.key === 'c' || e.key === 'C') captionsOnOff()
+    else if (e.key === 'f' || e.key === 'F') fullScreen()
+    else return
+    e.preventDefault()
+  })
+  let touch = null
+  stage.addEventListener('touchstart', (e) => (touch = [e.touches[0].clientX, e.touches[0].clientY]), { passive: true })
+  stage.addEventListener('touchend', (e) => {
+    if (!touch) return
+    const dx = e.changedTouches[0].clientX - touch[0]
+    const dy = e.changedTouches[0].clientY - touch[1]
+    touch = null
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(now + (dx < 0 ? 1 : -1), true)
+  })
+
+  // a link such as index.html#12 opens on that slide, paused (browsers allow sound only after a click)
+  go(Number(/^#(\d+)$/.exec(location.hash)?.[1] ?? 0), false)
+  window.deck = { go, audio, paint, get now() { return now } }
+})()
+</script>
+</body>
+</html>

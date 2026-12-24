@@ -114,7 +114,8 @@ h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; let
 .node.tall .ic { width: 56px; height: 56px; }
 .node.tall strong { font-size: 34px; }
 .node.tall small { font-size: 26px; margin-top: 8px; }
-.arrow { position: absolute; left: -54px; top: 106px; width: 48px; height: 24px; }
+.arrow { position: absolute; left: -54px; top: 106px; width: 48px; height: 24px; opacity: 0; transition: opacity .55s ease; }
+.arrow.on { opacity: 1; }
 .arrow path, .link { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
 marker path { fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .step .notes { margin-top: 32px; }
@@ -238,6 +239,6 @@ h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: bala
   .slide { position: relative; width: 1920px; height: 1080px; visibility: visible; opacity: 1; break-after: page; overflow: hidden; }
   .cover, .end { display: grid; align-items: center; }
   .cover { grid-template-columns: 860px 1fr; gap: 88px; }
-  .r { opacity: 1; transform: none; }
+  .r, .arrow { opacity: 1; transform: none; }
   .ctl, .cap, .logo, .big, .sky { display: none !important; }
 }

@@ -6,6 +6,7 @@
 //   focus      code slides: [sentence, first line, last line, label], and `file`, the window's name
 //   points     slides without a picture: [sentence, heading, text]
 //   at, down   places for boxes whose own layout does not suit a wide slide
+//   width      wider boxes, for longer words
 //   hook.parts a hook that tells its story over several slides, with its own words (`say`) and pictures
 const deck = {
   title: 'Prompt engineering',

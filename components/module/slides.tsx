@@ -85,7 +85,7 @@ export function LessonSteps({ title, ...p }: { title: string } & React.Component
           Step by step
         </button>
       </div>
-      {view === 'slides' ? <Slides set={set} title={`${title}: narrated slides`} d={p.d} steps={p.steps} /> : <Stepper {...p} />}
+      {view === 'slides' ? <Slides key={set.page} set={set} title={`${title}: narrated slides`} d={p.d} steps={p.steps} /> : <Stepper {...p} />}
     </div>
   )
 }

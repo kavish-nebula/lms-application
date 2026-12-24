@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<!-- Made by scripts/slides/build.mjs. Change the module, the plan in scripts/slides/decks or the design in scripts/slides, then build again. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: What agent-first means · Google Antigravity · IT and software · Nebula KnowLab</title>
+<link rel="icon" href="../../logo.png">
+<style>
+/* ───────── Fonts: the app's own, stored next to the slides ───────── */
+@font-face { font-family: 'DM Sans'; font-weight: 400 600; font-display: swap; src: url(../fonts/dm-sans.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 300; font-display: swap; src: url(../fonts/ubuntu-300.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 400; font-display: swap; src: url(../fonts/ubuntu-400.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 500; font-display: swap; src: url(../fonts/ubuntu-500.woff2) format('woff2'); }
+
+/* ───────── KnowLab colours (app/globals.css, light theme) ───────── */
+:root {
+  --bg: #f5f2f0; --surface: #fff; --surface-2: #f6f3f1; --ink: #1e2f34; --ink-2: #48575c; --muted: #686779;
+  --line: rgba(51, 90, 100, .18); --primary: #335a64; --soft: #bdd1cf; --rust: #a63826; --plum: #592d58; --green: #2f6b4f;
+  --sand: #8a5a3c; --slate: #565568; --shadow: 0 24px 60px -32px rgba(30, 47, 52, .4), 0 2px 6px rgba(30, 47, 52, .05);
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace; --bar: 84px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+ol, ul { list-style: none; }
+
+/* ───────── The stage: always 1920 x 1080, scaled to fit above the player ───────── */
+.deck { position: fixed; inset: 0 0 var(--bar); overflow: hidden; }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(48vw 58vh at 4% -6%, rgba(51, 90, 100, .26), transparent 70%),
+  radial-gradient(43vw 52vh at 102% 104%, rgba(89, 45, 88, .17), transparent 70%),
+  radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .1), transparent 70%); }
+.slide { position: absolute; inset: 0; padding: 72px 96px 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
+.slide.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .45s ease; }
+.logo { position: absolute; right: 96px; top: 64px; width: 60px; height: 60px; object-fit: contain; }
+
+.kick { font-size: 26px; font-weight: 500; color: var(--rust); }
+h1, h2, h3 { font-family: 'Ubuntu', 'DM Sans', sans-serif; }
+h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; letter-spacing: -.012em; color: var(--primary); max-width: 1640px; text-wrap: balance; }
+.pic { position: absolute; left: 96px; right: 96px; top: 238px; height: 680px; display: flex; flex-direction: column; justify-content: center; }
+
+/* things that arrive with the voice */
+.r { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.r.on { opacity: 1; transform: none; }
+
+/* numbered notes and their markers */
+.mk, .note b { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 500 22px/1 'Ubuntu', sans-serif; }
+.mk { background: var(--surface); color: var(--muted); border: 2px solid var(--line); transition: background .4s, color .4s, border-color .4s, box-shadow .4s; }
+.mk.on, .note b { background: var(--rust); color: #fff; border: 2px solid var(--rust); }
+.mk.now { box-shadow: 0 0 0 9px rgba(166, 56, 38, .16); }
+.note { display: flex; gap: 18px; font-size: 28px; line-height: 1.4; color: var(--ink); }
+.notes.col { display: grid; gap: 34px; align-content: center; }
+.notes.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 48px; margin-top: 44px; }
+.notes.row .note { font-size: 26px; }
+.notes.under { display: grid; gap: 16px; margin-top: 30px; }
+.notes.under .note { font-size: 25px; }
+
+.side { display: grid; grid-template-columns: 1180px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split { display: grid; grid-template-columns: 830px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split.even { grid-template-columns: 760px minmax(0, 1fr); gap: 90px; }
+
+/* ───────── Slides that are words, not a picture ───────── */
+.said { max-width: 1560px; font: 300 44px/1.38 'Ubuntu', sans-serif; color: var(--ink); text-wrap: pretty; }
+.points { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; margin-top: 60px; }
+.points .card { padding: 34px 36px 40px; }
+.points .card > b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rust); color: #fff; font: 500 23px/1 'Ubuntu', sans-serif; }
+.points .card h3 { margin-top: 24px; color: var(--primary); }
+.points .card > p { margin: 12px 0 0; padding: 0; background: none; font-size: 28px; color: var(--ink-2); }
+
+/* ───────── Windows: a chat, an editor ───────── */
+.win { border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 23px; color: var(--ink-2); }
+.bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--soft); }
+.bar span { margin-left: 12px; }
+.win .body { padding: 26px 28px 30px; font: 400 var(--fs)/1.5 var(--mono); }
+.ln { display: flex; align-items: center; gap: 14px; margin: 0 -12px; padding: 0 12px; border-radius: 10px; transition: background .4s; }
+.ln.gap { height: .75em; line-height: .75; }
+.ln .tx { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wraps .ln { align-items: flex-start; }
+.wraps .ln .mk { margin-top: 2px; }
+.win.chat .ln { align-items: center; }
+.ln > i { flex: none; width: 1.1ch; font-style: normal; font-weight: 700; }
+.ln .mk { margin-left: auto; width: 34px; height: 34px; font-size: 19px; }
+.ln.now { background: rgba(166, 56, 38, .09); }
+.ln.tag { color: var(--plum); font-weight: 600; }
+.ln.dim { color: var(--muted); }
+.ln.add { background: rgba(47, 107, 79, .1); color: #22513b; border-radius: 0; }
+.ln.add.now { background: rgba(47, 107, 79, .24); }
+.ln.del { background: rgba(166, 56, 38, .08); color: #7d2a1c; border-radius: 0; }
+.ln.del.now { background: rgba(166, 56, 38, .2); }
+.ln.agent { color: var(--ink-2); }
+.ln.agent > i { color: var(--plum); font-size: .6em; width: 1.83ch; line-height: 2.5; }
+.ln.cmd > i, .ln.user > i { color: var(--primary); }
+.ln.user { font-weight: 600; }
+.ln.ask { color: var(--sand); font-weight: 600; }
+.ln.head { margin-top: .35em; color: var(--primary); font-weight: 700; }
+.ln.ok { color: var(--green); }
+.ln.warn { color: var(--rust); }
+.win.chat .body { font-family: 'DM Sans', sans-serif; line-height: 1.5; }
+.win.chat .ln.user { width: fit-content; margin: 0 0 14px auto; padding: 14px 24px; border-radius: 24px 24px 6px 24px; background: var(--primary); color: #fff; }
+.win.chat .ln.user + .ln.user { margin-top: -6px; }
+.win.chat .ln.dim { font-size: .86em; margin-top: 8px; }
+.code .ln { transition: opacity .4s, background .4s; }
+.code.focus .ln { opacity: .42; }
+.code.focus .ln.lit { opacity: 1; background: rgba(189, 209, 207, .5); }
+.code em { font-style: normal; font-weight: 700; color: var(--green); }
+
+/* ───────── Boxes ───────── */
+.t-teal { --t: #335a64; } .t-plum { --t: #592d58; } .t-rust { --t: #a63826; } .t-sand { --t: #8a5a3c; } .t-slate { --t: #565568; } .t-green { --t: #2f6b4f; }
+.node { position: relative; display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 20px; background: var(--surface); border: 2px solid color-mix(in srgb, var(--t) 34%, transparent); box-shadow: var(--shadow); }
+.node .ic { flex: none; color: var(--t); }
+.node strong { display: block; font: 500 28px/1.2 'Ubuntu', sans-serif; color: var(--t); }
+.node small { display: block; margin-top: 4px; font-size: 22px; line-height: 1.25; color: var(--ink-2); }
+.node .mk { position: absolute; right: -14px; top: -16px; }
+.rows { display: grid; gap: 20px; }
+
+.flow { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 60px; align-items: start; }
+.step { position: relative; }
+.node.tall { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 30px; min-height: 236px; padding: 28px 26px; }
+.node.tall .ic { width: 56px; height: 56px; }
+.node.tall strong { font-size: 34px; }
+.node.tall small { font-size: 26px; margin-top: 8px; }
+.arrow { position: absolute; left: -54px; top: 106px; width: 48px; height: 24px; opacity: 0; transition: opacity .55s ease; }
+.arrow.on { opacity: 1; }
+.arrow path, .link { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+marker path { fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step .notes { margin-top: 32px; }
+.step .note { font-size: 26px; }
+
+.loop { position: relative; height: 516px; }
+.loop > svg, .blocks > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loop .node, .blocks .node { position: absolute; }
+.loop .node strong { font-size: 32px; } .loop .node small { font-size: 25px; }
+.blocks { position: relative; }
+.lk { position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 112px; padding: 3px 6px; border-radius: 8px; background: rgba(245, 242, 240, .93); font-size: 21px; line-height: 1.2; text-align: center; color: var(--ink-2); }
+.lk.level { transform: translate(-50%, 14px); background: none; }
+.lk.beside { transform: translateY(-50%); max-width: 300px; background: none; }
+
+.stack { display: grid; gap: 18px; }
+.layer { display: grid; grid-template-columns: 1040px 1fr; gap: 64px; align-items: center; }
+.layer .node { width: 930px; min-height: 108px; padding: 18px 30px; }
+.layer .node strong { font-size: 31px; } .layer .node small { font-size: 25px; }
+
+/* ───────── Side by side ───────── */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: stretch; }
+.card { position: relative; display: flex; flex-direction: column; padding: 38px 42px; border-radius: 28px; background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); }
+.card h3 { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 500; }
+.card.plain h3 { color: var(--primary); }
+.card.bad h3 { color: var(--rust); } .card.good h3 { color: var(--green); }
+.card.good { border-color: rgba(47, 107, 79, .38); }
+.card h3 .mk { margin-left: auto; }
+.card > p { margin: 26px 0; padding: 22px 26px; border-radius: 16px; background: var(--surface-2); font-size: 29px; line-height: 1.45; }
+.card ul { display: grid; gap: 12px; font-size: 27px; line-height: 1.35; }
+.card li { display: flex; gap: 14px; }
+.card li .ic { flex: none; margin-top: 2px; }
+.pro .ic { color: var(--green); } .con .ic { color: var(--rust); }
+.card .notes { margin-top: auto; padding-top: 28px; }
+
+/* ───────── Pause questions ───────── */
+.quiz { padding: 30px 38px; border-radius: 28px; background: var(--surface); border: 2px solid var(--primary); box-shadow: var(--shadow); }
+.quiz h3 { font-size: 32px; line-height: 1.3; font-weight: 400; color: var(--primary); }
+.opts { display: grid; gap: 11px; margin-top: 20px; }
+.opts button { padding: 14px 24px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); font-size: 26px; line-height: 1.32; text-align: left; transition: border-color .2s, background .2s; }
+.opts button:not(:disabled):hover { border-color: var(--primary); background: #fff; }
+.opts button:disabled { cursor: default; color: var(--ink-2); }
+.opts .right { border-color: var(--green); background: rgba(47, 107, 79, .12); color: var(--ink) !important; font-weight: 500; }
+.opts .wrong { border-color: var(--rust); background: rgba(166, 56, 38, .08); }
+.why { margin-top: 16px; font-size: 25px; line-height: 1.4; min-height: 106px; color: var(--ink); }
+.why:empty::before { content: 'Choose an answer to carry on.'; color: var(--muted); }
+.free .why:empty::before { content: 'Choose an answer to carry on, or press next to skip.'; }
+
+/* ───────── Cover, chapters, end ───────── */
+.cover { display: grid; grid-template-columns: 860px 1fr; gap: 88px; align-items: center; padding-bottom: 60px; }
+.cover .kick, .cardtext .kick { font-size: 29px; }
+h1 { margin: 22px 0 0 -5px; font-size: 118px; line-height: 1.02; font-weight: 300; letter-spacing: -.025em; color: var(--primary); }
+.lead { margin-top: 28px; font-size: 38px; line-height: 1.42; color: var(--ink-2); max-width: 1240px; }
+.big { display: inline-flex; align-items: center; gap: 18px; margin-top: 52px; padding: 26px 48px; border: 0; border-radius: 99px; background: var(--primary); color: #fff; font-size: 34px; font-weight: 500; }
+.big:hover { background: #274850; }
+.big svg { width: 34px; height: 34px; fill: currentColor; }
+.fine { margin-top: 24px; font-size: 26px; color: var(--muted); }
+.story { padding: 46px 50px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 30px; line-height: 1.5; }
+.story p + p { margin-top: 24px; }
+.story .bubble { width: fit-content; margin-left: auto; padding: 16px 28px; border-radius: 26px 26px 6px 26px; background: var(--primary); color: #fff; }
+h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: balance; }
+.toc { display: grid; gap: 17px; margin-top: 24px; }
+.toc li { display: flex; gap: 20px; font-size: 28px; line-height: 1.35; }
+.toc b { flex: none; width: 1.1em; font: 500 28px/1.35 'Ubuntu', sans-serif; color: var(--rust); }
+.end { display: grid; align-items: center; padding-bottom: 70px; }
+.end h2 { margin-top: 16px; font-size: 78px; }
+.end h2.ask-you { max-width: 1480px; font-size: 64px; line-height: 1.24; }
+.recap { display: grid; gap: 22px; margin-top: 44px; max-width: 1560px; font-size: 32px; line-height: 1.42; }
+.recap li { display: flex; gap: 22px; }
+.recap .ic { flex: none; margin-top: 5px; color: var(--green); }
+.acts { display: flex; gap: 20px; }
+.acts .big { font-size: 30px; padding: 23px 42px; text-decoration: none; }
+.big.quiet { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 2px var(--line); }
+.big.quiet:hover { background: var(--surface-2); }
+
+.after { display: none; margin-top: 30px; font-size: 32px; color: var(--ink-2); }
+
+/* ───────── Inside the course: the page around it already tells the story and leads on ───────── */
+.embed { --bar: 66px; }
+.embed .story:not(:has(.toc)), .embed .acts a { display: none; }
+.embed .cover:not(:has(.toc)) { grid-template-columns: 1fr; }
+.embed .after { display: block; }
+.embed .segs { height: 16px; } .embed .segs button { height: 16px; padding: 5px 0; } .embed .btns { height: 48px; } .embed .btns button { height: 42px; min-width: 42px; }
+
+.cover:not(:has(.story)) { grid-template-columns: 1fr; }
+
+/* ───────── Captions and the player ───────── */
+.cap { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: max-content; max-width: 1240px; padding: 14px 30px; border-radius: 18px; background: rgba(30, 47, 52, .92); color: #fff; font-size: 31px; line-height: 1.38; text-align: center; text-wrap: balance; }
+.cap[hidden] { display: none; }
+.ctl { position: fixed; inset: auto 0 0; height: var(--bar); padding: 0 18px; background: var(--surface); border-top: 1px solid var(--line); }
+.segs { display: flex; gap: 3px; height: 20px; align-items: center; }
+.segs button { flex: 1; height: 20px; padding: 7px 0; border: 0; background: none; }
+.segs span { display: block; height: 6px; border-radius: 4px; background: rgba(51, 90, 100, .18); overflow: hidden; }
+.segs span i { display: block; width: 0; height: 100%; background: var(--primary); }
+.btns { display: flex; align-items: center; gap: 6px; height: 60px; }
+.btns button { display: grid; place-items: center; min-width: 46px; height: 46px; border: 0; border-radius: 14px; background: none; color: var(--primary); }
+.btns button:hover:not(:disabled) { background: var(--surface-2); }
+.btns button:disabled { opacity: .3; cursor: default; }
+.btns svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#play { background: var(--primary); color: #fff; border-radius: 50%; }
+#play .i-play { fill: currentColor; }
+#play .i-pause, .playing #play .i-play { display: none; }
+.playing #play .i-pause { display: block; }
+.btns .txt { padding: 0 14px; font-size: 16px; font-weight: 500; }
+.btns .txt[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.where { margin-left: 10px; font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btns .gap { flex: 1; }
+@media (max-width: 640px) {
+  .segs { gap: 1px; }
+  .ctl { padding: 0 10px; } .btns { gap: 2px; } .btns button { min-width: 40px; } .btns .txt { padding: 0 4px; }
+  #play { width: 46px; } .where { flex: none; margin-left: 6px; font-size: 14px; }
+  #cc { font-size: 0; align-content: center; } #cc::after { content: "CC"; font-size: 16px; } #cc[aria-pressed="false"]::after { text-decoration: line-through; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+
+/* ───────── Paper: one slide a page, everything shown ───────── */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; }
+  .deck, .stage { position: static; transform: none !important; width: auto; height: auto; overflow: visible; }
+  .slide { position: relative; width: 1920px; height: 1080px; visibility: visible; opacity: 1; break-after: page; overflow: hidden; }
+  .cover, .end { display: grid; align-items: center; }
+  .cover { grid-template-columns: 860px 1fr; gap: 88px; }
+  .r, .arrow { opacity: 1; transform: none; }
+  .ctl, .cap, .logo, .big, .sky { display: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="deck" aria-label="What agent-first means slides"><div class="sky" aria-hidden="true"></div><div class="stage" id="stage">
+<section class="slide cover active" aria-label="Start"><div class="covertext"><p class="kick">Google Antigravity · Lesson 1 of 3 · IT and software</p><h1 class="long">What agent-first means</h1><p class="lead">Explain how Antigravity splits work between you and its agents, and where you start, watch and steer them.</p><button type="button" class="big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Start with sound</button><p class="fine">2 minutes, with a question along the way</p></div>
+<aside class="story"><p class="kick">In this lesson</p><ol class="toc"><li><b>1</b><span>From finishing your line to finishing the task</span></li><li><b>2</b><span>One agent, four ways to reach it</span></li><li><b>3</b><span>Brief it, then let it plan</span></li><li><b>4</b><span>Three agents, one folder</span></li><li><b>5</b><span>Give each agent its own copy</span></li><li><b>6</b><span>Pick a model, or pair two</span></li></ol></aside></section>
+<section class="slide " data-i="1" aria-label="From finishing your line to finishing the task"><header><p class="kick">Lesson 1 · What agent-first means</p><h2>From finishing your line to finishing the task</h2></header><div class="pic"><div class="flow" style="--n:4"><div class="step"><div class="node t-slate r tall" data-at="2.57"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14" /></svg><div><strong>Autocomplete</strong><small>finishes your line</small></div></div><ol class="notes"></ol></div><div class="step"><div class="node t-sand r tall" data-at="4.63"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.4A7.5 7.5 0 1 1 20 11.5zM8.5 10h7M8.5 13.25h4.5" /></svg><div><strong>Chat assistant</strong><small>answers, you paste</small></div></div><svg class="arrow" data-at="4.63" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"></ol></div><div class="step"><div class="node t-teal r tall" data-at="8.71"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11.5" rx="3.75" /> <path d="M12 8V5M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3" /> <circle cx="12" cy="4" r="1" /></svg><div><strong>Agent</strong><small>plans, edits, runs, tests</small></div><span class="mk" data-at="8.71">1</span></div><svg class="arrow" data-at="8.71" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="8.71"><b>1</b><span>An agent acts on your project, not just inside a chat box.</span></li></ol></div><div class="step"><div class="node t-plum r tall" data-at="16.1"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.75" /> <path d="M4.75 20.5c.8-3.9 3.6-6.25 7.25-6.25s6.45 2.35 7.25 6.25" /></svg><div><strong>You</strong><small>direct and review</small></div><span class="mk" data-at="16.1">2</span></div><svg class="arrow" data-at="16.1" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="16.1"><b>2</b><span>Your role moves from writing every line to setting goals and checking results.</span></li></ol></div></div></div></section>
+<section class="slide " data-i="2" aria-label="One agent, four ways to reach it"><header><p class="kick">Lesson 1 · What agent-first means</p><h2>One agent, four ways to reach it</h2></header><div class="pic"><div class="blocks" style="height:450px"><svg viewBox="0 0 1728 450" aria-hidden="true"><defs><marker id="head1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1l7 4-7 4"/></marker></defs><path class="link" d="M159,118C159,221 779.4,221 779.4,324" marker-end="url(#head1)"/><path class="link" d="M629,118C629,221 835.8,221 835.8,324" marker-end="url(#head1)"/><path class="link" d="M1099,118C1099,221 892.2,221 892.2,324" marker-end="url(#head1)"/><path class="link" d="M1569,118C1569,221 948.6,221 948.6,324" marker-end="url(#head1)"/></svg><div class="node t-teal r" data-at="0.15" style="left:1px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.25" /> <path d="M2.75 19.5c.5-3.3 2.9-5.4 6.25-5.4s5.75 2.1 6.25 5.4M15.5 5.4a3.25 3.25 0 0 1 0 6.2M17.6 14.4c2 .7 3.3 2.5 3.65 5.1" /></svg><div><strong>App</strong><small>start and watch agents</small></div><span class="mk" data-at="13.85">1</span></div><div class="node t-plum r" data-at="0.3" style="left:471px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14" /></svg><div><strong>IDE and extensions</strong><small>edit beside an agent</small></div><span class="mk" data-at="17.88">2</span></div><div class="node t-slate r" data-at="0.45" style="left:941px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.75" /> <path d="M7 9.5l3 2.5-3 2.5M12.5 15h4.5" /></svg><div><strong>CLI</strong><small>agents in a terminal</small></div></div><div class="node t-sand r" data-at="0.6" style="left:1411px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.25 18.5a4.25 4.25 0 0 1-.55-8.47 5.75 5.75 0 0 1 11.05-.83A4.25 4.25 0 0 1 17.5 18.5z" /></svg><div><strong>Web</strong><small>agents in the cloud</small></div></div><div class="node t-green r" data-at="0.75" style="left:706px;top:332px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11.5" rx="3.75" /> <path d="M12 8V5M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3" /> <circle cx="12" cy="4" r="1" /></svg><div><strong>Agent core</strong><small>shared by all</small></div><span class="mk" data-at="21.65">3</span></div></div><ol class="notes row"><li class="note r" data-at="13.85"><b>1</b><span>The App is the manager surface: many conversations, each with its own agent.</span></li><li class="note r" data-at="17.88"><b>2</b><span>The editor is for hands-on work, where you and the agent share open files.</span></li><li class="note r" data-at="21.65"><b>3</b><span>Every surface runs the same agent underneath, so good habits carry across.</span></li></ol></div></section>
+<section class="slide " data-i="3" aria-label="Brief it, then let it plan"><header><p class="kick">Lesson 1 · What agent-first means</p><h2>Brief it, then let it plan</h2></header><div class="pic"><div class="side"><div class="win chat wraps" style="--fs:29px"><div class="bar"><i></i><i></i><i></i><span>Returns dashboard: new conversation</span></div><div class="body"><div class="ln user"><span class="tx">Add a date range filter to the Returns page. Keep the API response shape.</span></div><div class="ln user"><span class="tx">Done when npm test passes and 3 to 7 March matches the ops report.</span></div><div class="ln user" data-at="6.03"><span class="tx">Show me a plan first.</span><span class="mk" data-at="6.03">1</span></div><div class="ln agent"><i>●</i><span class="tx">Reading app/returns/page.tsx</span></div><div class="ln agent"><i>●</i><span class="tx">Reading lib/api/returns.ts and lib/dates.ts</span></div><div class="ln agent" data-at="14.79"><i>●</i><span class="tx">Writing implementation plan</span><span class="mk" data-at="14.79">2</span></div><div class="ln out"><span class="tx">I have drafted a plan in three parts. Please review it before I change any files.</span></div><div class="ln ask" data-at="18.37"><i>?</i><span class="tx">Implementation plan ready: Proceed, or add comments</span><span class="mk" data-at="18.37">3</span></div></div></div><ol class="notes col"><li class="note r" data-at="6.03"><b>1</b><span>Plain language: the goal, a limit, a check, and a request to see the plan.</span></li><li class="note r" data-at="14.79"><b>2</b><span>Before editing, the agent reads the code and writes its plan as an artifact.</span></li><li class="note r" data-at="18.37"><b>3</b><span>Nothing changes on disk until you approve the plan.</span></li></ol></div></div></section>
+<section class="slide " data-i="4" aria-label="Three agents, one folder"><header><p class="kick">Lesson 1 · What agent-first means</p><h2>Three agents, one folder</h2></header><div class="pic"><div class="split even"><p class="said">Now imagine three agents at once, all pointed at the same folder: one fixes CSS, one renames a module, one upgrades a library.</p><section class="quiz r" data-at="14.88"><h3>All three agents work directly in the same folder. What is the most likely problem?</h3><div class="opts"><button type="button" data-ok="0" data-why="Running several conversations is the whole point of the manager surface. The risk lies elsewhere.">The App refuses to run more than one conversation at a time</button><button type="button" data-ok="1" data-why="Shared files are the weak point: one agent renaming a module can break a file another agent is halfway through editing.">Their edits can collide, because they change the same files at once</button><button type="button" data-ok="0" data-why="The model is chosen per conversation. It does not change because other agents are running.">Each agent quietly drops to a slower model to share the load</button><button type="button" data-ok="0" data-why="Do not count on that. The documented way to keep parallel agents apart is to give each its own copy.">Nothing, because agents always wait for each other before saving</button></div><p class="why" aria-live="polite"></p></section></div></div></section>
+<section class="slide " data-i="5" aria-label="Give each agent its own copy"><header><p class="kick">Lesson 1 · What agent-first means</p><h2>Give each agent its own copy</h2></header><div class="pic"><div class="blocks" style="height:450px"><svg viewBox="0 0 1728 450" aria-hidden="true"><defs><marker id="head2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1l7 4-7 4"/></marker></defs><path class="link" d="M317,225C507.5,225 507.5,59 698,59" marker-end="url(#head2)"/><path class="link" d="M317,225C507.5,225 507.5,225 698,225" marker-end="url(#head2)"/><path class="link" d="M317,225C507.5,225 507.5,391 698,391" marker-end="url(#head2)"/><path class="link" d="M1022,59C1212.5,59 1212.5,225 1403,225" marker-end="url(#head2)"/><path class="link" d="M1022,225C1212.5,225 1212.5,225 1403,225" marker-end="url(#head2)"/><path class="link" d="M1022,391C1212.5,391 1212.5,225 1403,225" marker-end="url(#head2)"/></svg><div class="node t-slate r" data-at="0.15" style="left:1px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.8l2.2 2.5h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /></svg><div><strong>Main folder</strong><small>your checkout</small></div><span class="mk" data-at="0.1">1</span></div><div class="node t-teal r" data-at="0.3" style="left:706px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11.5" rx="3.75" /> <path d="M12 8V5M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3" /> <circle cx="12" cy="4" r="1" /></svg><div><strong>Agent A</strong><small>fixes CSS</small></div></div><div class="node t-plum r" data-at="0.45" style="left:706px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11.5" rx="3.75" /> <path d="M12 8V5M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3" /> <circle cx="12" cy="4" r="1" /></svg><div><strong>Agent B</strong><small>renames module</small></div></div><div class="node t-sand r" data-at="0.6" style="left:706px;top:332px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="8" width="15" height="11.5" rx="3.75" /> <path d="M12 8V5M9.5 13v1.5M14.5 13v1.5M2.5 12.5v3M21.5 12.5v3" /> <circle cx="12" cy="4" r="1" /></svg><div><strong>Agent C</strong><small>upgrades library</small></div></div><div class="node t-green r" data-at="0.75" style="left:1411px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><div><strong>Review</strong><small>merge one by one</small></div><span class="mk" data-at="12.65">2</span></div><span class="lk" style="left:507.5px;top:142px;max-width:260px">worktree</span><span class="lk level" style="left:507.5px;top:225px;max-width:260px">worktree</span><span class="lk" style="left:507.5px;top:308px;max-width:260px">worktree</span><span class="lk" style="left:1212.5px;top:142px;max-width:260px">branch</span><span class="lk level" style="left:1212.5px;top:225px;max-width:260px">branch</span><span class="lk" style="left:1212.5px;top:308px;max-width:260px">branch</span></div><ol class="notes row"><li class="note r" data-at="0.1"><b>1</b><span>Each agent gets its own checkout, so nobody edits your working files.</span></li><li class="note r" data-at="12.65"><b>2</b><span>The work comes back as separate branches, and you decide what merges.</span></li></ol></div></section>
+<section class="slide " data-i="6" aria-label="Pick a model, or pair two"><header><p class="kick">Lesson 1 · What agent-first means</p><h2>Pick a model, or pair two</h2></header><div class="pic"><div class="flow" style="--n:4"><div class="step"><div class="node t-sand r tall" data-at="0.2"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.75" /> <path d="M4.75 20.5c.8-3.9 3.6-6.25 7.25-6.25s6.45 2.35 7.25 6.25" /></svg><div><strong>Your goal</strong><small>one message</small></div></div><ol class="notes"></ol></div><div class="step"><div class="node t-plum r tall" data-at="0.45"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5a3 3 0 0 0-5.5-1.6A3 3 0 0 0 4 8.75a3.5 3.5 0 0 0 .6 5.9A3.5 3.5 0 0 0 8.5 19.4 3 3 0 0 0 12 20.5z" /> <path d="M12 5.5a3 3 0 0 1 5.5-1.6A3 3 0 0 1 20 8.75a3.5 3.5 0 0 1-.6 5.9 3.5 3.5 0 0 1-3.9 4.75A3 3 0 0 1 12 20.5z" /> <path d="M12 5.5v15M8 10.5c1.3 0 2.4.7 3 1.8M16 10.5c-1.3 0-2.4.7-3 1.8M7.5 15.25c.8-.2 1.7 0 2.5.5M16.5 15.25c-.8-.2-1.7 0-2.5.5" /></svg><div><strong>Planner model</strong><small>breaks it down</small></div><span class="mk" data-at="15.81">1</span></div><svg class="arrow" data-at="0.45" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="15.81"><b>1</b><span>The planner model thinks the task through and decides the steps.</span></li></ol></div><div class="step"><div class="node t-teal r tall" data-at="0.7"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.75 4.25a5 5 0 0 0-5.9 6.55L3.9 15.75a2.1 2.1 0 0 0 3 3l4.95-4.95a5 5 0 0 0 6.55-5.9l-2.9 2.9-2.75-.6-.6-2.75z" /></svg><div><strong>Executor model</strong><small>makes the edits</small></div><span class="mk" data-at="19.28">2</span></div><svg class="arrow" data-at="0.7" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="19.28"><b>2</b><span>The executor model carries out those steps in your project.</span></li></ol></div><div class="step"><div class="node t-green r tall" data-at="0.95"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><div><strong>Result</strong><small>back to you</small></div></div><svg class="arrow" data-at="0.95" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"></ol></div></div></div></section>
+<section class="slide end" data-i="7" aria-label="What to remember"><div><p class="kick">Lesson 1 · What to remember</p><h2>What agent-first means</h2><ul class="recap"><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Agent-first means the agent does the whole task: it plans, edits files, runs commands and checks. You direct and review.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>The App is where you start and watch several agents. The IDE is for hands-on work beside one. All surfaces share the same agent.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Agents working at the same time need separate copies: new worktree mode gives each its own, on its own branch, and you merge them one by one.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>You choose a model for each conversation. The Orchestrator option splits a task between a planner model and an executor model.</span></li></ul><div class="acts"><a class="big" href="lesson-2-it.html">Next: Lesson 2</a><button type="button" class="big quiet" id="again">Watch again</button><a class="big quiet" href="../index.html">All slides</a></div><p class="after">The quick check below finishes the lesson.</p></div></section>
+<img class="logo" src="../../logo.png" alt="Nebula KnowLab">
+<p class="cap" id="cap" hidden></p>
+</div></main>
+<nav class="ctl" aria-label="Player">
+<div class="segs" id="segs"></div>
+<div class="btns">
+<button type="button" id="prev" aria-label="Previous slide" title="Previous slide (left arrow)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" id="play" aria-label="Play" title="Play or pause (space)"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+<button type="button" id="next" aria-label="Next slide" title="Next slide (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<span class="where" id="where" aria-live="polite"></span>
+<span class="gap"></span>
+<button type="button" id="speed" class="txt" aria-label="Speed" title="Speed">1×</button>
+<button type="button" id="cc" class="txt" aria-pressed="true" title="Captions (C)">Captions</button>
+<button type="button" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div></nav>
+<script id="data" type="application/json">[{"title":"From finishing your line to finishing the task","audio":"../../media/narration/0d0aaae52218b5.mp3","caps":[[0,"Think about how AI help has grown."],[2.47,"First it finished your line of code."],[4.53,"Then it answered questions in a chat, and you pasted the answer in."],[8.61,"An agent goes further: it takes a goal and works through it, reading files, running tests, even opening a browser."],[16,"Your job shifts from typing every line to setting direction and checking results."]]},{"title":"One agent, four ways to reach it","audio":"../../media/narration/8729b20e2a6c7b.mp3","caps":[[0,"When Google released Antigravity, it had two faces."],[3.79,"The editor view felt like a familiar code editor with an agent beside you."],[8.27,"The manager surface was a separate space for starting and watching several agents at once."],[13.75,"That manager has since grown into the standalone Antigravity App."],[17.78,"The editor lives on as the Antigravity IDE and as extensions for editors you may already use."]]},{"title":"Brief it, then let it plan","audio":"../../media/narration/5cf3399b1fb137.mp3","caps":[[0,"A project tells the agent where it may work: which repositories, which files, which permissions."],[5.93,"Then you brief it in the message box, just as you would a colleague: the goal, the limits, and the check that means done."],[12.54,"Notice what the agent does first."],[14.69,"It reads before it writes, then drafts a plan and waits."],[18.27,"That pause is your first and cheapest chance to change its mind."]]},{"title":"Three agents, one folder","audio":"../../media/narration/21f142fd2c55a6.mp3","caps":[[0,"This is where the manager surface gets tempting."],[3.18,"Three conversations, three agents, three jobs moving while you sit in a meeting."],[8.61,"Before the next step, think about what could go wrong when all three share one working folder on your laptop."],[14.78,"Make a real guess, then we will check it together."]]},{"title":"Give each agent its own copy","audio":"../../media/narration/01ef7cc3843980.mp3","caps":[[0,"A Git worktree is a second checkout of the same repository, on its own branch, in its own folder."],[6.72,"Start a conversation in new worktree mode and the agent works there instead of in your main folder."],[12.55,"Three agents become three tidy branches you can review one at a time."],[17.28,"Local mode is still right for a single small task you want in front of you."]]},{"title":"Pick a model, or pair two","audio":"../../media/narration/587cb436c5db87.mp3","caps":[[0,"Under the message box sits a model selector."],[2.96,"Gemini models are the default, and depending on your plan you may also see Claude models from Anthropic."],[9.75,"Many models let you raise the reasoning level, which buys more thinking time on hard problems."],[15.71,"The Orchestrator option is worth knowing: one model plans the work and another carries out the steps."]]},{"title":"What to remember","hold":0}]</script>
+<script>
+(() => {
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const data = JSON.parse($('data').textContent)
+  const stage = $('stage')
+  const slides = [...document.querySelectorAll('.slide')] // 0 is the cover; slide n uses data[n - 1]
+  const last = slides.length - 1
+  const audio = new Audio()
+  const ahead = new Audio() // fetches the next recording while this one plays
+  audio.preload = ahead.preload = 'auto'
+  const speeds = [1, 1.25, 1.5, 0.75]
+  let speed = 0
+  let now = 0
+  let playing = false
+  let held = 0 // seconds spent on a slide that has no recording
+  let tick = 0
+  let leaving = 0
+  let captions = true
+  let broken = false
+
+  /* ── inside the course (?embed) ──
+     The page around the slides hears when they play, so only one voice speaks at a time, and gets each
+     answer, because the course keeps the record. There a question cannot be skipped, as in the course's
+     own steps, unless it was answered before (?answered). */
+  const ask = new URLSearchParams(location.search)
+  const embed = ask.has('embed') && parent !== window
+  let free = !embed || ask.has('answered')
+  const tell = (message) => embed && parent.postMessage({ slides: true, ...message }, location.origin)
+  if (embed) {
+    document.documentElement.classList.add('embed')
+    if (ask.get('cc') === '0') captions = false
+    $('cc').setAttribute('aria-pressed', captions)
+    addEventListener('message', (e) => {
+      if (e.source === parent && e.origin === location.origin && e.data === 'pause-slides') pause()
+    })
+  }
+  document.documentElement.classList.toggle('free', free)
+
+  /* ── fit the stage above the player ── */
+  const fit = () => {
+    const box = stage.parentElement.getBoundingClientRect()
+    const k = Math.min(box.width / 1920, box.height / 1080)
+    stage.style.transform = `translate(${(box.width - 1920 * k) / 2}px, ${(box.height - 1080 * k) / 2}px) scale(${k})`
+  }
+  addEventListener('resize', fit)
+  fit()
+
+  /* ── one segment a slide ── */
+  const segs = data.map((d, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.title = d.title
+    b.setAttribute('aria-label', `Go to slide ${i + 1}: ${d.title}`)
+    b.innerHTML = '<span><i></i></span>'
+    b.onclick = () => go(i + 1, true)
+    $('segs').append(b)
+    return b.querySelector('i')
+  })
+
+  const info = () => data[now - 1]
+  const hasQuestion = () => slides[now].querySelector('.quiz:not(.done)')
+  const time = () => (info()?.audio && !broken ? audio.currentTime : held)
+  const length = () => (info()?.audio ? audio.duration || info().caps.at(-1)[0] + 4 : info()?.hold || 0)
+
+  /* ── show what the voice has reached ── */
+  function paint(t) {
+    const s = slides[now]
+    const timed = [...s.querySelectorAll('[data-at]')]
+    let newest = -1
+    for (const el of timed) {
+      const on = t >= Number(el.dataset.at)
+      el.classList.toggle('on', on)
+      if (on && el.matches('.mk')) newest = Math.max(newest, Number(el.dataset.at))
+    }
+    for (const el of timed) if (el.matches('.mk, .ln')) el.classList.toggle('now', newest >= 0 && Number(el.dataset.at) === newest)
+    const code = s.querySelector('.code')
+    if (code) {
+      const lit = [...s.querySelectorAll('.note.on[data-from]')].at(-1)
+      const same = lit ? [...s.querySelectorAll('.note.on[data-from]')].filter((n) => n.dataset.at === lit.dataset.at) : []
+      code.classList.toggle('focus', !!lit)
+      for (const l of code.querySelectorAll('[data-line]')) l.classList.toggle('lit', same.some((n) => +l.dataset.line >= +n.dataset.from && +l.dataset.line <= +n.dataset.to))
+    }
+    const caps = info()?.caps
+    const line = captions && caps && caps.findLast(([at]) => t >= at)
+    $('cap').hidden = !line
+    if (line && $('cap').textContent !== line[1]) $('cap').textContent = line[1]
+    segs.forEach((el, i) => (el.style.width = i < now - 1 ? '100%' : i > now - 1 ? '0' : `${Math.min(100, (t / (length() || 1)) * 100)}%`))
+  }
+
+  function loop(at) {
+    if (!playing) return
+    const d = info()
+    if (d && !d.audio && d.hold) {
+      held += ((at - (tick || at)) / 1000) * speeds[speed]
+      tick = at
+      if (held >= d.hold) return go(now + 1, true)
+    }
+    paint(time())
+    requestAnimationFrame(loop)
+  }
+
+  function setPlaying(on) {
+    if (playing !== on) tell({ playing: on })
+    playing = on
+    document.body.classList.toggle('playing', on)
+    $('play').setAttribute('aria-label', on ? 'Pause' : 'Play')
+    tick = 0
+    if (on) requestAnimationFrame(loop)
+  }
+
+  function play() {
+    clearTimeout(leaving)
+    if (now === 0) return go(1, true)
+    const d = info()
+    if (!d.audio && !d.hold) return
+    if (d.audio) {
+      if (audio.ended) return hasQuestion() ? go(now, true) : go(now + 1, true)
+      audio.playbackRate = speeds[speed]
+      audio.play().then(() => setPlaying(true), (e) => { if (e.name !== 'AbortError') setPlaying(false) })
+    } else setPlaying(true)
+  }
+  function pause() {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+  }
+
+  function go(to, start) {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+    to = Math.max(0, Math.min(last, to))
+    const waiting = free ? -1 : slides.findIndex((s) => s.querySelector('.quiz:not(.done)'))
+    if (waiting >= 0 && to > waiting) {
+      // stay on (or go to) the question; if it is already open, show all of it
+      if (now === waiting) return paint(Infinity)
+      to = waiting
+    }
+    now = to
+    held = 0
+    broken = false
+    slides.forEach((s, i) => s.classList.toggle('active', i === now))
+    const d = info()
+    if (d?.audio) {
+      audio.src = d.audio
+      const after = data.slice(now).find((x) => x.audio)
+      if (after) ahead.src = after.audio
+    }
+    paint(0)
+    $('where').textContent = now ? `${now} of ${last}` : ''
+    $('prev').disabled = now === 0
+    $('next').disabled = now === last
+    $('play').disabled = now === last
+    history.replaceState(null, '', now ? `#${now}` : location.pathname + location.search)
+    if (start) play()
+  }
+
+  audio.addEventListener('ended', () => {
+    setPlaying(false)
+    paint(Infinity)
+    if (!hasQuestion()) leaving = setTimeout(() => go(now + 1, true), 900)
+  })
+  audio.addEventListener('error', () => {
+    if (!info()?.audio) return
+    // no recording: show the whole slide and its words, and let the learner move on by hand
+    broken = true
+    setPlaying(false)
+    paint(Infinity)
+    $('cap').hidden = false
+    $('cap').textContent = 'The sound for this slide could not be loaded. Use the arrows to carry on.'
+  })
+
+  /* ── pause questions ── */
+  for (const ask of document.querySelectorAll('.quiz')) {
+    ask.addEventListener('click', (e) => {
+      const b = e.target.closest('.opts button')
+      if (!b || ask.classList.contains('done')) return
+      ask.classList.add('done')
+      const ok = b.dataset.ok === '1'
+      tell({ step: now - 1, answer: b.textContent })
+      for (const o of ask.querySelectorAll('.opts button')) {
+        o.disabled = true
+        if (o.dataset.ok === '1') o.classList.add('right')
+      }
+      if (!ok) b.classList.add('wrong')
+      pause()
+      ask.querySelector('.why').textContent = `${ok ? 'Yes.' : 'Not quite.'} ${b.dataset.why}`
+      $('next').focus()
+    })
+  }
+
+  /* ── controls ── */
+  const toggle = () => (playing ? pause() : play())
+  const captionsOnOff = () => {
+    captions = !captions
+    $('cc').setAttribute('aria-pressed', captions)
+    paint(audio.ended ? Infinity : time())
+  }
+  const fullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
+  $('start').onclick = () => go(1, true)
+  $('again').onclick = () => {
+    free = true
+    document.documentElement.classList.add('free')
+    for (const ask of document.querySelectorAll('.quiz.done')) {
+      ask.classList.remove('done')
+      ask.querySelector('.why').textContent = ''
+      for (const o of ask.querySelectorAll('button')) { o.disabled = false; o.classList.remove('right', 'wrong') }
+    }
+    go(1, true)
+  }
+  $('play').onclick = toggle
+  $('prev').onclick = () => go(now - 1, true)
+  $('next').onclick = () => go(now + 1, true)
+  $('cc').onclick = captionsOnOff
+  $('full').onclick = fullScreen
+  $('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length
+    audio.playbackRate = speeds[speed]
+    $('speed').textContent = `${speeds[speed]}×`
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const onButton = e.target.closest?.('button')
+    if (e.key === ' ' && !onButton) toggle()
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown') go(now + 1, true)
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(now - 1, true)
+    else if (e.key === 'Home') go(1, true)
+    else if (e.key === 'c' || e.key === 'C') captionsOnOff()
+    else if (e.key === 'f' || e.key === 'F') fullScreen()
+    else return
+    e.preventDefault()
+  })
+  let touch = null
+  stage.addEventListener('touchstart', (e) => (touch = [e.touches[0].clientX, e.touches[0].clientY]), { passive: true })
+  stage.addEventListener('touchend', (e) => {
+    if (!touch) return
+    const dx = e.changedTouches[0].clientX - touch[0]
+    const dy = e.changedTouches[0].clientY - touch[1]
+    touch = null
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(now + (dx < 0 ? 1 : -1), true)
+  })
+
+  // a link such as index.html#12 opens on that slide, paused (browsers allow sound only after a click)
+  go(Number(/^#(\d+)$/.exec(location.hash)?.[1] ?? 0), false)
+  window.deck = { go, audio, paint, get now() { return now } }
+})()
+</script>
+</body>
+</html>

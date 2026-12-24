@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<!-- Made by scripts/slides/build.mjs. Change the module, the plan in scripts/slides/decks or the design in scripts/slides, then build again. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Problem hook: Monday, 9.10. Your head of engineering wants an answer. · Prompt engineering · IT and software · Nebula KnowLab</title>
+<link rel="icon" href="../../logo.png">
+<style>
+/* ───────── Fonts: the app's own, stored next to the slides ───────── */
+@font-face { font-family: 'DM Sans'; font-weight: 400 600; font-display: swap; src: url(../fonts/dm-sans.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 300; font-display: swap; src: url(../fonts/ubuntu-300.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 400; font-display: swap; src: url(../fonts/ubuntu-400.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 500; font-display: swap; src: url(../fonts/ubuntu-500.woff2) format('woff2'); }
+
+/* ───────── KnowLab colours (app/globals.css, light theme) ───────── */
+:root {
+  --bg: #f5f2f0; --surface: #fff; --surface-2: #f6f3f1; --ink: #1e2f34; --ink-2: #48575c; --muted: #686779;
+  --line: rgba(51, 90, 100, .18); --primary: #335a64; --soft: #bdd1cf; --rust: #a63826; --plum: #592d58; --green: #2f6b4f;
+  --sand: #8a5a3c; --slate: #565568; --shadow: 0 24px 60px -32px rgba(30, 47, 52, .4), 0 2px 6px rgba(30, 47, 52, .05);
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace; --bar: 84px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+ol, ul { list-style: none; }
+
+/* ───────── The stage: always 1920 x 1080, scaled to fit above the player ───────── */
+.deck { position: fixed; inset: 0 0 var(--bar); overflow: hidden; }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(48vw 58vh at 4% -6%, rgba(51, 90, 100, .26), transparent 70%),
+  radial-gradient(43vw 52vh at 102% 104%, rgba(89, 45, 88, .17), transparent 70%),
+  radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .1), transparent 70%); }
+.slide { position: absolute; inset: 0; padding: 72px 96px 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
+.slide.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .45s ease; }
+.logo { position: absolute; right: 96px; top: 64px; width: 60px; height: 60px; object-fit: contain; }
+
+.kick { font-size: 26px; font-weight: 500; color: var(--rust); }
+h1, h2, h3 { font-family: 'Ubuntu', 'DM Sans', sans-serif; }
+h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; letter-spacing: -.012em; color: var(--primary); max-width: 1640px; text-wrap: balance; }
+.pic { position: absolute; left: 96px; right: 96px; top: 238px; height: 680px; display: flex; flex-direction: column; justify-content: center; }
+
+/* things that arrive with the voice */
+.r { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.r.on { opacity: 1; transform: none; }
+
+/* numbered notes and their markers */
+.mk, .note b { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 500 22px/1 'Ubuntu', sans-serif; }
+.mk { background: var(--surface); color: var(--muted); border: 2px solid var(--line); transition: background .4s, color .4s, border-color .4s, box-shadow .4s; }
+.mk.on, .note b { background: var(--rust); color: #fff; border: 2px solid var(--rust); }
+.mk.now { box-shadow: 0 0 0 9px rgba(166, 56, 38, .16); }
+.note { display: flex; gap: 18px; font-size: 28px; line-height: 1.4; color: var(--ink); }
+.notes.col { display: grid; gap: 34px; align-content: center; }
+.notes.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 48px; margin-top: 44px; }
+.notes.row .note { font-size: 26px; }
+.notes.under { display: grid; gap: 16px; margin-top: 30px; }
+.notes.under .note { font-size: 25px; }
+
+.side { display: grid; grid-template-columns: 1180px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split { display: grid; grid-template-columns: 830px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split.even { grid-template-columns: 760px minmax(0, 1fr); gap: 90px; }
+
+/* ───────── Slides that are words, not a picture ───────── */
+.said { max-width: 1560px; font: 300 44px/1.38 'Ubuntu', sans-serif; color: var(--ink); text-wrap: pretty; }
+.points { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; margin-top: 60px; }
+.points .card { padding: 34px 36px 40px; }
+.points .card > b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rust); color: #fff; font: 500 23px/1 'Ubuntu', sans-serif; }
+.points .card h3 { margin-top: 24px; color: var(--primary); }
+.points .card > p { margin: 12px 0 0; padding: 0; background: none; font-size: 28px; color: var(--ink-2); }
+
+/* ───────── Windows: a chat, an editor ───────── */
+.win { border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 23px; color: var(--ink-2); }
+.bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--soft); }
+.bar span { margin-left: 12px; }
+.win .body { padding: 26px 28px 30px; font: 400 var(--fs)/1.5 var(--mono); }
+.ln { display: flex; align-items: center; gap: 14px; margin: 0 -12px; padding: 0 12px; border-radius: 10px; transition: background .4s; }
+.ln.gap { height: .75em; line-height: .75; }
+.ln .tx { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wraps .ln { align-items: flex-start; }
+.wraps .ln .mk { margin-top: 2px; }
+.win.chat .ln { align-items: center; }
+.ln > i { flex: none; width: 1.1ch; font-style: normal; font-weight: 700; }
+.ln .mk { margin-left: auto; width: 34px; height: 34px; font-size: 19px; }
+.ln.now { background: rgba(166, 56, 38, .09); }
+.ln.tag { color: var(--plum); font-weight: 600; }
+.ln.dim { color: var(--muted); }
+.ln.add { background: rgba(47, 107, 79, .1); color: #22513b; border-radius: 0; }
+.ln.add.now { background: rgba(47, 107, 79, .24); }
+.ln.del { background: rgba(166, 56, 38, .08); color: #7d2a1c; border-radius: 0; }
+.ln.del.now { background: rgba(166, 56, 38, .2); }
+.ln.agent { color: var(--ink-2); }
+.ln.agent > i { color: var(--plum); font-size: .6em; width: 1.83ch; line-height: 2.5; }
+.ln.cmd > i, .ln.user > i { color: var(--primary); }
+.ln.user { font-weight: 600; }
+.ln.ask { color: var(--sand); font-weight: 600; }
+.ln.head { margin-top: .35em; color: var(--primary); font-weight: 700; }
+.ln.ok { color: var(--green); }
+.ln.warn { color: var(--rust); }
+.win.chat .body { font-family: 'DM Sans', sans-serif; line-height: 1.5; }
+.win.chat .ln.user { width: fit-content; margin: 0 0 14px auto; padding: 14px 24px; border-radius: 24px 24px 6px 24px; background: var(--primary); color: #fff; }
+.win.chat .ln.user + .ln.user { margin-top: -6px; }
+.win.chat .ln.dim { font-size: .86em; margin-top: 8px; }
+.code .ln { transition: opacity .4s, background .4s; }
+.code.focus .ln { opacity: .42; }
+.code.focus .ln.lit { opacity: 1; background: rgba(189, 209, 207, .5); }
+.code em { font-style: normal; font-weight: 700; color: var(--green); }
+
+/* ───────── Boxes ───────── */
+.t-teal { --t: #335a64; } .t-plum { --t: #592d58; } .t-rust { --t: #a63826; } .t-sand { --t: #8a5a3c; } .t-slate { --t: #565568; } .t-green { --t: #2f6b4f; }
+.node { position: relative; display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 20px; background: var(--surface); border: 2px solid color-mix(in srgb, var(--t) 34%, transparent); box-shadow: var(--shadow); }
+.node .ic { flex: none; color: var(--t); }
+.node strong { display: block; font: 500 28px/1.2 'Ubuntu', sans-serif; color: var(--t); }
+.node small { display: block; margin-top: 4px; font-size: 22px; line-height: 1.25; color: var(--ink-2); }
+.node .mk { position: absolute; right: -14px; top: -16px; }
+.rows { display: grid; gap: 20px; }
+
+.flow { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 60px; align-items: start; }
+.step { position: relative; }
+.node.tall { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 30px; min-height: 236px; padding: 28px 26px; }
+.node.tall .ic { width: 56px; height: 56px; }
+.node.tall strong { font-size: 34px; }
+.node.tall small { font-size: 26px; margin-top: 8px; }
+.arrow { position: absolute; left: -54px; top: 106px; width: 48px; height: 24px; opacity: 0; transition: opacity .55s ease; }
+.arrow.on { opacity: 1; }
+.arrow path, .link { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+marker path { fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step .notes { margin-top: 32px; }
+.step .note { font-size: 26px; }
+
+.loop { position: relative; height: 516px; }
+.loop > svg, .blocks > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loop .node, .blocks .node { position: absolute; }
+.loop .node strong { font-size: 32px; } .loop .node small { font-size: 25px; }
+.blocks { position: relative; }
+.lk { position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 112px; padding: 3px 6px; border-radius: 8px; background: rgba(245, 242, 240, .93); font-size: 21px; line-height: 1.2; text-align: center; color: var(--ink-2); }
+.lk.level { transform: translate(-50%, 14px); background: none; }
+.lk.beside { transform: translateY(-50%); max-width: 300px; background: none; }
+
+.stack { display: grid; gap: 18px; }
+.layer { display: grid; grid-template-columns: 1040px 1fr; gap: 64px; align-items: center; }
+.layer .node { width: 930px; min-height: 108px; padding: 18px 30px; }
+.layer .node strong { font-size: 31px; } .layer .node small { font-size: 25px; }
+
+/* ───────── Side by side ───────── */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: stretch; }
+.card { position: relative; display: flex; flex-direction: column; padding: 38px 42px; border-radius: 28px; background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); }
+.card h3 { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 500; }
+.card.plain h3 { color: var(--primary); }
+.card.bad h3 { color: var(--rust); } .card.good h3 { color: var(--green); }
+.card.good { border-color: rgba(47, 107, 79, .38); }
+.card h3 .mk { margin-left: auto; }
+.card > p { margin: 26px 0; padding: 22px 26px; border-radius: 16px; background: var(--surface-2); font-size: 29px; line-height: 1.45; }
+.card ul { display: grid; gap: 12px; font-size: 27px; line-height: 1.35; }
+.card li { display: flex; gap: 14px; }
+.card li .ic { flex: none; margin-top: 2px; }
+.pro .ic { color: var(--green); } .con .ic { color: var(--rust); }
+.card .notes { margin-top: auto; padding-top: 28px; }
+
+/* ───────── Pause questions ───────── */
+.quiz { padding: 30px 38px; border-radius: 28px; background: var(--surface); border: 2px solid var(--primary); box-shadow: var(--shadow); }
+.quiz h3 { font-size: 32px; line-height: 1.3; font-weight: 400; color: var(--primary); }
+.opts { display: grid; gap: 11px; margin-top: 20px; }
+.opts button { padding: 14px 24px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); font-size: 26px; line-height: 1.32; text-align: left; transition: border-color .2s, background .2s; }
+.opts button:not(:disabled):hover { border-color: var(--primary); background: #fff; }
+.opts button:disabled { cursor: default; color: var(--ink-2); }
+.opts .right { border-color: var(--green); background: rgba(47, 107, 79, .12); color: var(--ink) !important; font-weight: 500; }
+.opts .wrong { border-color: var(--rust); background: rgba(166, 56, 38, .08); }
+.why { margin-top: 16px; font-size: 25px; line-height: 1.4; min-height: 106px; color: var(--ink); }
+.why:empty::before { content: 'Choose an answer to carry on.'; color: var(--muted); }
+.free .why:empty::before { content: 'Choose an answer to carry on, or press next to skip.'; }
+
+/* ───────── Cover, chapters, end ───────── */
+.cover { display: grid; grid-template-columns: 860px 1fr; gap: 88px; align-items: center; padding-bottom: 60px; }
+.cover .kick, .cardtext .kick { font-size: 29px; }
+h1 { margin: 22px 0 0 -5px; font-size: 118px; line-height: 1.02; font-weight: 300; letter-spacing: -.025em; color: var(--primary); }
+.lead { margin-top: 28px; font-size: 38px; line-height: 1.42; color: var(--ink-2); max-width: 1240px; }
+.big { display: inline-flex; align-items: center; gap: 18px; margin-top: 52px; padding: 26px 48px; border: 0; border-radius: 99px; background: var(--primary); color: #fff; font-size: 34px; font-weight: 500; }
+.big:hover { background: #274850; }
+.big svg { width: 34px; height: 34px; fill: currentColor; }
+.fine { margin-top: 24px; font-size: 26px; color: var(--muted); }
+.story { padding: 46px 50px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 30px; line-height: 1.5; }
+.story p + p { margin-top: 24px; }
+.story .bubble { width: fit-content; margin-left: auto; padding: 16px 28px; border-radius: 26px 26px 6px 26px; background: var(--primary); color: #fff; }
+h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: balance; }
+.toc { display: grid; gap: 17px; margin-top: 24px; }
+.toc li { display: flex; gap: 20px; font-size: 28px; line-height: 1.35; }
+.toc b { flex: none; width: 1.1em; font: 500 28px/1.35 'Ubuntu', sans-serif; color: var(--rust); }
+.end { display: grid; align-items: center; padding-bottom: 70px; }
+.end h2 { margin-top: 16px; font-size: 78px; }
+.end h2.ask-you { max-width: 1480px; font-size: 64px; line-height: 1.24; }
+.recap { display: grid; gap: 22px; margin-top: 44px; max-width: 1560px; font-size: 32px; line-height: 1.42; }
+.recap li { display: flex; gap: 22px; }
+.recap .ic { flex: none; margin-top: 5px; color: var(--green); }
+.acts { display: flex; gap: 20px; }
+.acts .big { font-size: 30px; padding: 23px 42px; text-decoration: none; }
+.big.quiet { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 2px var(--line); }
+.big.quiet:hover { background: var(--surface-2); }
+
+.after { display: none; margin-top: 30px; font-size: 32px; color: var(--ink-2); }
+
+/* ───────── Inside the course: the page around it already tells the story and leads on ───────── */
+.embed { --bar: 66px; }
+.embed .story:not(:has(.toc)), .embed .acts a { display: none; }
+.embed .cover:not(:has(.toc)) { grid-template-columns: 1fr; }
+.embed .after { display: block; }
+.embed .segs { height: 16px; } .embed .segs button { height: 16px; padding: 5px 0; } .embed .btns { height: 48px; } .embed .btns button { height: 42px; min-width: 42px; }
+
+.cover:not(:has(.story)) { grid-template-columns: 1fr; }
+
+/* ───────── Captions and the player ───────── */
+.cap { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: max-content; max-width: 1240px; padding: 14px 30px; border-radius: 18px; background: rgba(30, 47, 52, .92); color: #fff; font-size: 31px; line-height: 1.38; text-align: center; text-wrap: balance; }
+.cap[hidden] { display: none; }
+.ctl { position: fixed; inset: auto 0 0; height: var(--bar); padding: 0 18px; background: var(--surface); border-top: 1px solid var(--line); }
+.segs { display: flex; gap: 3px; height: 20px; align-items: center; }
+.segs button { flex: 1; height: 20px; padding: 7px 0; border: 0; background: none; }
+.segs span { display: block; height: 6px; border-radius: 4px; background: rgba(51, 90, 100, .18); overflow: hidden; }
+.segs span i { display: block; width: 0; height: 100%; background: var(--primary); }
+.btns { display: flex; align-items: center; gap: 6px; height: 60px; }
+.btns button { display: grid; place-items: center; min-width: 46px; height: 46px; border: 0; border-radius: 14px; background: none; color: var(--primary); }
+.btns button:hover:not(:disabled) { background: var(--surface-2); }
+.btns button:disabled { opacity: .3; cursor: default; }
+.btns svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#play { background: var(--primary); color: #fff; border-radius: 50%; }
+#play .i-play { fill: currentColor; }
+#play .i-pause, .playing #play .i-play { display: none; }
+.playing #play .i-pause { display: block; }
+.btns .txt { padding: 0 14px; font-size: 16px; font-weight: 500; }
+.btns .txt[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.where { margin-left: 10px; font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btns .gap { flex: 1; }
+@media (max-width: 640px) {
+  .segs { gap: 1px; }
+  .ctl { padding: 0 10px; } .btns { gap: 2px; } .btns button { min-width: 40px; } .btns .txt { padding: 0 4px; }
+  #play { width: 46px; } .where { flex: none; margin-left: 6px; font-size: 14px; }
+  #cc { font-size: 0; align-content: center; } #cc::after { content: "CC"; font-size: 16px; } #cc[aria-pressed="false"]::after { text-decoration: line-through; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+
+/* ───────── Paper: one slide a page, everything shown ───────── */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; }
+  .deck, .stage { position: static; transform: none !important; width: auto; height: auto; overflow: visible; }
+  .slide { position: relative; width: 1920px; height: 1080px; visibility: visible; opacity: 1; break-after: page; overflow: hidden; }
+  .cover, .end { display: grid; align-items: center; }
+  .cover { grid-template-columns: 860px 1fr; gap: 88px; }
+  .r, .arrow { opacity: 1; transform: none; }
+  .ctl, .cap, .logo, .big, .sky { display: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="deck" aria-label="Monday, 9.10. Your head of engineering wants an answer. slides"><div class="sky" aria-hidden="true"></div><div class="stage" id="stage">
+<section class="slide cover active" aria-label="Start"><div class="covertext"><p class="kick">Prompt engineering · Problem hook · IT and software</p><h1 class="long">Monday, 9.10. Your head of engineering wants an answer.</h1><button type="button" class="big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Start with sound</button><p class="fine">2 minutes</p></div></section>
+<section class="slide " data-i="1" aria-label="Monday morning, ten past nine"><header><p class="kick">The situation</p><h2>Monday morning, ten past nine</h2></header><div class="pic"><div class="flow" style="--n:3"><div class="step"><div class="node t-plum r tall" data-at="5.21"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.75" /> <path d="M4.75 20.5c.8-3.9 3.6-6.25 7.25-6.25s6.45 2.35 7.25 6.25" /></svg><div><strong>Head of engineering</strong><small>wants the top 3 problems</small></div><span class="mk" data-at="5.21">1</span></div><ol class="notes"><li class="note r" data-at="5.21"><b>1</b><span>A clear question: what are the top three problems for users?</span></li></ol></div><div class="step"><div class="node t-slate r tall" data-at="9.49"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20M4.5 6.5h.75M4.5 12h.75M4.5 17.5h.75" /></svg><div><strong>Issue tracker</strong><small>214 bug reports</small></div><span class="mk" data-at="9.49">2</span></div><svg class="arrow" data-at="9.49" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="9.49"><b>2</b><span>Last week’s reports. Too many to read before stand-up.</span></li></ol></div><div class="step"><div class="node t-teal r tall" data-at="15.12"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5" /> <path d="M4 10h16M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2" /></svg><div><strong>Thursday</strong><small>the planning meeting</small></div><span class="mk" data-at="15.12">3</span></div><svg class="arrow" data-at="15.12" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="15.12"><b>3</b><span>One problem gets two engineers for a quarter.</span></li></ol></div></div></div></section>
+<section class="slide " data-i="2" aria-label="You ask the AI, in four words"><header><p class="kick">The situation</p><h2>You ask the AI, in four words</h2></header><div class="pic"><div class="side"><div class="win chat wraps" style="--fs:29px"><div class="bar"><i></i><i></i><i></i><span>AI chat, approved by your company</span></div><div class="body"><div class="ln user" data-at="7.17"><span class="tx">summarise these bug reports</span><span class="mk" data-at="7.17">1</span></div><div class="ln dim" data-at="3.04"><span class="tx">[214 bug reports pasted from the tracker]</span><span class="mk" data-at="3.04">2</span></div></div></div><ol class="notes col"><li class="note r" data-at="7.17"><b>1</b><span>Four words. That is the whole request.</span></li><li class="note r" data-at="3.04"><b>2</b><span>Everything users reported last week.</span></li></ol></div></div></section>
+<section class="slide " data-i="3" aria-label="Ten seconds later, five neat bullet points"><header><p class="kick">The situation</p><h2>Ten seconds later, five neat bullet points</h2></header><div class="pic"><div class="side"><div class="win chat wraps" style="--fs:29px"><div class="bar"><i></i><i></i><i></i><span>AI chat, approved by your company</span></div><div class="body"><div class="ln user"><span class="tx">summarise these bug reports</span></div><div class="ln out" data-at="3.61"><span class="tx">• Users are frustrated with performance.</span><span class="mk" data-at="3.61">1</span></div><div class="ln out" data-at="6.2"><span class="tx">• Some users report issues with exports.</span><span class="mk" data-at="6.2">2</span></div><div class="ln out" data-at="9"><span class="tx">• A memory leak is affecting many users.</span><span class="mk" data-at="9">3</span></div><div class="ln dim"><span class="tx">... and two more bullet points</span></div></div></div><ol class="notes col"><li class="note r" data-at="3.61"><b>1</b><span>Which screens? How many users?</span></li><li class="note r" data-at="6.2"><b>2</b><span>What goes wrong? It does not say.</span></li><li class="note r" data-at="9"><b>3</b><span>This one sounds serious.</span></li></ol></div></div></section>
+<section class="slide " data-i="4" aria-label="Then you check, and nobody mentioned memory"><header><p class="kick">The problem</p><h2>Then you check, and nobody mentioned memory</h2></header><div class="pic"><div class="side"><div class="win editor" style="--fs:30px"><div class="bar"><i></i><i></i><i></i><span>Bug report export: search</span></div><div class="body"><div class="ln user"><i>›</i><span class="tx">memory</span></div><div class="ln warn" data-at="4.13"><i>!</i><span class="tx">0 of 214 bug reports found</span><span class="mk" data-at="4.13">1</span></div><div class="ln gap"></div><div class="ln dim"><span class="tx">What the AI wrote:</span></div><div class="ln out" data-at="6.18"><span class="tx">&quot;A memory leak is affecting many users.&quot;</span><span class="mk" data-at="6.18">2</span></div></div></div><ol class="notes col"><li class="note r" data-at="4.13"><b>1</b><span>Not one user reported a memory problem.</span></li><li class="note r" data-at="6.18"><b>2</b><span>Made up, and written as confidently as the rest.</span></li></ol></div></div></section>
+<section class="slide " data-i="5" aria-label="Four words went in. Everything else stayed in your head."><header><p class="kick">The problem</p><h2>Four words went in. Everything else stayed in your head.</h2></header><div class="pic"><div class="blocks" style="height:450px"><svg viewBox="0 0 1728 450" aria-hidden="true"><defs><marker id="head1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1l7 4-7 4"/></marker></defs><path class="link" d="M159,118C159,138 159,138 159,158" marker-end="url(#head1)"/><path class="link" d="M317,225C390,225 390,225 463,225" marker-end="url(#head1)"/><path class="link" d="M787,391C860,391 860,225 933,225" marker-end="url(#head1)"/><path class="link" d="M787,225C860,225 860,225 933,225" marker-end="url(#head1)"/><path class="link" d="M1257,225C1330,225 1330,225 1403,225" marker-end="url(#head1)"/></svg><div class="node t-sand r" data-at="0.15" style="left:1px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.75" /> <path d="M4.75 20.5c.8-3.9 3.6-6.25 7.25-6.25s6.45 2.35 7.25 6.25" /></svg><div><strong>Your head</strong><small>goal, reader, deadline</small></div></div><div class="node t-slate r" data-at="0.3" style="left:1px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3.25" /> <path d="M2.75 19.5c.5-3.3 2.9-5.4 6.25-5.4s5.75 2.1 6.25 5.4M15.5 5.4a3.25 3.25 0 0 1 0 6.2M17.6 14.4c2 .7 3.3 2.5 3.65 5.1" /></svg><div><strong>Head of eng</strong><small>funds one fix</small></div><span class="mk" data-at="14.89">3</span></div><div class="node t-rust r" data-at="0.45" style="left:471px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.4A7.5 7.5 0 1 1 20 11.5zM8.5 10h7M8.5 13.25h4.5" /></svg><div><strong>Prompt</strong><small>four words</small></div><span class="mk" data-at="4.37">1</span></div><div class="node t-slate r" data-at="0.6" style="left:471px;top:332px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5" /> <path d="M8.75 8h6.5M8.75 12h6.5M8.75 16h4" /></svg><div><strong>Bug reports</strong><small>214 pasted</small></div></div><div class="node t-teal r" data-at="0.75" style="left:941px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5a3 3 0 0 0-5.5-1.6A3 3 0 0 0 4 8.75a3.5 3.5 0 0 0 .6 5.9A3.5 3.5 0 0 0 8.5 19.4 3 3 0 0 0 12 20.5z" /> <path d="M12 5.5a3 3 0 0 1 5.5-1.6A3 3 0 0 1 20 8.75a3.5 3.5 0 0 1-.6 5.9 3.5 3.5 0 0 1-3.9 4.75A3 3 0 0 1 12 20.5z" /> <path d="M12 5.5v15M8 10.5c1.3 0 2.4.7 3 1.8M16 10.5c-1.3 0-2.4.7-3 1.8M7.5 15.25c.8-.2 1.7 0 2.5.5M16.5 15.25c-.8-.2-1.7 0-2.5.5" /></svg><div><strong>Model</strong><small>sees only the page</small></div></div><div class="node t-rust r" data-at="0.9" style="left:1411px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><div><strong>Summary</strong><small>generic, one invented</small></div><span class="mk" data-at="7.1">2</span></div><span class="lk beside" style="left:173px;top:138px">wants top 3 with counts</span><span class="lk level" style="left:390px;top:225px">almost nothing gets through</span><span class="lk" style="left:860px;top:308px">raw text</span><span class="lk level" style="left:1330px;top:225px">gaps filled with guesses</span></div><ol class="notes row"><li class="note r" data-at="4.37"><b>1</b><span>Four words carried the whole request. Everything else stayed in your head.</span></li><li class="note r" data-at="7.1"><b>2</b><span>With no reader, purpose or rule about uncertainty, the model guessed, and one guess was a memory leak.</span></li><li class="note r" data-at="14.89"><b>3</b><span>The real need, a ranked top three with counts, never reached the prompt.</span></li></ol></div></section>
+<section class="slide " data-i="6" aria-label="Put what you know on the page"><header><p class="kick">The solution</p><h2>Put what you know on the page</h2></header><div class="pic"><div class="side"><div class="win editor" style="--fs:30px"><div class="bar"><i></i><i></i><i></i><span>Your new prompt</span></div><div class="body"><div class="ln out"><span class="tx">These are 214 bug reports from the week after</span></div><div class="ln out"><span class="tx">release 4.2. Our head of engineering will read your</span></div><div class="ln out"><span class="tx">summary before Thursday's meeting and put two</span></div><div class="ln out" data-at="2.83"><span class="tx">engineers on one problem.</span><span class="mk" data-at="2.83">1</span></div><div class="ln gap"></div><div class="ln out" data-at="5.73"><span class="tx">List the top 3 problems, ranked, with a count.</span><span class="mk" data-at="5.73">2</span></div><div class="ln out"><span class="tx">Support each one with a report number and a</span></div><div class="ln out" data-at="11.26"><span class="tx">word-for-word quote.</span><span class="mk" data-at="11.26">3</span></div><div class="ln out"><span class="tx">If there is not enough evidence for a problem,</span></div><div class="ln out" data-at="16.55"><span class="tx">leave it out and say what you left out.</span><span class="mk" data-at="16.55">4</span></div></div></div><ol class="notes col"><li class="note r" data-at="2.83"><b>1</b><span>The reader, and the decision</span></li><li class="note r" data-at="5.73"><b>2</b><span>The exact answer you need</span></li><li class="note r" data-at="11.26"><b>3</b><span>Proof you can check in the tracker</span></li><li class="note r" data-at="16.55"><b>4</b><span>Permission to say “not enough evidence”</span></li></ol></div></div></section>
+<section class="slide " data-i="7" aria-label="Now you get an answer you can check"><header><p class="kick">The solution</p><h2>Now you get an answer you can check</h2></header><div class="pic"><div class="compare"><section class="card bad"><h3><svg class="ic" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg>Four words<span class="mk" data-at="1.52">1</span></h3><p>&quot;A memory leak is affecting many users.&quot;</p><ul><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>No count</span></li><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>No quote</span></li><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>Not in the bug reports</span></li></ul><ol class="notes"><li class="note r" data-at="1.52"><b>1</b><span>It sounds certain, and nothing supports it.</span></li></ol></section><section class="card good"><h3><svg class="ic" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg>A clear brief<span class="mk" data-at="5.27">2</span></h3><p>1. CSV export drops the last row: 61 reports<br>#1: &quot;CSV export drops the last row.&quot;</p><ul><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>A count to compare</span></li><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>A quote to search for</span></li><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Easy to check before you send it</span></li></ul><ol class="notes"><li class="note r" data-at="5.27"><b>2</b><span>An example of the kind of answer a clear brief gets.</span></li></ol></section></div></div></section>
+<section class="slide end" data-i="8" aria-label="Your turn"><div><p class="kick">What you will learn</p><h2 class="ask-you">By the end you will turn a vague request into a prompt that gives reliable, checkable results, and test it before you rely on it.</h2><div class="acts"><a class="big" href="lesson-1-it.html">Next: Lesson 1</a><button type="button" class="big quiet" id="again">Watch again</button><a class="big quiet" href="../index.html">All slides</a></div></div></section>
+<img class="logo" src="../../logo.png" alt="Nebula KnowLab">
+<p class="cap" id="cap" hidden></p>
+</div></main>
+<nav class="ctl" aria-label="Player">
+<div class="segs" id="segs"></div>
+<div class="btns">
+<button type="button" id="prev" aria-label="Previous slide" title="Previous slide (left arrow)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" id="play" aria-label="Play" title="Play or pause (space)"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+<button type="button" id="next" aria-label="Next slide" title="Next slide (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<span class="where" id="where" aria-live="polite"></span>
+<span class="gap"></span>
+<button type="button" id="speed" class="txt" aria-label="Speed" title="Speed">1×</button>
+<button type="button" id="cc" class="txt" aria-pressed="true" title="Captions (C)">Captions</button>
+<button type="button" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div></nav>
+<script id="data" type="application/json">[{"title":"Monday morning, ten past nine","audio":"../../media/narration/3ce615c7199a75.mp3","caps":[[0,"It is Monday morning, ten past nine, a week after your latest release."],[5.11,"Your head of engineering wants to know the top three problems your users have."],[9.39,"The answers are somewhere in last week's bug reports, all two hundred and fourteen of them."],[15.02,"On Thursday there is a planning meeting, and one of those problems will get two engineers for the next quarter."]]},{"title":"You ask the AI, in four words","audio":"../../media/narration/977c97ca539576.mp3","caps":[[0,"So you export the bug reports from the tracker."],[2.94,"You paste all of them into the AI chat your company has approved."],[7.07,"Then you type four words: summarise these bug reports."],[10.87,"And you press enter."]]},{"title":"Ten seconds later, five neat bullet points","audio":"../../media/narration/2c5a7ebe4d1366.mp3","caps":[[0,"Ten seconds later, you have five neat bullet points."],[3.51,"Users are frustrated with performance."],[6.1,"Some users report issues with exports."],[8.9,"A memory leak is affecting many users."],[11.55,"It sounds confident, and it reads well."],[14.26,"You are ready to send it."]]},{"title":"Then you check, and nobody mentioned memory","audio":"../../media/narration/f5dc8284a12abc.mp3","caps":[[0,"But first, you check."],[1.6,"You search the export for the word memory."],[4.03,"Not one report mentions it."],[6.08,"The AI made that line up."],[8.07,"And the rest could describe almost any product."],[11,"You nearly sent this, and two engineers nearly spent a quarter hunting a leak that nobody had seen."]]},{"title":"Four words went in. Everything else stayed in your head.","audio":"../../media/narration/3aa73f701e1c7a.mp3","caps":[[0,"So what went wrong?"],[1.36,"The model wasn't lazy, and it wasn't broken."],[4.27,"It did exactly what four words asked for."],[7,"It did not know who would read the summary, or what decision hung on it,"],[10.92,"so it filled the gaps with guesses, and one of them was a memory leak."],[14.79,"Nobody told it that you needed a ranked top three, with counts."],[18.61,"Almost everything you knew stayed in your head."]]},{"title":"Put what you know on the page","audio":"../../media/narration/6ad4b45ae1cb82.mp3","caps":[[0,"The solution is to put what you know on the page."],[2.73,"Say who will read it, and what they have to decide."],[5.63,"Ask for exactly what you need: the top three problems, ranked, with a count for each."],[11.16,"Ask for a report number and the user's own words behind every problem, so you can check it."],[16.45,"And give the model a way out: if there is not enough evidence, it should leave the problem out and say so."]]},{"title":"Now you get an answer you can check","audio":"../../media/narration/1a13b5b4ea2c18.mp3","caps":[[0,"Look at the difference."],[1.42,"Before, you had a confident line with nothing behind it."],[5.17,"Now, each problem comes with a count, and with words you can search for in the bug reports."],[10.88,"That is an answer your head of engineering can use."],[13.95,"In this module, you will learn to write prompts like this one, and to test them before you rely on them."]]},{"title":"Your turn","hold":0}]</script>
+<script>
+(() => {
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const data = JSON.parse($('data').textContent)
+  const stage = $('stage')
+  const slides = [...document.querySelectorAll('.slide')] // 0 is the cover; slide n uses data[n - 1]
+  const last = slides.length - 1
+  const audio = new Audio()
+  const ahead = new Audio() // fetches the next recording while this one plays
+  audio.preload = ahead.preload = 'auto'
+  const speeds = [1, 1.25, 1.5, 0.75]
+  let speed = 0
+  let now = 0
+  let playing = false
+  let held = 0 // seconds spent on a slide that has no recording
+  let tick = 0
+  let leaving = 0
+  let captions = true
+  let broken = false
+
+  /* ── inside the course (?embed) ──
+     The page around the slides hears when they play, so only one voice speaks at a time, and gets each
+     answer, because the course keeps the record. There a question cannot be skipped, as in the course's
+     own steps, unless it was answered before (?answered). */
+  const ask = new URLSearchParams(location.search)
+  const embed = ask.has('embed') && parent !== window
+  let free = !embed || ask.has('answered')
+  const tell = (message) => embed && parent.postMessage({ slides: true, ...message }, location.origin)
+  if (embed) {
+    document.documentElement.classList.add('embed')
+    if (ask.get('cc') === '0') captions = false
+    $('cc').setAttribute('aria-pressed', captions)
+    addEventListener('message', (e) => {
+      if (e.source === parent && e.origin === location.origin && e.data === 'pause-slides') pause()
+    })
+  }
+  document.documentElement.classList.toggle('free', free)
+
+  /* ── fit the stage above the player ── */
+  const fit = () => {
+    const box = stage.parentElement.getBoundingClientRect()
+    const k = Math.min(box.width / 1920, box.height / 1080)
+    stage.style.transform = `translate(${(box.width - 1920 * k) / 2}px, ${(box.height - 1080 * k) / 2}px) scale(${k})`
+  }
+  addEventListener('resize', fit)
+  fit()
+
+  /* ── one segment a slide ── */
+  const segs = data.map((d, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.title = d.title
+    b.setAttribute('aria-label', `Go to slide ${i + 1}: ${d.title}`)
+    b.innerHTML = '<span><i></i></span>'
+    b.onclick = () => go(i + 1, true)
+    $('segs').append(b)
+    return b.querySelector('i')
+  })
+
+  const info = () => data[now - 1]
+  const hasQuestion = () => slides[now].querySelector('.quiz:not(.done)')
+  const time = () => (info()?.audio && !broken ? audio.currentTime : held)
+  const length = () => (info()?.audio ? audio.duration || info().caps.at(-1)[0] + 4 : info()?.hold || 0)
+
+  /* ── show what the voice has reached ── */
+  function paint(t) {
+    const s = slides[now]
+    const timed = [...s.querySelectorAll('[data-at]')]
+    let newest = -1
+    for (const el of timed) {
+      const on = t >= Number(el.dataset.at)
+      el.classList.toggle('on', on)
+      if (on && el.matches('.mk')) newest = Math.max(newest, Number(el.dataset.at))
+    }
+    for (const el of timed) if (el.matches('.mk, .ln')) el.classList.toggle('now', newest >= 0 && Number(el.dataset.at) === newest)
+    const code = s.querySelector('.code')
+    if (code) {
+      const lit = [...s.querySelectorAll('.note.on[data-from]')].at(-1)
+      const same = lit ? [...s.querySelectorAll('.note.on[data-from]')].filter((n) => n.dataset.at === lit.dataset.at) : []
+      code.classList.toggle('focus', !!lit)
+      for (const l of code.querySelectorAll('[data-line]')) l.classList.toggle('lit', same.some((n) => +l.dataset.line >= +n.dataset.from && +l.dataset.line <= +n.dataset.to))
+    }
+    const caps = info()?.caps
+    const line = captions && caps && caps.findLast(([at]) => t >= at)
+    $('cap').hidden = !line
+    if (line && $('cap').textContent !== line[1]) $('cap').textContent = line[1]
+    segs.forEach((el, i) => (el.style.width = i < now - 1 ? '100%' : i > now - 1 ? '0' : `${Math.min(100, (t / (length() || 1)) * 100)}%`))
+  }
+
+  function loop(at) {
+    if (!playing) return
+    const d = info()
+    if (d && !d.audio && d.hold) {
+      held += ((at - (tick || at)) / 1000) * speeds[speed]
+      tick = at
+      if (held >= d.hold) return go(now + 1, true)
+    }
+    paint(time())
+    requestAnimationFrame(loop)
+  }
+
+  function setPlaying(on) {
+    if (playing !== on) tell({ playing: on })
+    playing = on
+    document.body.classList.toggle('playing', on)
+    $('play').setAttribute('aria-label', on ? 'Pause' : 'Play')
+    tick = 0
+    if (on) requestAnimationFrame(loop)
+  }
+
+  function play() {
+    clearTimeout(leaving)
+    if (now === 0) return go(1, true)
+    const d = info()
+    if (!d.audio && !d.hold) return
+    if (d.audio) {
+      if (audio.ended) return hasQuestion() ? go(now, true) : go(now + 1, true)
+      audio.playbackRate = speeds[speed]
+      audio.play().then(() => setPlaying(true), (e) => { if (e.name !== 'AbortError') setPlaying(false) })
+    } else setPlaying(true)
+  }
+  function pause() {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+  }
+
+  function go(to, start) {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+    to = Math.max(0, Math.min(last, to))
+    const waiting = free ? -1 : slides.findIndex((s) => s.querySelector('.quiz:not(.done)'))
+    if (waiting >= 0 && to > waiting) {
+      // stay on (or go to) the question; if it is already open, show all of it
+      if (now === waiting) return paint(Infinity)
+      to = waiting
+    }
+    now = to
+    held = 0
+    broken = false
+    slides.forEach((s, i) => s.classList.toggle('active', i === now))
+    const d = info()
+    if (d?.audio) {
+      audio.src = d.audio
+      const after = data.slice(now).find((x) => x.audio)
+      if (after) ahead.src = after.audio
+    }
+    paint(0)
+    $('where').textContent = now ? `${now} of ${last}` : ''
+    $('prev').disabled = now === 0
+    $('next').disabled = now === last
+    $('play').disabled = now === last
+    history.replaceState(null, '', now ? `#${now}` : location.pathname + location.search)
+    if (start) play()
+  }
+
+  audio.addEventListener('ended', () => {
+    setPlaying(false)
+    paint(Infinity)
+    if (!hasQuestion()) leaving = setTimeout(() => go(now + 1, true), 900)
+  })
+  audio.addEventListener('error', () => {
+    if (!info()?.audio) return
+    // no recording: show the whole slide and its words, and let the learner move on by hand
+    broken = true
+    setPlaying(false)
+    paint(Infinity)
+    $('cap').hidden = false
+    $('cap').textContent = 'The sound for this slide could not be loaded. Use the arrows to carry on.'
+  })
+
+  /* ── pause questions ── */
+  for (const ask of document.querySelectorAll('.quiz')) {
+    ask.addEventListener('click', (e) => {
+      const b = e.target.closest('.opts button')
+      if (!b || ask.classList.contains('done')) return
+      ask.classList.add('done')
+      const ok = b.dataset.ok === '1'
+      tell({ step: now - 1, answer: b.textContent })
+      for (const o of ask.querySelectorAll('.opts button')) {
+        o.disabled = true
+        if (o.dataset.ok === '1') o.classList.add('right')
+      }
+      if (!ok) b.classList.add('wrong')
+      pause()
+      ask.querySelector('.why').textContent = `${ok ? 'Yes.' : 'Not quite.'} ${b.dataset.why}`
+      $('next').focus()
+    })
+  }
+
+  /* ── controls ── */
+  const toggle = () => (playing ? pause() : play())
+  const captionsOnOff = () => {
+    captions = !captions
+    $('cc').setAttribute('aria-pressed', captions)
+    paint(audio.ended ? Infinity : time())
+  }
+  const fullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
+  $('start').onclick = () => go(1, true)
+  $('again').onclick = () => {
+    free = true
+    document.documentElement.classList.add('free')
+    for (const ask of document.querySelectorAll('.quiz.done')) {
+      ask.classList.remove('done')
+      ask.querySelector('.why').textContent = ''
+      for (const o of ask.querySelectorAll('button')) { o.disabled = false; o.classList.remove('right', 'wrong') }
+    }
+    go(1, true)
+  }
+  $('play').onclick = toggle
+  $('prev').onclick = () => go(now - 1, true)
+  $('next').onclick = () => go(now + 1, true)
+  $('cc').onclick = captionsOnOff
+  $('full').onclick = fullScreen
+  $('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length
+    audio.playbackRate = speeds[speed]
+    $('speed').textContent = `${speeds[speed]}×`
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const onButton = e.target.closest?.('button')
+    if (e.key === ' ' && !onButton) toggle()
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown') go(now + 1, true)
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(now - 1, true)
+    else if (e.key === 'Home') go(1, true)
+    else if (e.key === 'c' || e.key === 'C') captionsOnOff()
+    else if (e.key === 'f' || e.key === 'F') fullScreen()
+    else return
+    e.preventDefault()
+  })
+  let touch = null
+  stage.addEventListener('touchstart', (e) => (touch = [e.touches[0].clientX, e.touches[0].clientY]), { passive: true })
+  stage.addEventListener('touchend', (e) => {
+    if (!touch) return
+    const dx = e.changedTouches[0].clientX - touch[0]
+    const dy = e.changedTouches[0].clientY - touch[1]
+    touch = null
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(now + (dx < 0 ? 1 : -1), true)
+  })
+
+  // a link such as index.html#12 opens on that slide, paused (browsers allow sound only after a click)
+  go(Number(/^#(\d+)$/.exec(location.hash)?.[1] ?? 0), false)
+  window.deck = { go, audio, paint, get now() { return now } }
+})()
+</script>
+</body>
+</html>

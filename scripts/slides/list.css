@@ -21,5 +21,9 @@ a:hover { border-color: var(--primary); background: #fff; }
 a:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
 strong { font-weight: 500; line-height: 1.35; }
 em { flex: none; font-style: normal; font-size: 14px; color: var(--ink-2); }
+.fields { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid var(--line); }
+.fields li { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); align-items: center; gap: 10px; }
+.fields a { justify-content: center; padding: 10px 14px; }
 @media (max-width: 900px) { .mods > li { grid-template-columns: 1fr; gap: 20px; padding: 22px; } }
 @media (max-width: 520px) { a { flex-direction: column; align-items: flex-start; gap: 6px; } main { padding: 36px 16px 64px; } }
+@media (max-width: 900px) { .fields li { grid-template-columns: 1fr 1fr; } .fields strong { grid-column: 1 / -1; } .fields a { align-items: center; } }

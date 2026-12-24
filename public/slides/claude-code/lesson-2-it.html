@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<!-- Made by scripts/slides/build.mjs. Change the module, the plan in scripts/slides/decks or the design in scripts/slides, then build again. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 2: Working well: plan, remember, verify, rewind · Claude Code · IT and software · Nebula KnowLab</title>
+<link rel="icon" href="../../logo.png">
+<style>
+/* ───────── Fonts: the app's own, stored next to the slides ───────── */
+@font-face { font-family: 'DM Sans'; font-weight: 400 600; font-display: swap; src: url(../fonts/dm-sans.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 300; font-display: swap; src: url(../fonts/ubuntu-300.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 400; font-display: swap; src: url(../fonts/ubuntu-400.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 500; font-display: swap; src: url(../fonts/ubuntu-500.woff2) format('woff2'); }
+
+/* ───────── KnowLab colours (app/globals.css, light theme) ───────── */
+:root {
+  --bg: #f5f2f0; --surface: #fff; --surface-2: #f6f3f1; --ink: #1e2f34; --ink-2: #48575c; --muted: #686779;
+  --line: rgba(51, 90, 100, .18); --primary: #335a64; --soft: #bdd1cf; --rust: #a63826; --plum: #592d58; --green: #2f6b4f;
+  --sand: #8a5a3c; --slate: #565568; --shadow: 0 24px 60px -32px rgba(30, 47, 52, .4), 0 2px 6px rgba(30, 47, 52, .05);
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace; --bar: 84px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+ol, ul { list-style: none; }
+
+/* ───────── The stage: always 1920 x 1080, scaled to fit above the player ───────── */
+.deck { position: fixed; inset: 0 0 var(--bar); overflow: hidden; }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(48vw 58vh at 4% -6%, rgba(51, 90, 100, .26), transparent 70%),
+  radial-gradient(43vw 52vh at 102% 104%, rgba(89, 45, 88, .17), transparent 70%),
+  radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .1), transparent 70%); }
+.slide { position: absolute; inset: 0; padding: 72px 96px 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
+.slide.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .45s ease; }
+.logo { position: absolute; right: 96px; top: 64px; width: 60px; height: 60px; object-fit: contain; }
+
+.kick { font-size: 26px; font-weight: 500; color: var(--rust); }
+h1, h2, h3 { font-family: 'Ubuntu', 'DM Sans', sans-serif; }
+h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; letter-spacing: -.012em; color: var(--primary); max-width: 1640px; text-wrap: balance; }
+.pic { position: absolute; left: 96px; right: 96px; top: 238px; height: 680px; display: flex; flex-direction: column; justify-content: center; }
+
+/* things that arrive with the voice */
+.r { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.r.on { opacity: 1; transform: none; }
+
+/* numbered notes and their markers */
+.mk, .note b { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 500 22px/1 'Ubuntu', sans-serif; }
+.mk { background: var(--surface); color: var(--muted); border: 2px solid var(--line); transition: background .4s, color .4s, border-color .4s, box-shadow .4s; }
+.mk.on, .note b { background: var(--rust); color: #fff; border: 2px solid var(--rust); }
+.mk.now { box-shadow: 0 0 0 9px rgba(166, 56, 38, .16); }
+.note { display: flex; gap: 18px; font-size: 28px; line-height: 1.4; color: var(--ink); }
+.notes.col { display: grid; gap: 34px; align-content: center; }
+.notes.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 48px; margin-top: 44px; }
+.notes.row .note { font-size: 26px; }
+.notes.under { display: grid; gap: 16px; margin-top: 30px; }
+.notes.under .note { font-size: 25px; }
+
+.side { display: grid; grid-template-columns: 1180px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split { display: grid; grid-template-columns: 830px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split.even { grid-template-columns: 760px minmax(0, 1fr); gap: 90px; }
+
+/* ───────── Slides that are words, not a picture ───────── */
+.said { max-width: 1560px; font: 300 44px/1.38 'Ubuntu', sans-serif; color: var(--ink); text-wrap: pretty; }
+.points { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; margin-top: 60px; }
+.points .card { padding: 34px 36px 40px; }
+.points .card > b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rust); color: #fff; font: 500 23px/1 'Ubuntu', sans-serif; }
+.points .card h3 { margin-top: 24px; color: var(--primary); }
+.points .card > p { margin: 12px 0 0; padding: 0; background: none; font-size: 28px; color: var(--ink-2); }
+
+/* ───────── Windows: a chat, an editor ───────── */
+.win { border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 23px; color: var(--ink-2); }
+.bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--soft); }
+.bar span { margin-left: 12px; }
+.win .body { padding: 26px 28px 30px; font: 400 var(--fs)/1.5 var(--mono); }
+.ln { display: flex; align-items: center; gap: 14px; margin: 0 -12px; padding: 0 12px; border-radius: 10px; transition: background .4s; }
+.ln.gap { height: .75em; line-height: .75; }
+.ln .tx { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wraps .ln { align-items: flex-start; }
+.wraps .ln .mk { margin-top: 2px; }
+.win.chat .ln { align-items: center; }
+.ln > i { flex: none; width: 1.1ch; font-style: normal; font-weight: 700; }
+.ln .mk { margin-left: auto; width: 34px; height: 34px; font-size: 19px; }
+.ln.now { background: rgba(166, 56, 38, .09); }
+.ln.tag { color: var(--plum); font-weight: 600; }
+.ln.dim { color: var(--muted); }
+.ln.add { background: rgba(47, 107, 79, .1); color: #22513b; border-radius: 0; }
+.ln.add.now { background: rgba(47, 107, 79, .24); }
+.ln.del { background: rgba(166, 56, 38, .08); color: #7d2a1c; border-radius: 0; }
+.ln.del.now { background: rgba(166, 56, 38, .2); }
+.ln.agent { color: var(--ink-2); }
+.ln.agent > i { color: var(--plum); font-size: .6em; width: 1.83ch; line-height: 2.5; }
+.ln.cmd > i, .ln.user > i { color: var(--primary); }
+.ln.user { font-weight: 600; }
+.ln.ask { color: var(--sand); font-weight: 600; }
+.ln.head { margin-top: .35em; color: var(--primary); font-weight: 700; }
+.ln.ok { color: var(--green); }
+.ln.warn { color: var(--rust); }
+.win.chat .body { font-family: 'DM Sans', sans-serif; line-height: 1.5; }
+.win.chat .ln.user { width: fit-content; margin: 0 0 14px auto; padding: 14px 24px; border-radius: 24px 24px 6px 24px; background: var(--primary); color: #fff; }
+.win.chat .ln.user + .ln.user { margin-top: -6px; }
+.win.chat .ln.dim { font-size: .86em; margin-top: 8px; }
+.code .ln { transition: opacity .4s, background .4s; }
+.code.focus .ln { opacity: .42; }
+.code.focus .ln.lit { opacity: 1; background: rgba(189, 209, 207, .5); }
+.code em { font-style: normal; font-weight: 700; color: var(--green); }
+
+/* ───────── Boxes ───────── */
+.t-teal { --t: #335a64; } .t-plum { --t: #592d58; } .t-rust { --t: #a63826; } .t-sand { --t: #8a5a3c; } .t-slate { --t: #565568; } .t-green { --t: #2f6b4f; }
+.node { position: relative; display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 20px; background: var(--surface); border: 2px solid color-mix(in srgb, var(--t) 34%, transparent); box-shadow: var(--shadow); }
+.node .ic { flex: none; color: var(--t); }
+.node strong { display: block; font: 500 28px/1.2 'Ubuntu', sans-serif; color: var(--t); }
+.node small { display: block; margin-top: 4px; font-size: 22px; line-height: 1.25; color: var(--ink-2); }
+.node .mk { position: absolute; right: -14px; top: -16px; }
+.rows { display: grid; gap: 20px; }
+
+.flow { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 60px; align-items: start; }
+.step { position: relative; }
+.node.tall { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 30px; min-height: 236px; padding: 28px 26px; }
+.node.tall .ic { width: 56px; height: 56px; }
+.node.tall strong { font-size: 34px; }
+.node.tall small { font-size: 26px; margin-top: 8px; }
+.arrow { position: absolute; left: -54px; top: 106px; width: 48px; height: 24px; opacity: 0; transition: opacity .55s ease; }
+.arrow.on { opacity: 1; }
+.arrow path, .link { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+marker path { fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step .notes { margin-top: 32px; }
+.step .note { font-size: 26px; }
+
+.loop { position: relative; height: 516px; }
+.loop > svg, .blocks > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loop .node, .blocks .node { position: absolute; }
+.loop .node strong { font-size: 32px; } .loop .node small { font-size: 25px; }
+.blocks { position: relative; }
+.lk { position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 112px; padding: 3px 6px; border-radius: 8px; background: rgba(245, 242, 240, .93); font-size: 21px; line-height: 1.2; text-align: center; color: var(--ink-2); }
+.lk.level { transform: translate(-50%, 14px); background: none; }
+.lk.beside { transform: translateY(-50%); max-width: 300px; background: none; }
+
+.stack { display: grid; gap: 18px; }
+.layer { display: grid; grid-template-columns: 1040px 1fr; gap: 64px; align-items: center; }
+.layer .node { width: 930px; min-height: 108px; padding: 18px 30px; }
+.layer .node strong { font-size: 31px; } .layer .node small { font-size: 25px; }
+
+/* ───────── Side by side ───────── */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: stretch; }
+.card { position: relative; display: flex; flex-direction: column; padding: 38px 42px; border-radius: 28px; background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); }
+.card h3 { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 500; }
+.card.plain h3 { color: var(--primary); }
+.card.bad h3 { color: var(--rust); } .card.good h3 { color: var(--green); }
+.card.good { border-color: rgba(47, 107, 79, .38); }
+.card h3 .mk { margin-left: auto; }
+.card > p { margin: 26px 0; padding: 22px 26px; border-radius: 16px; background: var(--surface-2); font-size: 29px; line-height: 1.45; }
+.card ul { display: grid; gap: 12px; font-size: 27px; line-height: 1.35; }
+.card li { display: flex; gap: 14px; }
+.card li .ic { flex: none; margin-top: 2px; }
+.pro .ic { color: var(--green); } .con .ic { color: var(--rust); }
+.card .notes { margin-top: auto; padding-top: 28px; }
+
+/* ───────── Pause questions ───────── */
+.quiz { padding: 30px 38px; border-radius: 28px; background: var(--surface); border: 2px solid var(--primary); box-shadow: var(--shadow); }
+.quiz h3 { font-size: 32px; line-height: 1.3; font-weight: 400; color: var(--primary); }
+.opts { display: grid; gap: 11px; margin-top: 20px; }
+.opts button { padding: 14px 24px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); font-size: 26px; line-height: 1.32; text-align: left; transition: border-color .2s, background .2s; }
+.opts button:not(:disabled):hover { border-color: var(--primary); background: #fff; }
+.opts button:disabled { cursor: default; color: var(--ink-2); }
+.opts .right { border-color: var(--green); background: rgba(47, 107, 79, .12); color: var(--ink) !important; font-weight: 500; }
+.opts .wrong { border-color: var(--rust); background: rgba(166, 56, 38, .08); }
+.why { margin-top: 16px; font-size: 25px; line-height: 1.4; min-height: 106px; color: var(--ink); }
+.why:empty::before { content: 'Choose an answer to carry on.'; color: var(--muted); }
+.free .why:empty::before { content: 'Choose an answer to carry on, or press next to skip.'; }
+
+/* ───────── Cover, chapters, end ───────── */
+.cover { display: grid; grid-template-columns: 860px 1fr; gap: 88px; align-items: center; padding-bottom: 60px; }
+.cover .kick, .cardtext .kick { font-size: 29px; }
+h1 { margin: 22px 0 0 -5px; font-size: 118px; line-height: 1.02; font-weight: 300; letter-spacing: -.025em; color: var(--primary); }
+.lead { margin-top: 28px; font-size: 38px; line-height: 1.42; color: var(--ink-2); max-width: 1240px; }
+.big { display: inline-flex; align-items: center; gap: 18px; margin-top: 52px; padding: 26px 48px; border: 0; border-radius: 99px; background: var(--primary); color: #fff; font-size: 34px; font-weight: 500; }
+.big:hover { background: #274850; }
+.big svg { width: 34px; height: 34px; fill: currentColor; }
+.fine { margin-top: 24px; font-size: 26px; color: var(--muted); }
+.story { padding: 46px 50px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 30px; line-height: 1.5; }
+.story p + p { margin-top: 24px; }
+.story .bubble { width: fit-content; margin-left: auto; padding: 16px 28px; border-radius: 26px 26px 6px 26px; background: var(--primary); color: #fff; }
+h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: balance; }
+.toc { display: grid; gap: 17px; margin-top: 24px; }
+.toc li { display: flex; gap: 20px; font-size: 28px; line-height: 1.35; }
+.toc b { flex: none; width: 1.1em; font: 500 28px/1.35 'Ubuntu', sans-serif; color: var(--rust); }
+.end { display: grid; align-items: center; padding-bottom: 70px; }
+.end h2 { margin-top: 16px; font-size: 78px; }
+.end h2.ask-you { max-width: 1480px; font-size: 64px; line-height: 1.24; }
+.recap { display: grid; gap: 22px; margin-top: 44px; max-width: 1560px; font-size: 32px; line-height: 1.42; }
+.recap li { display: flex; gap: 22px; }
+.recap .ic { flex: none; margin-top: 5px; color: var(--green); }
+.acts { display: flex; gap: 20px; }
+.acts .big { font-size: 30px; padding: 23px 42px; text-decoration: none; }
+.big.quiet { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 2px var(--line); }
+.big.quiet:hover { background: var(--surface-2); }
+
+.after { display: none; margin-top: 30px; font-size: 32px; color: var(--ink-2); }
+
+/* ───────── Inside the course: the page around it already tells the story and leads on ───────── */
+.embed { --bar: 66px; }
+.embed .story:not(:has(.toc)), .embed .acts a { display: none; }
+.embed .cover:not(:has(.toc)) { grid-template-columns: 1fr; }
+.embed .after { display: block; }
+.embed .segs { height: 16px; } .embed .segs button { height: 16px; padding: 5px 0; } .embed .btns { height: 48px; } .embed .btns button { height: 42px; min-width: 42px; }
+
+.cover:not(:has(.story)) { grid-template-columns: 1fr; }
+
+/* ───────── Captions and the player ───────── */
+.cap { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: max-content; max-width: 1240px; padding: 14px 30px; border-radius: 18px; background: rgba(30, 47, 52, .92); color: #fff; font-size: 31px; line-height: 1.38; text-align: center; text-wrap: balance; }
+.cap[hidden] { display: none; }
+.ctl { position: fixed; inset: auto 0 0; height: var(--bar); padding: 0 18px; background: var(--surface); border-top: 1px solid var(--line); }
+.segs { display: flex; gap: 3px; height: 20px; align-items: center; }
+.segs button { flex: 1; height: 20px; padding: 7px 0; border: 0; background: none; }
+.segs span { display: block; height: 6px; border-radius: 4px; background: rgba(51, 90, 100, .18); overflow: hidden; }
+.segs span i { display: block; width: 0; height: 100%; background: var(--primary); }
+.btns { display: flex; align-items: center; gap: 6px; height: 60px; }
+.btns button { display: grid; place-items: center; min-width: 46px; height: 46px; border: 0; border-radius: 14px; background: none; color: var(--primary); }
+.btns button:hover:not(:disabled) { background: var(--surface-2); }
+.btns button:disabled { opacity: .3; cursor: default; }
+.btns svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#play { background: var(--primary); color: #fff; border-radius: 50%; }
+#play .i-play { fill: currentColor; }
+#play .i-pause, .playing #play .i-play { display: none; }
+.playing #play .i-pause { display: block; }
+.btns .txt { padding: 0 14px; font-size: 16px; font-weight: 500; }
+.btns .txt[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.where { margin-left: 10px; font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btns .gap { flex: 1; }
+@media (max-width: 640px) {
+  .segs { gap: 1px; }
+  .ctl { padding: 0 10px; } .btns { gap: 2px; } .btns button { min-width: 40px; } .btns .txt { padding: 0 4px; }
+  #play { width: 46px; } .where { flex: none; margin-left: 6px; font-size: 14px; }
+  #cc { font-size: 0; align-content: center; } #cc::after { content: "CC"; font-size: 16px; } #cc[aria-pressed="false"]::after { text-decoration: line-through; }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+
+/* ───────── Paper: one slide a page, everything shown ───────── */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; }
+  .deck, .stage { position: static; transform: none !important; width: auto; height: auto; overflow: visible; }
+  .slide { position: relative; width: 1920px; height: 1080px; visibility: visible; opacity: 1; break-after: page; overflow: hidden; }
+  .cover, .end { display: grid; align-items: center; }
+  .cover { grid-template-columns: 860px 1fr; gap: 88px; }
+  .r, .arrow { opacity: 1; transform: none; }
+  .ctl, .cap, .logo, .big, .sky { display: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="deck" aria-label="Working well: plan, remember, verify, rewind slides"><div class="sky" aria-hidden="true"></div><div class="stage" id="stage">
+<section class="slide cover active" aria-label="Start"><div class="covertext"><p class="kick">Claude Code · Lesson 2 of 3 · IT and software</p><h1 class="long">Working well: plan, remember, verify, rewind</h1><p class="lead">Run a session that explores and plans first, uses project memory, proves its work and recovers from wrong turns.</p><button type="button" class="big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Start with sound</button><p class="fine">3 minutes, with a question along the way</p></div>
+<aside class="story"><p class="kick">In this lesson</p><ol class="toc"><li><b>1</b><span>Explore, plan, build against a check, commit</span></li><li><b>2</b><span>See the plan before any file changes</span></li><li><b>3</b><span>Write down only what the code cannot say</span></li><li><b>4</b><span>“Done”, says Claude. Is it?</span></li><li><b>5</b><span>Put the check inside the request</span></li><li><b>6</b><span>Old tasks cost you on every turn</span></li><li><b>7</b><span>Rewind makes bold tries cheap</span></li></ol></aside></section>
+<section class="slide " data-i="1" aria-label="Explore, plan, build against a check, commit"><header><p class="kick">Lesson 2 · Working well: plan, remember, verify, rewind</p><h2>Explore, plan, build against a check, commit</h2></header><div class="pic"><div class="flow" style="--n:5"><div class="step"><div class="node t-teal r tall" data-at="5.1"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25" /> <path d="M15.4 15.4L20 20" /></svg><div><strong>Explore</strong><small>read, ask questions</small></div></div><ol class="notes"></ol></div><div class="step"><div class="node t-plum r tall" data-at="9.84"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20M4.5 6.5h.75M4.5 12h.75M4.5 17.5h.75" /></svg><div><strong>Plan</strong><small>agree the approach</small></div><span class="mk" data-at="9.84">1</span></div><svg class="arrow" data-at="9.84" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="9.84"><b>1</b><span>The cheapest place to catch a wrong approach.</span></li></ol></div><div class="step"><div class="node t-sand r tall" data-at="13.49"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 7.5L4 12l4.5 4.5M15.5 7.5L20 12l-4.5 4.5M13.5 5l-3 14" /></svg><div><strong>Implement</strong><small>small steps</small></div></div><svg class="arrow" data-at="13.49" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"></ol></div><div class="step"><div class="node t-green r tall" data-at="15.3"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 3.5h5M10.5 3.5v6L5 18.5a1.5 1.5 0 0 0 1.3 2.25h11.4A1.5 1.5 0 0 0 19 18.5L13.5 9.5v-6M7.75 15h8.5" /></svg><div><strong>Verify</strong><small>tests, typecheck</small></div><span class="mk" data-at="15.3">2</span></div><svg class="arrow" data-at="15.3" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="15.3"><b>2</b><span>A check that passes or fails, not &quot;looks fine&quot;.</span></li></ol></div><div class="step"><div class="node t-slate r tall" data-at="16.65"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6.5" cy="5.5" r="2" /> <circle cx="6.5" cy="18.5" r="2" /> <circle cx="17.5" cy="7" r="2" /> <path d="M6.5 7.5v9M17.5 9c0 3.6-2.4 4.5-5.5 4.5-2.6 0-4.6.8-5.5 3" /></svg><div><strong>Commit</strong><small>message and PR</small></div><span class="mk" data-at="16.65">3</span></div><svg class="arrow" data-at="16.65" viewBox="0 0 48 24" aria-hidden="true"><path d="M2 12h40M33 4l9 8-9 8"/></svg><ol class="notes"><li class="note r" data-at="16.65"><b>3</b><span>Small, reviewed commits a teammate can follow.</span></li></ol></div></div></div></section>
+<section class="slide " data-i="2" aria-label="See the plan before any file changes"><header><p class="kick">Lesson 2 · Working well: plan, remember, verify, rewind</p><h2>See the plan before any file changes</h2></header><div class="pic"><div class="side"><div class="win terminal" style="--fs:27.7px"><div class="bar"><i></i><i></i><i></i><span>relay: plan mode</span></div><div class="body"><div class="ln user" data-at="0.1"><i>›</i><span class="tx">/plan retry failed webhook deliveries</span><span class="mk" data-at="0.1">1</span></div><div class="ln agent"><i>●</i><span class="tx">Read server/webhooks/send.ts</span></div><div class="ln agent"><i>●</i><span class="tx">Read server/lib/queue.ts</span></div><div class="ln out"><span class="tx">Plan:</span></div><div class="ln out"><span class="tx">1. Add a backoff helper: how long to wait before attempt n</span></div><div class="ln out"><span class="tx">2. Requeue a failed delivery, up to five attempts</span></div><div class="ln out"><span class="tx">3. Show the attempts on the deliveries page</span></div><div class="ln out"><span class="tx">4. Tests for the helper and the worker</span></div><div class="ln ask" data-at="6.06"><i>?</i><span class="tx">Approve the plan:</span><span class="mk" data-at="6.06">2</span></div><div class="ln out"><span class="tx">1. Yes, and use auto mode</span></div><div class="ln out"><span class="tx">2. Yes, manually approve edits</span></div><div class="ln out" data-at="11.16"><span class="tx">3. No, keep planning</span><span class="mk" data-at="11.16">3</span></div></div></div><ol class="notes col"><li class="note r" data-at="0.1"><b>1</b><span>/plan with a description starts planning on that task.</span></li><li class="note r" data-at="6.06"><b>2</b><span>Nothing is edited until you choose.</span></li><li class="note r" data-at="11.16"><b>3</b><span>Choose this to correct the plan before any code exists.</span></li></ol></div></div></section>
+<section class="slide " data-i="3" aria-label="Write down only what the code cannot say"><header><p class="kick">Lesson 2 · Working well: plan, remember, verify, rewind</p><h2>Write down only what the code cannot say</h2></header><div class="pic"><div class="side"><div class="win editor code" style="--fs:25.3px"><div class="bar"><i></i><i></i><i></i><span>CLAUDE.md</span></div><div class="body"><div class="ln out" data-line="1"><span class="tx"># Commands</span></div><div class="ln out" data-line="2"><span class="tx">- Install: npm install</span></div><div class="ln out" data-line="3"><span class="tx">- All tests: npm test</span></div><div class="ln out" data-line="4"><span class="tx">- One test file: npx vitest run path/to/file.test.ts</span></div><div class="ln out" data-line="5"><span class="tx">- Typecheck: npm run typecheck</span></div><div class="ln gap"></div><div class="ln out" data-line="7"><span class="tx"># Conventions</span></div><div class="ln out" data-line="8"><span class="tx">- API errors use httpError() from server/lib/errors.ts, never raw strings</span></div><div class="ln out" data-line="9"><span class="tx">- Background work goes through server/lib/queue.ts, never setTimeout</span></div><div class="ln out" data-line="10"><span class="tx">- server/legacy/ is still live, but do not copy its patterns</span></div><div class="ln gap"></div><div class="ln out" data-line="12"><span class="tx"># Gotchas</span></div><div class="ln out" data-line="13"><span class="tx">- Integration tests need DATABASE_URL, see .env.example</span></div><div class="ln out" data-line="14"><span class="tx">- server/db/migrations/ belongs to the data team: never edit it</span></div></div></div><ol class="notes col"><li class="note r" data-at="7.2" data-from="1" data-to="5"><b>1</b><span>The exact commands that prove the work</span></li><li class="note r" data-at="11.14" data-from="7" data-to="10"><b>2</b><span>Where the code misleads</span></li><li class="note r" data-at="13.77" data-from="12" data-to="14"><b>3</b><span>What lives only in people’s heads</span></li></ol></div></div></section>
+<section class="slide " data-i="4" aria-label="“Done”, says Claude. Is it?"><header><p class="kick">Lesson 2 · Working well: plan, remember, verify, rewind</p><h2>“Done”, says Claude. Is it?</h2></header><div class="pic"><div class="split"><div><div class="win terminal wraps" style="--fs:25px"><div class="bar"><i></i><i></i><i></i><span>relay: claude</span></div><div class="body"><div class="ln user"><i>›</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">retry failed webhook deliveries</span></div><div class="ln agent"><i>●</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">Edit server/webhooks/send.ts</span></div><div class="ln agent"><i>●</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">Write server/webhooks/backoff.ts</span></div><div class="ln agent"><i>●</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">Edit web/src/pages/Deliveries.tsx</span></div><div class="ln agent"><i>●</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">Edit web/src/api.ts</span></div><div class="ln out" data-at="5.38"><span class="tx" style="padding-left:2ch;text-indent:-2ch">Done. Failed deliveries are now retried with backoff.</span><span class="mk" data-at="5.38">1</span></div><div class="ln dim" data-at="8.48"><span class="tx" style="padding-left:2ch;text-indent:-2ch">No test, build or typecheck was run.</span><span class="mk" data-at="8.48">2</span></div></div></div><ol class="notes under"><li class="note r" data-at="5.38"><b>1</b><span>A confident summary is not evidence.</span></li><li class="note r" data-at="8.48"><b>2</b><span>Nothing that passes or fails has been run.</span></li></ol></div><section class="quiz r" data-at="11.58"><h3>Claude edited four files and says the retries are done. It ran nothing. What is the most likely state of the work?</h3><div class="opts"><button type="button" data-ok="0" data-why="Strong models still make mistakes. The problem is that nothing was there to catch them.">It is almost certainly correct; the model rarely errs</button><button type="button" data-ok="1" data-why="Without a test, build or typecheck to run, the agent can only judge by appearance, so you become the test suite.">It may look right, but nothing has checked that it works</button><button type="button" data-ok="0" data-why="Agents often write working code. The point is that nobody has verified it.">It is broken, because agents cannot write working code</button><button type="button" data-ok="0" data-why="A confident summary is a claim, not evidence. Ask for the command and its output.">It is fine, because Claude would say if it was unsure</button></div><p class="why" aria-live="polite"></p></section></div></div></section>
+<section class="slide " data-i="5" aria-label="Put the check inside the request"><header><p class="kick">Lesson 2 · Working well: plan, remember, verify, rewind</p><h2>Put the check inside the request</h2></header><div class="pic"><div class="compare"><section class="card bad"><h3><svg class="ic" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg>No way to check<span class="mk" data-at="0.1">1</span></h3><p>retry failed webhook deliveries</p><ul><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>Done means it looks done</span></li><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>You become the test suite</span></li></ul><ol class="notes"><li class="note r" data-at="0.1"><b>1</b><span>Claude stops when the work looks finished.</span></li></ol></section><section class="card good"><h3><svg class="ic" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg>A check it can run<span class="mk" data-at="2.95">2</span></h3><p>retry failed webhook deliveries.<br>write a failing test first: a 503, then a 200, must<br>end as delivered after two attempts. then make it<br>pass. run npm test and npm run typecheck<br>and paste the output when you finish.</p><ul><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Pass or fail, not opinion</span></li><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Evidence you can read in seconds</span></li></ul><ol class="notes"><li class="note r" data-at="2.95"><b>2</b><span>It loops on real failures and shows its proof.</span></li></ol></section></div></div></section>
+<section class="slide " data-i="6" aria-label="Old tasks cost you on every turn"><header><p class="kick">Lesson 2 · Working well: plan, remember, verify, rewind</p><h2>Old tasks cost you on every turn</h2></header><div class="pic"><div class="stack"><div class="layer"><div class="node t-sand r" data-at="0.2" style="margin-left:0px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.4A7.5 7.5 0 1 1 20 11.5zM8.5 10h7M8.5 13.25h4.5" /></svg><div><strong>Conversation</strong><small>prompts and replies</small></div><span class="mk" data-at="22.37">1</span></div><ol class="notes"><li class="note r" data-at="22.37"><b>1</b><span>Grows with every turn; /clear starts a fresh one.</span></li></ol></div><div class="layer"><div class="node t-teal r" data-at="0.4" style="margin-left:22px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" /> <path d="M14 3.5V8h4.5" /></svg><div><strong>Files and outputs</strong><small>reads, test logs</small></div><span class="mk" data-at="16.34">2</span></div><ol class="notes"><li class="note r" data-at="16.34"><b>2</b><span>Large outputs fill the window fastest.</span></li></ol></div><div class="layer"><div class="node t-plum r" data-at="0.6" style="margin-left:44px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.75 4.25a5 5 0 0 0-5.9 6.55L3.9 15.75a2.1 2.1 0 0 0 3 3l4.95-4.95a5 5 0 0 0 6.55-5.9l-2.9 2.9-2.75-.6-.6-2.75z" /></svg><div><strong>Skills and tools</strong><small>names, descriptions</small></div></div><ol class="notes"></ol></div><div class="layer"><div class="node t-green r" data-at="0.8" style="margin-left:66px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19.25V5.5a2 2 0 0 1 2-2h12v13.75H7a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h12M9 7.5h6" /></svg><div><strong>CLAUDE.md</strong><small>loaded every session</small></div><span class="mk" data-at="0.1">3</span></div><ol class="notes"><li class="note r" data-at="0.1"><b>3</b><span>Reloaded for every new conversation, so lasting rules belong here.</span></li></ol></div><div class="layer"><div class="node t-slate r" data-at="1" style="margin-left:88px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.47 9.32L21.14 10.55L21.14 13.45L18.47 14.68L18.47 14.68L19.48 17.44L17.44 19.48L14.68 18.47L14.68 18.47L13.45 21.14L10.55 21.14L9.32 18.47L9.32 18.47L6.56 19.48L4.52 17.44L5.53 14.68L5.53 14.68L2.86 13.45L2.86 10.55L5.53 9.32L5.53 9.32L4.52 6.56L6.56 4.52L9.32 5.53L9.32 5.53L10.55 2.86L13.45 2.86L14.68 5.53L14.68 5.53L17.44 4.52L19.48 6.56L18.47 9.32z" /> <circle cx="12" cy="12" r="3" /></svg><div><strong>System instructions</strong><small>from Claude Code</small></div></div><ol class="notes"></ol></div></div></div></section>
+<section class="slide " data-i="7" aria-label="Rewind makes bold tries cheap"><header><p class="kick">Lesson 2 · Working well: plan, remember, verify, rewind</p><h2>Rewind makes bold tries cheap</h2></header><div class="pic"><div class="side"><div class="win terminal" style="--fs:30px"><div class="bar"><i></i><i></i><i></i><span>relay: /rewind</span></div><div class="body"><div class="ln user"><i>›</i><span class="tx">/rewind</span></div><div class="ln ask" data-at="2.85"><i>?</i><span class="tx">Rewind to: &quot;send deliveries in batches of ten&quot;</span><span class="mk" data-at="2.85">1</span></div><div class="ln out"><span class="tx">1. Restore code and conversation</span></div><div class="ln out"><span class="tx">2. Restore conversation</span></div><div class="ln out" data-at="6.88"><span class="tx">3. Restore code</span><span class="mk" data-at="6.88">2</span></div><div class="ln out"><span class="tx">4. Summarize from here</span></div><div class="ln out"><span class="tx">5. Summarize up to here</span></div><div class="ln out"><span class="tx">6. Never mind</span></div><div class="ln dim" data-at="10.91"><span class="tx">Files changed only by shell commands are not restored</span><span class="mk" data-at="10.91">3</span></div></div></div><ol class="notes col"><li class="note r" data-at="2.85"><b>1</b><span>Pick the prompt you want to go back to.</span></li><li class="note r" data-at="6.88"><b>2</b><span>Undo the file edits but keep what you learned in the chat.</span></li><li class="note r" data-at="10.91"><b>3</b><span>Use git for anything a command changed.</span></li></ol></div></div></section>
+<section class="slide end" data-i="8" aria-label="What to remember"><div><p class="kick">Lesson 2 · What to remember</p><h2>Working well: plan, remember, verify, rewind</h2><ul class="recap"><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Explore, plan, implement against a check, then commit. Plan mode, with Shift+Tab or /plan, shows you the approach before any file is edited.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>CLAUDE.md is read at the start of every session. Keep it short: check commands, hidden conventions, off-limits areas.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Give every task something that passes or fails, and ask for the command and its output, not a summary.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Use /clear between unrelated tasks. Use /rewind to go back to an earlier prompt, and git for anything a command changed.</span></li></ul><div class="acts"><a class="big" href="lesson-3-it.html">Next: Lesson 3</a><button type="button" class="big quiet" id="again">Watch again</button><a class="big quiet" href="../index.html">All slides</a></div><p class="after">The quick check below finishes the lesson.</p></div></section>
+<img class="logo" src="../../logo.png" alt="Nebula KnowLab">
+<p class="cap" id="cap" hidden></p>
+</div></main>
+<nav class="ctl" aria-label="Player">
+<div class="segs" id="segs"></div>
+<div class="btns">
+<button type="button" id="prev" aria-label="Previous slide" title="Previous slide (left arrow)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" id="play" aria-label="Play" title="Play or pause (space)"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+<button type="button" id="next" aria-label="Next slide" title="Next slide (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<span class="where" id="where" aria-live="polite"></span>
+<span class="gap"></span>
+<button type="button" id="speed" class="txt" aria-label="Speed" title="Speed">1×</button>
+<button type="button" id="cc" class="txt" aria-pressed="true" title="Captions (C)">Captions</button>
+<button type="button" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div></nav>
+<script id="data" type="application/json">[{"title":"Explore, plan, build against a check, commit","audio":"../../media/narration/5253931ec58a86.mp3","caps":[[0,"Jumping straight to code is how agents solve the wrong problem with great confidence."],[5,"Exploring first means Claude reads the relevant code before it decides anything."],[9.74,"Planning means you see the approach while it is still cheap to change."],[13.39,"Then it implements and checks the work against something that passes or fails."],[17.91,"For a typo, skip the plan."],[20.31,"For a feature across several files, the plan pays for itself."]]},{"title":"See the plan before any file changes","audio":"../../media/narration/105ef186ceb89d.mp3","caps":[[0,"In plan mode Claude reads files and runs commands to explore, then presents a plan and waits."],[5.96,"You get three choices: approve and let it work in auto mode,"],[9.63,"approve but check each edit yourself, or keep planning and say what to change."],[14.46,"Control G opens the plan in your editor."],[17.55,"One caution: a shell command run while planning can still change files."]]},{"title":"Write down only what the code cannot say","audio":"../../media/narration/b799f80696c050.mp3","caps":[[0,"Every line in this file takes a little attention on every task, so keep it short, well under two hundred lines."],[7.1,"Include the exact commands that prove work is correct,"],[10.53,"the places where the code misleads, and decisions that live only in people's heads."],[15.85,"Leave out the folder layout and anything else Claude reads in seconds."],[20.1,"The init command drafts a first version for you to trim."]]},{"title":"“Done”, says Claude. Is it?","audio":"../../media/narration/2062f5576ae1e9.mp3","caps":[[0,"This is the most common way a session goes wrong, so predict it before you see it."],[5.28,"An agent stops when the work looks finished, and looking finished is not the same as being finished."],[11.48,"Think about what Claude had to go on at this point, and what you would have wanted it to have."]]},{"title":"Put the check inside the request","audio":"../../media/narration/79122c779cf375.mp3","caps":[[0,"The fix is to put a check into the request."],[2.85,"Ask Claude to write a failing test first, implement until it passes,"],[7.07,"run the typecheck, and show you the commands with their output."],[11.04,"Now when something breaks, it reads the error and fixes it before telling you it is finished."],[16.45,"For a page that must look a certain way, a screenshot beside the design can be the check."]]},{"title":"Old tasks cost you on every turn","audio":"../../media/narration/66d80e4c4d0a1e.mp3","caps":[[0,"The context window is everything Claude is holding in mind: your memory file,"],[5.06,"tool descriptions, the conversation, and every file and command output it has read."],[10.58,"Current models have a very large window and compact on their own, so running out is rare."],[16.24,"But a session carrying three old tasks pays for them on every turn, and gets distracted by them."],[22.27,"So clear between tasks."]]},{"title":"Rewind makes bold tries cheap","audio":"../../media/narration/e045bc2db54880.mp3","caps":[[0,"Checkpoints make bold experiments cheap."],[2.75,"Try the ambitious approach, and if it goes badly,"],[5.81,"rewind to the prompt before it and restore the code, the conversation, or both."],[10.81,"Two limits matter: files changed only by shell commands are not restored, and checkpoints do not replace git."],[17.8,"And if you have corrected the same mistake twice, rewind or clear and write one better prompt rather than a third correction."]]},{"title":"What to remember","hold":0}]</script>
+<script>
+(() => {
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const data = JSON.parse($('data').textContent)
+  const stage = $('stage')
+  const slides = [...document.querySelectorAll('.slide')] // 0 is the cover; slide n uses data[n - 1]
+  const last = slides.length - 1
+  const audio = new Audio()
+  const ahead = new Audio() // fetches the next recording while this one plays
+  audio.preload = ahead.preload = 'auto'
+  const speeds = [1, 1.25, 1.5, 0.75]
+  let speed = 0
+  let now = 0
+  let playing = false
+  let held = 0 // seconds spent on a slide that has no recording
+  let tick = 0
+  let leaving = 0
+  let captions = true
+  let broken = false
+
+  /* ── inside the course (?embed) ──
+     The page around the slides hears when they play, so only one voice speaks at a time, and gets each
+     answer, because the course keeps the record. There a question cannot be skipped, as in the course's
+     own steps, unless it was answered before (?answered). */
+  const ask = new URLSearchParams(location.search)
+  const embed = ask.has('embed') && parent !== window
+  let free = !embed || ask.has('answered')
+  const tell = (message) => embed && parent.postMessage({ slides: true, ...message }, location.origin)
+  if (embed) {
+    document.documentElement.classList.add('embed')
+    if (ask.get('cc') === '0') captions = false
+    $('cc').setAttribute('aria-pressed', captions)
+    addEventListener('message', (e) => {
+      if (e.source === parent && e.origin === location.origin && e.data === 'pause-slides') pause()
+    })
+  }
+  document.documentElement.classList.toggle('free', free)
+
+  /* ── fit the stage above the player ── */
+  const fit = () => {
+    const box = stage.parentElement.getBoundingClientRect()
+    const k = Math.min(box.width / 1920, box.height / 1080)
+    stage.style.transform = `translate(${(box.width - 1920 * k) / 2}px, ${(box.height - 1080 * k) / 2}px) scale(${k})`
+  }
+  addEventListener('resize', fit)
+  fit()
+
+  /* ── one segment a slide ── */
+  const segs = data.map((d, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.title = d.title
+    b.setAttribute('aria-label', `Go to slide ${i + 1}: ${d.title}`)
+    b.innerHTML = '<span><i></i></span>'
+    b.onclick = () => go(i + 1, true)
+    $('segs').append(b)
+    return b.querySelector('i')
+  })
+
+  const info = () => data[now - 1]
+  const hasQuestion = () => slides[now].querySelector('.quiz:not(.done)')
+  const time = () => (info()?.audio && !broken ? audio.currentTime : held)
+  const length = () => (info()?.audio ? audio.duration || info().caps.at(-1)[0] + 4 : info()?.hold || 0)
+
+  /* ── show what the voice has reached ── */
+  function paint(t) {
+    const s = slides[now]
+    const timed = [...s.querySelectorAll('[data-at]')]
+    let newest = -1
+    for (const el of timed) {
+      const on = t >= Number(el.dataset.at)
+      el.classList.toggle('on', on)
+      if (on && el.matches('.mk')) newest = Math.max(newest, Number(el.dataset.at))
+    }
+    for (const el of timed) if (el.matches('.mk, .ln')) el.classList.toggle('now', newest >= 0 && Number(el.dataset.at) === newest)
+    const code = s.querySelector('.code')
+    if (code) {
+      const lit = [...s.querySelectorAll('.note.on[data-from]')].at(-1)
+      const same = lit ? [...s.querySelectorAll('.note.on[data-from]')].filter((n) => n.dataset.at === lit.dataset.at) : []
+      code.classList.toggle('focus', !!lit)
+      for (const l of code.querySelectorAll('[data-line]')) l.classList.toggle('lit', same.some((n) => +l.dataset.line >= +n.dataset.from && +l.dataset.line <= +n.dataset.to))
+    }
+    const caps = info()?.caps
+    const line = captions && caps && caps.findLast(([at]) => t >= at)
+    $('cap').hidden = !line
+    if (line && $('cap').textContent !== line[1]) $('cap').textContent = line[1]
+    segs.forEach((el, i) => (el.style.width = i < now - 1 ? '100%' : i > now - 1 ? '0' : `${Math.min(100, (t / (length() || 1)) * 100)}%`))
+  }
+
+  function loop(at) {
+    if (!playing) return
+    const d = info()
+    if (d && !d.audio && d.hold) {
+      held += ((at - (tick || at)) / 1000) * speeds[speed]
+      tick = at
+      if (held >= d.hold) return go(now + 1, true)
+    }
+    paint(time())
+    requestAnimationFrame(loop)
+  }
+
+  function setPlaying(on) {
+    if (playing !== on) tell({ playing: on })
+    playing = on
+    document.body.classList.toggle('playing', on)
+    $('play').setAttribute('aria-label', on ? 'Pause' : 'Play')
+    tick = 0
+    if (on) requestAnimationFrame(loop)
+  }
+
+  function play() {
+    clearTimeout(leaving)
+    if (now === 0) return go(1, true)
+    const d = info()
+    if (!d.audio && !d.hold) return
+    if (d.audio) {
+      if (audio.ended) return hasQuestion() ? go(now, true) : go(now + 1, true)
+      audio.playbackRate = speeds[speed]
+      audio.play().then(() => setPlaying(true), (e) => { if (e.name !== 'AbortError') setPlaying(false) })
+    } else setPlaying(true)
+  }
+  function pause() {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+  }
+
+  function go(to, start) {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+    to = Math.max(0, Math.min(last, to))
+    const waiting = free ? -1 : slides.findIndex((s) => s.querySelector('.quiz:not(.done)'))
+    if (waiting >= 0 && to > waiting) {
+      // stay on (or go to) the question; if it is already open, show all of it
+      if (now === waiting) return paint(Infinity)
+      to = waiting
+    }
+    now = to
+    held = 0
+    broken = false
+    slides.forEach((s, i) => s.classList.toggle('active', i === now))
+    const d = info()
+    if (d?.audio) {
+      audio.src = d.audio
+      const after = data.slice(now).find((x) => x.audio)
+      if (after) ahead.src = after.audio
+    }
+    paint(0)
+    $('where').textContent = now ? `${now} of ${last}` : ''
+    $('prev').disabled = now === 0
+    $('next').disabled = now === last
+    $('play').disabled = now === last
+    history.replaceState(null, '', now ? `#${now}` : location.pathname + location.search)
+    if (start) play()
+  }
+
+  audio.addEventListener('ended', () => {
+    setPlaying(false)
+    paint(Infinity)
+    if (!hasQuestion()) leaving = setTimeout(() => go(now + 1, true), 900)
+  })
+  audio.addEventListener('error', () => {
+    if (!info()?.audio) return
+    // no recording: show the whole slide and its words, and let the learner move on by hand
+    broken = true
+    setPlaying(false)
+    paint(Infinity)
+    $('cap').hidden = false
+    $('cap').textContent = 'The sound for this slide could not be loaded. Use the arrows to carry on.'
+  })
+
+  /* ── pause questions ── */
+  for (const ask of document.querySelectorAll('.quiz')) {
+    ask.addEventListener('click', (e) => {
+      const b = e.target.closest('.opts button')
+      if (!b || ask.classList.contains('done')) return
+      ask.classList.add('done')
+      const ok = b.dataset.ok === '1'
+      tell({ step: now - 1, answer: b.textContent })
+      for (const o of ask.querySelectorAll('.opts button')) {
+        o.disabled = true
+        if (o.dataset.ok === '1') o.classList.add('right')
+      }
+      if (!ok) b.classList.add('wrong')
+      pause()
+      ask.querySelector('.why').textContent = `${ok ? 'Yes.' : 'Not quite.'} ${b.dataset.why}`
+      $('next').focus()
+    })
+  }
+
+  /* ── controls ── */
+  const toggle = () => (playing ? pause() : play())
+  const captionsOnOff = () => {
+    captions = !captions
+    $('cc').setAttribute('aria-pressed', captions)
+    paint(audio.ended ? Infinity : time())
+  }
+  const fullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
+  $('start').onclick = () => go(1, true)
+  $('again').onclick = () => {
+    free = true
+    document.documentElement.classList.add('free')
+    for (const ask of document.querySelectorAll('.quiz.done')) {
+      ask.classList.remove('done')
+      ask.querySelector('.why').textContent = ''
+      for (const o of ask.querySelectorAll('button')) { o.disabled = false; o.classList.remove('right', 'wrong') }
+    }
+    go(1, true)
+  }
+  $('play').onclick = toggle
+  $('prev').onclick = () => go(now - 1, true)
+  $('next').onclick = () => go(now + 1, true)
+  $('cc').onclick = captionsOnOff
+  $('full').onclick = fullScreen
+  $('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length
+    audio.playbackRate = speeds[speed]
+    $('speed').textContent = `${speeds[speed]}×`
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const onButton = e.target.closest?.('button')
+    if (e.key === ' ' && !onButton) toggle()
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown') go(now + 1, true)
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(now - 1, true)
+    else if (e.key === 'Home') go(1, true)
+    else if (e.key === 'c' || e.key === 'C') captionsOnOff()
+    else if (e.key === 'f' || e.key === 'F') fullScreen()
+    else return
+    e.preventDefault()
+  })
+  let touch = null
+  stage.addEventListener('touchstart', (e) => (touch = [e.touches[0].clientX, e.touches[0].clientY]), { passive: true })
+  stage.addEventListener('touchend', (e) => {
+    if (!touch) return
+    const dx = e.changedTouches[0].clientX - touch[0]
+    const dy = e.changedTouches[0].clientY - touch[1]
+    touch = null
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(now + (dx < 0 ? 1 : -1), true)
+  })
+
+  // a link such as index.html#12 opens on that slide, paused (browsers allow sound only after a click)
+  go(Number(/^#(\d+)$/.exec(location.hash)?.[1] ?? 0), false)
+  window.deck = { go, audio, paint, get now() { return now } }
+})()
+</script>
+</body>
+</html>
