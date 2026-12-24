@@ -222,6 +222,8 @@ export async function saveUpload(owner: string, name: string, data: Uint8Array) 
   await fs.writeFile(f, data)
 }
 
+export const removeUpload = (owner: string, name: string) => fs.rm(uploadPath(owner, name), { force: true })
+
 export async function readUpload(owner: string, name: string): Promise<Buffer | null> {
   try {
     return await fs.readFile(uploadPath(owner, name))

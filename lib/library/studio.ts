@@ -49,6 +49,13 @@ export async function sapi<T>(url: string, init?: Parameters<typeof api>[1]): Pr
   }
 }
 
+/** For a button shown to everyone: signs out whoever is signed in. A demo visitor goes to the sign-in page and keeps their progress for a new account. */
+export async function signInOrOut() {
+  const auth = await api<{ user: unknown }>('/api/auth').catch(() => null)
+  if (auth?.user) await signOut()
+  else location.replace(`${location.origin}/login`)
+}
+
 export async function signOut() {
   await api('/api/auth', { method: 'DELETE' }).catch(() => {})
   // a full page load, so nothing from the signed-in session stays in memory

@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { authenticate, demo, type SignInState } from '@/app/login/actions'
+import { landing } from '@/lib/landing'
 import { toggleTheme } from '@/lib/theme'
 import { pointer } from '@/lib/pointer'
 import { ARROW_P } from '@/lib/data'
@@ -69,7 +70,7 @@ export default function LoginScreen() {
       .then((d: { user: { role: string } | null; devAdminCode: string | null }) => {
         if (!live) return
         // already signed in: go straight to the right side of the app
-        if (d.user) location.replace(d.user.role === 'admin' ? (wanted.startsWith('/') && !wanted.startsWith('//') ? wanted : '/studio') : wanted.startsWith('/') && !wanted.startsWith('//') && !wanted.startsWith('/studio') ? wanted : '/')
+        if (d.user) location.replace(landing(wanted, d.user.role))
         else {
           if (wanted.startsWith('/studio')) setSide('admin')
           setFrom(wanted)

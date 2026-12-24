@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { FormError, endSession, signInAccount, signUp, startDemo, type FieldErrors } from '@/lib/server/accounts'
 import { ApiError } from '@/lib/server/errors'
+import { landing } from '@/lib/landing'
 
 /* ───────── Sign in and create account ─────────
    Both forms post here. The server checks everything, starts the session and
@@ -15,13 +16,6 @@ export interface SignInState {
   name: string
   errors: FieldErrors
   message: string
-}
-
-/** Only ever send people to a page of this site, and learners never to the Studio. */
-function target(from: unknown, role: 'learner' | 'admin'): string {
-  const f = typeof from === 'string' && /^\/(?!\/)[\w\-./?=&%[\]]*$/.test(from) ? from : ''
-  if (role === 'admin') return f || '/studio'
-  return f && !f.startsWith('/studio') ? f : '/'
 }
 
 export async function authenticate(_prev: SignInState, form: FormData): Promise<SignInState> {
@@ -38,7 +32,7 @@ export async function authenticate(_prev: SignInState, form: FormData): Promise<
       await endSession()
       return { status: 'failed', email, name, errors: {}, message: 'This is a learner account. Use the Learner tab to sign in.' }
     }
-    to = target(form.get('from'), session.role)
+    to = landing(form.get('from'), session.role)
   } catch (e) {
     if (e instanceof FormError) return { status: Object.keys(e.fields).length ? 'invalid' : 'failed', email, name, errors: e.fields, message: e.message }
     if (e instanceof ApiError) return { status: 'failed', email, name, errors: {}, message: e.message }

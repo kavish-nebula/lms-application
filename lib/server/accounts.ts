@@ -1,6 +1,6 @@
 import 'server-only'
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { ApiError } from './errors'
 import { validLearnerId } from './store'
 import { Collection, serverSecret } from './library/files'
@@ -24,6 +24,8 @@ export interface Account {
   /** the learner record this account's progress is kept in */
   learnerId: string
   createdAt: string
+  /** goes up when an admin signs out, so every older session cookie stops working (absent: 0) */
+  session?: number
 }
 
 export interface Session {
@@ -54,11 +56,12 @@ const hashPassword = (password: string, salt: string) =>
 const sign = (body: string) => createHmac('sha256', `session|${serverSecret()}`).update(body).digest('base64url')
 
 function seal(a: Account): string {
-  const body = Buffer.from(JSON.stringify({ a: a.id, l: a.learnerId, r: a.role, n: a.name, e: a.email, exp: Date.now() + SESSION_DAYS * 86_400_000 })).toString('base64url')
+  const body = Buffer.from(JSON.stringify({ a: a.id, v: a.session ?? 0, exp: Date.now() + SESSION_DAYS * 86_400_000 })).toString('base64url')
   return `${body}.${sign(body)}`
 }
 
-function unseal(token: string | undefined): Session | null {
+/** The account a cookie was made for, and the session version it was made at. */
+function unseal(token: string | undefined): { accountId: string; version: number } | null {
   if (!token) return null
   const [body, mac] = token.split('.')
   if (!body || !mac) return null
@@ -67,17 +70,19 @@ function unseal(token: string | undefined): Session | null {
   if (want.length !== got.length || !timingSafeEqual(want, got)) return null
   try {
     const p = JSON.parse(Buffer.from(body, 'base64url').toString('utf8')) as Record<string, unknown>
-    if (typeof p.a !== 'string' || typeof p.l !== 'string' || typeof p.n !== 'string' || typeof p.e !== 'string' || typeof p.exp !== 'number' || p.exp < Date.now()) return null
-    if (!validLearnerId(p.l)) return null
-    return { accountId: p.a, learnerId: p.l, role: p.r === 'admin' ? 'admin' : 'learner', name: p.n, email: p.e }
+    if (typeof p.a !== 'string' || typeof p.exp !== 'number' || p.exp < Date.now()) return null
+    return { accountId: p.a, version: typeof p.v === 'number' ? p.v : 0 }
   } catch {
     return null
   }
 }
 
-/** Who is signed in on this request, or null. */
+/** Who is signed in on this request, or null. The role comes from the account as it is now, not from the cookie. */
 export async function currentSession(): Promise<Session | null> {
-  return unseal((await cookies()).get(SESSION_COOKIE)?.value)
+  const s = unseal((await cookies()).get(SESSION_COOKIE)?.value)
+  const a = s && (await accounts.get(s.accountId))
+  if (!a || (a.session ?? 0) !== s.version) return null
+  return { accountId: a.id, learnerId: a.learnerId, role: a.role, name: a.name, email: a.email }
 }
 
 async function startSession(a: Account) {
@@ -90,6 +95,9 @@ async function startSession(a: Account) {
 
 export async function endSession() {
   const jar = await cookies()
+  const s = await currentSession()
+  // an admin's old cookies stop working everywhere, not only in this browser
+  if (s?.role === 'admin') await accounts.update(s.accountId, (a) => void (a.session = (a.session ?? 0) + 1))
   jar.delete(SESSION_COOKIE)
   jar.delete(ANON_COOKIE)
   jar.delete(DEMO_COOKIE)
@@ -113,19 +121,28 @@ export function adminCode(): { code: string | null; dev: boolean } {
 
 const sameText = (a: string, b: string) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest())
 
-/* ── wrong-password guesses are limited per email and across everyone ── */
+/* ── wrong-password guesses are limited per email and address, and per address ──
+   Never across everyone: then a stranger could lock people out. An address can be faked when no proxy
+   sets it, so one email (or the admin code) also has a much higher limit over all addresses together. */
 
 const g = globalThis as unknown as { __nklSignInTries?: Map<string, number[]> }
 const tries: Map<string, number[]> = g.__nklSignInTries ?? (g.__nklSignInTries = new Map<string, number[]>())
-const LIMIT = { max: 8, windowMs: 10 * 60 * 1000 }
+const LIMIT = { max: 8, perAddress: 80, perTarget: 100, windowMs: 10 * 60 * 1000 }
 
-function guard(key: string) {
+/** Where the request came from: the last hop, added by our own proxy (or by Next when there is none). */
+const address = async () => (await headers()).get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown'
+
+/** Counts a try before it is checked, so guesses sent side by side all count. Call the result when the try was right. */
+async function guard(what: string) {
+  const from = `${await address()}|`
+  const key = from + what
   const now = Date.now()
   for (const [k, v] of tries) if (!v.some((t) => now - t < LIMIT.windowMs)) tries.delete(k)
   const mine = (tries.get(key) ?? []).filter((t) => now - t < LIMIT.windowMs)
-  const everyone = [...tries.values()].reduce((n, v) => n + v.filter((t) => now - t < LIMIT.windowMs).length, 0)
-  if (mine.length >= LIMIT.max || everyone >= LIMIT.max * 10) throw new ApiError('Too many attempts. Wait a few minutes and try again.', 429)
-  return () => tries.set(key, [...mine, now])
+  const count = (match: (k: string) => boolean) => [...tries].reduce((n, [k, v]) => n + (match(k) ? v.filter((t) => now - t < LIMIT.windowMs).length : 0), 0)
+  if (mine.length >= LIMIT.max || count((k) => k.startsWith(from)) >= LIMIT.perAddress || count((k) => k.endsWith(`|${what}`)) >= LIMIT.perTarget) throw new ApiError('Too many attempts. Wait a few minutes and try again.', 429)
+  tries.set(key, [...mine, now])
+  return () => tries.delete(key)
 }
 
 export interface FieldErrors {
@@ -161,11 +178,12 @@ export async function signUp(raw: { name: unknown; email: unknown; password: unk
   if (wantsAdmin && !code) fields.code = 'Enter the admin code your organisation gave you.'
   if (code) {
     const want = adminCode().code
-    const miss = guard('admin-code')
-    if (!want || !sameText(code, want)) {
-      miss()
-      fields.code = 'That admin code is not right.'
-    } else role = 'admin'
+    const right = await guard('admin-code')
+    if (!want || !sameText(code, want)) fields.code = 'That admin code is not right.'
+    else {
+      right()
+      role = 'admin'
+    }
   }
   if (Object.keys(fields).length) throw new FormError(fields)
   if (await accounts.get(idOf(email))) throw new FormError({ email: 'There is already an account with this email. Sign in instead.' })
@@ -201,16 +219,13 @@ export async function signInAccount(raw: { email: unknown; password: unknown }):
   if (!password) fields.password = 'Enter your password.'
   if (Object.keys(fields).length) throw new FormError(fields)
 
-  const miss = guard(email)
+  const right = await guard(email)
   const account = await accounts.get(idOf(email))
   // the same work and the same answer whether the email or the password is wrong
   const given = await hashPassword(password.slice(0, 200), account?.salt ?? 'no-such-account')
   const ok = !!account && timingSafeEqual(given, Buffer.from(account.hash, 'hex'))
-  if (!ok) {
-    miss()
-    throw new FormError({}, 'That email and password do not match an account.')
-  }
-  tries.delete(email)
+  if (!ok) throw new FormError({}, 'That email and password do not match an account.')
+  right()
   await startSession(account)
   return { accountId: account.id, learnerId: account.learnerId, role: account.role, name: account.name, email }
 }

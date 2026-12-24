@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { HttpError } from './http'
 import { sapi } from './studio'
+import { toast } from '@/components/shell/ui'
 
 /* ───────── Autosave for the Studio editors ─────────
    The editor keeps a working copy of a document. Every change is saved a
@@ -129,9 +130,19 @@ export function useDraft<Doc, Rec extends { updatedAt: string; draft: Doc }, Pay
       removeEventListener('beforeunload', warn)
       clearTimeout(L.timer)
       // leaving the editor inside the app (a link, the back button): send what is still unsaved
-      if (L.doc && L.saved !== L.seq && !L.stopped) {
-        void fetch(url, { method: 'PUT', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ draft: L.doc, base: L.base }) }).catch(() => {})
+      if (!L.doc || L.saved === L.seq || L.stopped) return
+      const { doc, seq, inflight } = L
+      const send = async () => {
+        // a save still running gives the next one its `base`, and may already hold everything
+        if (inflight) await inflight
+        clearTimeout(L.timer)
+        if (L.saved === seq) return
+        const body = JSON.stringify({ draft: doc, base: L.base })
+        // `keepalive` outlives the tab, but browsers refuse it above 64 KB
+        const res = L.stopped ? null : await fetch(url, { method: 'PUT', keepalive: new Blob([body]).size < 60_000, headers: { 'content-type': 'application/json' }, body }).catch(() => null)
+        if (!res?.ok) toast('Your last changes could not be saved. Open the editor again and check them.', 'error')
       }
+      void send()
     }
   }, [url])
 

@@ -1,7 +1,8 @@
 import type { NextRequest } from 'next/server'
 import { learnerId } from '@/lib/server/learner'
 import { MAX_UPLOAD_BYTES, capstoneFor, prepareWork } from '@/lib/server/library/paths'
-import { saveUpload } from '@/lib/server/library/files'
+import { removeUpload, saveUpload } from '@/lib/server/library/files'
+import { getSubmission } from '@/lib/server/library/submissions'
 import { ApiError } from '@/lib/server/errors'
 import { assertSameOrigin, errorResponse, noStore } from '@/lib/server/http'
 
@@ -38,8 +39,15 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/capstone/[i
       file: file ? { name: file.name, size: file.size, type: file.type } : null,
     })
     // the file is stored first, so a recorded hand-in always has its file
-    if (work.attempt.kind === 'file' && file) await saveUpload(work.owner, work.storedAs, new Uint8Array(await file.arrayBuffer()))
-    await work.record()
+    const stored = work.attempt.kind === 'file' && !!file
+    try {
+      if (stored) await saveUpload(work.owner, work.storedAs, new Uint8Array(await file.arrayBuffer()))
+      await work.record()
+    } catch (e) {
+      // a refused hand-in leaves no file behind (unless it was recorded and something after that failed)
+      if (stored && !(await getSubmission(work.owner))?.attempts.some((a) => a.file?.stored === work.storedAs)) await removeUpload(work.owner, work.storedAs)
+      throw e
+    }
     return Response.json(await capstoneFor(lid, id), { headers: noStore })
   } catch (e) {
     return errorResponse(e)

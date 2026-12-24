@@ -41,7 +41,13 @@ export async function workFor(lid: string, capstoneId: string, parts: Submission
   return out
 }
 
-export const MAX_ATTEMPTS = 10
+const MAX_UNREVIEWED = 10
+
+/** Hand-ins are limited between reviews, not in total: each time a reviewer asks for changes, the learner can hand in again. */
+export function checkAttemptsLeft(sub: Submission) {
+  const seen = sub.reviews.at(-1)?.at ?? ''
+  if (sub.status === 'submitted' && sub.attempts.filter((a) => a.at > seen).length >= MAX_UNREVIEWED) throw new ApiError(`You have handed this in ${MAX_UNREVIEWED} times since it was last reviewed. Wait for your reviewer’s feedback, then you can hand it in again.`, 409)
+}
 
 /** Add an attempt to a learner's work on one part (creating the record on the first hand-in). */
 export async function addAttempt(
@@ -70,7 +76,7 @@ export async function addAttempt(
   }
   const done = await submissions.update(id, (sub) => {
     if (sub.status === 'meets') throw new ApiError('This has already been accepted.', 409)
-    if (sub.attempts.length >= MAX_ATTEMPTS) throw new ApiError('You have handed this in the maximum number of times. Ask your reviewer for help.', 409)
+    checkAttemptsLeft(sub)
     sub.attempts.push(attempt)
     sub.status = 'submitted'
     sub.learnerName = who.name
@@ -99,6 +105,7 @@ export const waitingCount = async () => (await submissions.list()).filter((s) =>
 export async function submissionDetail(id: string): Promise<SubmissionDetail> {
   const sub = await submissions.get(id)
   if (!sub) throw new ApiError('There is no such submission.', 404)
+  await repairCertificate(sub)
   const cap = await liveCapstone(sub.capstoneId)
   const final = sub.part === 'final'
   const ms = cap?.doc.milestones.find((m) => m.key === sub.part)
@@ -147,6 +154,13 @@ export async function reviewSubmission(by: string, id: string, raw: { status?: u
   return submissionDetail(id)
 }
 
+/** An accepted final project whose certificate was never written (a crash at the wrong moment) gets it when its page is next opened. */
+export async function repairCertificate(sub: Submission | null) {
+  if (sub?.part !== 'final' || sub.status !== 'meets') return
+  // the page still opens if this fails again; the next visit tries once more
+  await issueCertificate(sub, sub.reviews.at(-1)?.by ?? '').catch((e) => console.error('[certificate]', e))
+}
+
 async function issueCertificate(sub: Submission, by: string) {
   const id = certificateId(sub.learnerId, sub.capstoneId)
   if (await certificates.get(id)) return
@@ -156,7 +170,7 @@ async function issueCertificate(sub: Submission, by: string) {
   const live = (await liveModules()).filter((m) => !m.archived)
   const plan = buildPath(cap?.doc.milestones ?? [], live.map((m) => ({ id: m.id, prerequisites: m.doc.labels.prerequisites })))
   const mods = plan.moduleIds.filter((m) => finishedOrKnown(rec?.modules?.[m])).map((id) => live.find((m) => m.id === id)!)
-  await certificates.create({
+  const made = await certificates.create({
     id,
     learnerName: sub.learnerName,
     capstoneId: sub.capstoneId,
@@ -165,7 +179,12 @@ async function issueCertificate(sub: Submission, by: string) {
     modules: mods.map((m) => ({ title: m.doc.title, minutes: m.doc.labels.minutes })),
     skills: [...new Set(mods.flatMap((m) => m.doc.labels.teaches))].slice(0, 30),
     reviewedBy: by,
+  }).catch(async (e) => {
+    // someone opening the page at the same moment may have issued it already
+    if (await certificates.get(id)) return null
+    throw e
   })
+  if (!made) return
   await learners.update(sub.learnerId, (r) => {
     r.certificates = [...new Set([...(r.certificates ?? []), id])]
   })

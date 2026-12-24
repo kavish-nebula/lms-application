@@ -7,9 +7,10 @@
 // same Studio APIs an author uses: create, save, send for review, publish. Running it
 // twice does nothing the second time.
 
+import { adminLogin } from './admin-login.mjs'
+
 const BASE = process.argv[2] || 'http://localhost:3001'
-const EMAIL = process.argv[3] || 'admin@nebula.test'
-const PASSWORD = process.argv[4] || 'nebula-admin-1'
+const { EMAIL, PASSWORD } = adminLogin(BASE)
 const CODE = process.argv[5] || 'admin'
 // set UPDATE=1 to publish a new version of modules that are already live
 const UPDATE = process.env.UPDATE === '1'
@@ -489,8 +490,8 @@ async function publishModule(doc) {
   const saved = must(await call('PUT', `/api/studio/modules/${id}`, { draft: doc, base: cur.module.updatedAt }), 'Save module')
   const errors = saved.issues.filter((i) => i.level === 'error')
   if (errors.length) throw new Error(`"${doc.title}" has problems:\n  ${errors.map((e) => e.text).join('\n  ')}`)
-  must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'submit', note: 'First content: web development basics.' }), 'Send for review')
-  must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'publish' }), 'Publish')
+  const sent = must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'submit', note: 'First content: web development basics.' }), 'Send for review')
+  must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'publish', base: sent.module.updatedAt }), 'Publish')
   console.log(`  published: ${doc.title}`)
   return id
 }

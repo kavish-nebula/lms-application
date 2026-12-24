@@ -730,7 +730,7 @@ export default function ModuleEditor({ id }: { id: string }) {
                   <button className="cx-btn ghost sm" onClick={close} disabled={busy}>
                     Cancel
                   </button>
-                  <button className="cx-btn sm" disabled={busy} onClick={() => void confirmed({ type: 'publish' }, 'Published. Learners can see it now.')}>
+                  <button className="cx-btn sm" disabled={busy} onClick={() => void confirmed({ type: 'publish', base: rec?.updatedAt }, 'Published. Learners can see it now.')}>
                     {busy ? 'Publishing…' : 'Publish'}
                   </button>
                 </>

@@ -66,9 +66,10 @@ export default function LearnerShell({ children }: { children: React.ReactNode }
                 Progress stays in this browser
               </span>
             </div>
-            <button className="cx-link" onClick={() => void signOut()}>
+            {/* not a sign-out: the new account takes over what they did in the demo */}
+            <a href="/login" className="cx-link">
               <Svg d={I.logout} /> Create an account or sign in
-            </button>
+            </a>
           </>
         ) : null
       }

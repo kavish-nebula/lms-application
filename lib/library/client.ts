@@ -73,8 +73,8 @@ class HttpError extends Error {
   }
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${player.get().base}${path}`, {
+async function api<T>(path: string, init?: RequestInit, base = player.get().base): Promise<T> {
+  const res = await fetch(`${base}${path}`, {
     cache: 'no-store',
     ...init,
     headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
@@ -82,6 +82,16 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const body = (await res.json().catch(() => ({}))) as T & { error?: string }
   if (!res.ok) throw new HttpError(body.error || `Request failed (${res.status})`, res.status)
   return body
+}
+
+// goes up each time a module is opened, so a reply meant for an earlier page is recognised and dropped
+let opened = 0
+// one change at a time: replies then always arrive in the order the learner acted
+let queue: Promise<unknown> = Promise.resolve()
+function inTurn<T>(fn: () => Promise<T>): Promise<T> {
+  const run = queue.then(fn)
+  queue = run.catch(() => {})
+  return run
 }
 
 const untouched = (d: ModulePayload) => {
@@ -92,8 +102,11 @@ const untouched = (d: ModulePayload) => {
 const firstOpenTopic = (d: ModulePayload) => Math.max(0, d.module.concept.videos.findIndex((v) => !d.progress.videos.includes(v.stepId)))
 
 export async function loadPlayer(base: string) {
+  const mine = ++opened
+  queue = Promise.resolve()
   player.update((s) => {
     s.base = base
+    s.busy = false
     s.status = 'loading'
     s.error = ''
     s.data = null
@@ -109,7 +122,7 @@ export async function loadPlayer(base: string) {
   })
   try {
     const data = await api<ModulePayload>('')
-    if (player.get().base !== base) return
+    if (mine !== opened) return
     player.update((s) => {
       s.data = data
       s.status = 'ready'
@@ -121,6 +134,7 @@ export async function loadPlayer(base: string) {
       s.dir = 1
     })
   } catch (e) {
+    if (mine !== opened) return
     player.update((s) => {
       s.status = e instanceof HttpError && e.status === 404 ? 'missing' : 'error'
       s.error = (e as Error).message
@@ -129,13 +143,16 @@ export async function loadPlayer(base: string) {
 }
 
 export async function send(ev: ModuleEvent, quiet = false): Promise<EventResult | null> {
+  const mine = opened
+  const { base } = player.get()
   if (!quiet)
     player.update((s) => {
       s.busy = true
       s.notice = null
     })
   try {
-    const r = await api<EventResult>('/event', { method: 'POST', body: JSON.stringify(ev) })
+    const r = await inTurn(() => api<EventResult>('/event', { method: 'POST', body: JSON.stringify(ev) }, base))
+    if (mine !== opened) return null
     player.update((s) => {
       // the module was republished while this page was open: start again from its first stage
       if (s.data && s.data.module.version !== r.module.version) {
@@ -152,7 +169,7 @@ export async function send(ev: ModuleEvent, quiet = false): Promise<EventResult 
     })
     return r
   } catch (e) {
-    if (!quiet)
+    if (!quiet && mine === opened)
       player.update((s) => {
         s.busy = false
         s.notice = { kind: 'error', text: (e as Error).message }
@@ -264,8 +281,11 @@ export function toggleSheet(open?: boolean) {
 }
 
 export async function resetPlayer() {
+  const mine = opened
+  const { base } = player.get()
   try {
-    const data = await api<ModulePayload>('', { method: 'DELETE' })
+    const data = await inTurn(() => api<ModulePayload>('', { method: 'DELETE' }, base))
+    if (mine !== opened) return
     player.update((s) => {
       s.data = data
       s.view = 'stage'
@@ -276,6 +296,7 @@ export async function resetPlayer() {
       s.notice = { kind: 'ok', text: data.preview ? 'Preview progress cleared.' : 'Progress cleared. You are back at the start of this module.' }
     })
   } catch (e) {
+    if (mine !== opened) return
     player.update((s) => {
       s.notice = { kind: 'error', text: (e as Error).message }
     })

@@ -385,8 +385,9 @@ function moduleFor(rec: LearnerRecord, src: Src, bucket: Bucket, out: Omit<LogEv
 
 const prefsOf = (rec: LearnerRecord): PlayerPrefs => ({ ...prefsFromStyles(rec.profile?.styles), ...(rec.prefs ?? {}) })
 
-/** Prerequisites that are published and not yet finished by this learner. */
-function lockOf(rec: LearnerRecord, prereqs: LiveModule[]): ModuleLock | null {
+/** Prerequisites that are published and not yet finished by this learner. A module they already finished never locks again. */
+function lockOf(rec: LearnerRecord, prereqs: LiveModule[], id: string): ModuleLock | null {
+  if (finishedOrKnown(rec.modules?.[id])) return null
   const missing = prereqs.filter((p) => !finishedOrKnown(rec.modules?.[p.id])).map((p) => ({ id: p.id, title: p.doc.title }))
   return missing.length ? { missing } : null
 }
@@ -676,7 +677,7 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
       lm.lastStage = 'quiz'
       p.quiz.push(attempt)
       // one line per question too, so Insights can show which quiz questions are missed most
-      for (const it of doc.quiz.variants[variant] ?? []) out.push({ actor: lid, verb: 'answered', object: { type: 'item', id: step(src, 'quiz', it.key) }, result: { success: !!attempt.items[it.key], tries: p.quiz.length }, context: ctx })
+      for (const it of doc.quiz.variants[variant] ?? []) out.push({ actor: lid, verb: 'answered', object: { type: 'item', id: step(src, 'quiz', it.key) }, result: { success: !!attempt.items[it.key], tries: p.quiz.filter((a) => a.variant === variant).length }, context: ctx })
       out.push({ actor: lid, verb: attempt.passed ? 'passed' : 'failed', object: { type: 'quiz', id: step(src, 'quiz') }, result: { success: attempt.passed, score: attempt.score, max: attempt.total, tries: p.quiz.length }, context: ctx })
       if (attempt.passed) finish('quiz')
       return { quiz: quizResultOf(src, attempt, quizVariant(doc, p)) }
@@ -755,7 +756,7 @@ async function load(lid: string, moduleId: string, bucket: Bucket): Promise<Modu
   const out: Omit<LogEvent, 'timestamp'>[] = []
   const { rec } = await learners.update(lid, (r) => void moduleFor(r, src, bucket, out))
   flush(bucket, out)
-  return payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs))
+  return payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))
 }
 
 async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleEvent): Promise<EventResult> {
@@ -778,7 +779,7 @@ async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleE
     // a new version was published since this learner's page loaded: the module restarts, and what they
     // just sent belonged to the old version, so it is not applied to the new one
     if (was !== undefined && was !== lm.version && ev.type !== 'dismiss-restart') return {} as Applied
-    const lock = lockOf(r, prereqs)
+    const lock = lockOf(r, prereqs, src.id)
     if (lock && ev.type !== 'dismiss-restart') throw new ApiError(`Finish ${lock.missing.map((m) => `“${m.title}”`).join(' and ')} first.`, 409)
     const applied = apply(lid, src, lm, ev, out)
     lm.updatedAt = new Date().toISOString()
@@ -790,7 +791,7 @@ async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleE
     return applied
   })
   flush(bucket, out)
-  const payload: EventResult = { ...(await payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs))), quiz: result.quiz, precheck: result.precheck }
+  const payload: EventResult = { ...(await payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))), quiz: result.quiz, precheck: result.precheck }
   // an item try: explain the option they picked (a wrong pick never reveals the answer)
   if ((ev.type === 'answer' || ev.type === 'solve') && !payload.reveals.items[ev.itemId]) {
     // a miss on a hands-on task: say so, without the answer
@@ -823,7 +824,7 @@ async function reset(lid: string, moduleId: string, bucket: Bucket): Promise<Mod
     if (old && bucket === 'modules') Object.assign(next, { completedAt: old.completedAt, completedVersion: old.completedVersion, precheck: old.precheck, startedAt: old.startedAt, known: old.known, own: old.own })
     all[src.id] = next
   })
-  return payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs))
+  return payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))
 }
 
 export const loadModule = (lid: string, moduleId: string) => load(lid, moduleId, 'modules')

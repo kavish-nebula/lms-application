@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { I, P, STAGE_ICON, Svg } from '@/components/module/kit'
 import { emptyItem, newKey, overviewLines } from '@/lib/library/rules'
 import { LEVELS, LEVEL_LABEL, type DocSection, type ItemDoc, type ModuleDoc, type StepDoc, type VideoDoc, type WorkedStepDoc } from '@/lib/library/types'
-import { Area, Blocks, FigureField, ItemEditor, Items, Lines, More, NarrationFields, Num, Pick, Tags, Text, Toggle, filledCount } from './fields'
+import { Area, Blocks, FigureField, ItemEditor, Items, Lines, More, NarrationFields, Num, Pick, Tags, Text, Toggle, TypedText, filledCount } from './fields'
 
 /* ───────── The ten parts of a module, as forms ─────────
    Each form edits the working draft through `edit`, which the editor saves
@@ -312,7 +312,7 @@ function Concept({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
                       </>
                     ) : null}
                     {s.kind === 'code' || s.kind === 'compare' ? (
-                      <Text
+                      <TypedText
                         label="Lines to highlight"
                         hint="Line numbers separated by commas, for example 2, 3."
                         value={s.highlight.join(', ')}

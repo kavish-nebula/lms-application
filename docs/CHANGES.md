@@ -264,7 +264,7 @@ APPROVE=1 node scripts/seed-ai.mjs
 - The second script records audio, so it needs Python, FFmpeg and the voice kit that comes with the `make-lesson-video` skill (folder `lesson-video-kit` in your user folder). Without them, add `NARRATE=0`: the browser then reads the narration aloud, and the audio overviews are missing.
 - Run the second line in Git Bash. In PowerShell, use `$env:APPROVE='1'; node scripts/seed-ai.mjs`.
 - `APPROVE=1` approves the field versions so they can be tried. Leave it out if a person should approve them first.
-- The scripts create a development admin account. Its details are at the top of each script.
+- On your own computer the scripts create a development admin account; its details are in `scripts/admin-login.mjs`. For any other address, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (or pass them as arguments).
 
 **To turn on Claude:** put the key in `.env.local` as `ANTHROPIC_API_KEY=...` and restart the app. Never put a key in a chat or a commit.
 

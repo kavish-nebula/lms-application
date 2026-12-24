@@ -62,6 +62,32 @@ export function Text({
   )
 }
 
+/** An input for a value kept in parsed form (numbers, a list of phrases): what is typed stays as typed until the field is left. */
+export function TypedInput({ value, onText, ...rest }: { value: string; onText: (v: string) => void } & Omit<React.ComponentProps<'input'>, 'value' | 'onChange' | 'onBlur'>) {
+  const [text, setText] = useState<string | null>(null)
+  return (
+    <input
+      className="ax-input"
+      {...rest}
+      value={text ?? value}
+      onChange={(e) => {
+        setText(e.target.value)
+        onText(e.target.value)
+      }}
+      onBlur={() => setText(null)}
+    />
+  )
+}
+
+export function TypedText({ value, onChange, max, ...b }: Base & { value: string; onChange: (v: string) => void; max: number }) {
+  const id = useId()
+  return (
+    <Shell id={id} {...b}>
+      <TypedInput id={id} value={value} maxLength={max} onText={onChange} />
+    </Shell>
+  )
+}
+
 const wordCount = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0)
 
 export function Area({
@@ -648,13 +674,12 @@ function HandsOnFields({ item, change }: { item: ItemDoc; change: (fn: (it: Item
                       placeholder="Shown to the learner: Says who the answer is for"
                       onChange={(e) => change((it) => void (it.criteria[i].label = e.target.value))}
                     />
-                    <input
-                      className="ax-input"
+                    <TypedInput
                       aria-label={`Criterion ${i + 1}: phrases that meet it`}
                       value={c.any.join(', ')}
                       maxLength={900}
                       placeholder="Phrases, separated by commas: audience, for a, reader"
-                      onChange={(e) => change((it) => void (it.criteria[i].any = e.target.value.split(',').map((x) => x.trimStart())))}
+                      onText={(v) => change((it) => void (it.criteria[i].any = v.split(',').map((x) => x.trimStart()).filter(Boolean)))}
                     />
                   </div>
                   <button type="button" className="cx-link danger" aria-label={`Remove criterion ${i + 1}`} onClick={() => change((it) => void it.criteria.splice(i, 1))}>

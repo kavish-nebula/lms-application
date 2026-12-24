@@ -2,6 +2,7 @@ import 'server-only'
 import type { CapstoneCard, CapstonePayload, LearnerPath, ModuleStanding, PathMilestone, PathPayload, PathStep, Submission, SubmissionAttempt, SubmissionKind } from '@/lib/library/types'
 import { SUBMISSION_KINDS } from '@/lib/library/types'
 import { buildPath, fitScore, milestoneOpen, schedule } from '@/lib/library/path'
+import { currentSession } from '@/lib/server/accounts'
 import { ApiError } from '@/lib/server/errors'
 import { learners, type LearnerRecord } from '@/lib/server/store'
 import { cleanLine, cleanText } from './clean'
@@ -9,7 +10,7 @@ import { liveCapstone, liveCapstones, type LiveCapstone } from './capstones'
 import { liveModules, type LiveModule } from './modules'
 import { progressOf, standingOf } from './player'
 import { randomBytes } from 'node:crypto'
-import { addAttempt, certificateId, getCertificate, submissionId, workFor } from './submissions'
+import { addAttempt, certificateId, checkAttemptsLeft, getCertificate, repairCertificate, submissionId, workFor } from './submissions'
 import { logEvent } from './log'
 
 /* ───────── A learner's path ─────────
@@ -112,9 +113,9 @@ async function journey(lid: string | null): Promise<Journey | null> {
   if (!cap) return null
   const lib = await library()
 
-  // the capstone was republished, or a module on the plan was unpublished: rebuild the plan (progress is per module, so nothing is lost)
+  // the capstone was republished, a module on the plan was unpublished, or one now needs a module that is not on it: rebuild the plan (progress is per module, so nothing is lost)
   let plan = rec.path
-  if (plan.capstoneVersion !== cap.version || plan.moduleIds.some((id) => !lib.ids.has(id))) {
+  if (plan.capstoneVersion !== cap.version || plan.moduleIds.some((id) => !lib.byId.get(id)?.doc.labels.prerequisites.every((p) => !lib.ids.has(p) || plan.moduleIds.includes(p)))) {
     const fresh = { ...planFor(cap, lib.mods), createdAt: plan.createdAt }
     rec = (
       await learners.update(lid, (r) => {
@@ -160,6 +161,7 @@ async function journey(lid: string | null): Promise<Journey | null> {
     submission: brief(work[m.key]),
     work: work[m.key] ?? null,
   }))
+  await repairCertificate(work.final ?? null)
   const finalOpen = steps.length > 0 && steps.every((s) => isDone(s.standing)) && milestones.every((m) => m.submission?.status === 'meets')
   return { rec, cap, plan, steps, milestones, finalOpen, finalWork: work.final ?? null, hours, weeks: plan2.total, minutesLeft: plan2.minutesLeft }
 }
@@ -237,6 +239,7 @@ export async function prepareWork(lid: string, capstoneId: string, part: unknown
   if (final ? !j.finalOpen : !ms!.open) throw new ApiError(final ? 'The final project opens when every module is finished and every milestone is accepted.' : 'This milestone opens when its modules are finished.', 409)
   const existing = final ? j.finalWork : ms!.work
   if (existing?.status === 'meets') throw new ApiError('This has already been accepted.', 409)
+  if (existing) checkAttemptsLeft(existing)
 
   const kind = SUBMISSION_KINDS.includes(input.kind as SubmissionKind) ? (input.kind as SubmissionKind) : null
   if (!kind) throw new ApiError('Choose how you are handing this in: a write-up, a link or a file.')
@@ -261,13 +264,15 @@ export async function prepareWork(lid: string, capstoneId: string, part: unknown
     file: kind === 'file' && input.file ? { name: safeName, size: input.file.size, type: cleanLine(input.file.type, 80), stored: storedAs } : null,
     note: cleanText(input.note, 500),
   }
+  // the name on the account is the one that goes on the certificate
+  const name = cleanLine((await currentSession())?.name, 60) || cleanLine(j.rec.profile?.name, 60) || 'Learner'
   return {
     attempt,
     /** where an uploaded file for this attempt is stored: uploads/<owner>/<storedAs> */
     owner: submissionId(lid, j.cap.id, final ? 'final' : ms!.key),
     storedAs,
     record: () =>
-      addAttempt({ lid, name: cleanLine(j.rec.profile?.name, 60) || 'Learner' }, { id: j.cap.id, version: j.cap.version, title: j.cap.doc.title }, { key: final ? 'final' : ms!.key, title: final ? 'Final project' : ms!.title }, attempt).then((sub) => {
+      addAttempt({ lid, name }, { id: j.cap.id, version: j.cap.version, title: j.cap.doc.title }, { key: final ? 'final' : ms!.key, title: final ? 'Final project' : ms!.title }, attempt).then((sub) => {
         logEvent({ actor: lid, verb: 'submitted', object: { type: 'capstone', id: `${j.cap.id}#${sub.part}` }, result: { tries: sub.attempts.length }, context: { capstoneId: j.cap.id, version: j.cap.version } })
         return sub
       }),

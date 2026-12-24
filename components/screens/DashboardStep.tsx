@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { store, useStore } from '@/lib/store'
 import { replay } from '@/lib/actions'
-import { signOut } from '@/lib/library/studio'
+import { signInOrOut } from '@/lib/library/studio'
 import { ARROW_P } from '@/lib/data'
 import Dashboard from '@/components/Dashboard'
 import { Ic } from '@/components/Ic'
@@ -38,7 +38,7 @@ export default function DashboardStep() {
         <button className="link" id="replay" onClick={replay}>
           Replay onboarding
         </button>
-        <button className="link" onClick={() => void signOut()}>
+        <button className="link" onClick={() => void signInOrOut()}>
           Sign in or out
         </button>
       </div>

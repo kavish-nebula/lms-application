@@ -18,12 +18,12 @@ import { resolve } from 'node:path'
 import { bindEdition } from './content/helpers.mjs'
 import { checkDoc, checkEdition, editionsFor } from './content/check.mjs'
 import { narrate, narrateEdition } from './narrate.mjs'
+import { adminLogin } from './admin-login.mjs'
 
 const { mergeEdition } = await import('../lib/library/editions.ts')
 
 const BASE = process.argv[2] || 'http://localhost:3001'
-const EMAIL = process.argv[3] || 'admin@nebula.test'
-const PASSWORD = process.argv[4] || 'nebula-admin-1'
+const { EMAIL, PASSWORD } = adminLogin(BASE)
 const CODE = process.argv[5] || 'admin'
 const UPDATE = process.env.UPDATE === '1'
 const NARRATE = process.env.NARRATE !== '0'
@@ -83,8 +83,8 @@ async function publishModule(doc) {
   if (errors.length) throw new Error(`"${doc.title}" has problems:\n  ${errors.map((e) => e.text).join('\n  ')}`)
   const warns = saved.issues.filter((i) => i.level === 'warning')
   if (warns.length) console.log(`  advice for ${doc.title}:\n    ${warns.map((e) => e.text).join('\n    ')}`)
-  must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'submit', note: 'AI tools series: researched content with pictures, narration and an audio overview.' }), 'Send for review')
-  must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'publish' }), 'Publish')
+  const sent = must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'submit', note: 'AI tools series: researched content with pictures, narration and an audio overview.' }), 'Send for review')
+  must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'publish', base: sent.module.updatedAt }), 'Publish')
   console.log(`  published: ${doc.title}`)
   return id
 }

@@ -108,6 +108,17 @@ export async function duplicateModule(by: string, id: string): Promise<ModuleRec
   })
 }
 
+/** Does `from` need `id`, directly or through others? */
+function reaches(from: string, id: string, needs: Map<string, string[]>, seen = new Set<string>()): boolean {
+  if (from === id) return true
+  if (seen.has(from)) return false
+  seen.add(from)
+  return (needs.get(from) ?? []).some((n) => reaches(n, id, needs, seen))
+}
+
+/** What every published module needs, as learners have it now. */
+const liveNeeds = async () => new Map((await liveModules()).map((m) => [m.id, m.doc.labels.prerequisites]))
+
 async function change<R>(id: string, fn: (rec: ModuleRecord) => R | Promise<R>, touch = true): Promise<{ rec: ModuleRecord; result: R }> {
   const out = await modules.update(id, async (rec) => {
     const r = await fn(rec)
@@ -134,9 +145,10 @@ export async function saveDraft(by: string, id: string, raw: unknown, base: unkn
     const all = await modules.list()
     const known = new Set(all.map((m) => m.id))
     // …and never one that (directly or through others) needs this module: a loop would lock them all for good
-    const needs = new Map(all.map((m) => [m.id, m.draft.labels.prerequisites]))
-    const reaches = (from: string, seen = new Set<string>()): boolean => from === id || (!seen.has(from) && (seen.add(from), (needs.get(from) ?? []).some((n) => reaches(n, seen))))
-    draft.labels.prerequisites = draft.labels.prerequisites.filter((p) => p !== id && known.has(p) && !reaches(p))
+    // both what the drafts say and what learners have now count
+    const live = await liveNeeds()
+    const needs = new Map(all.map((m) => [m.id, [...m.draft.labels.prerequisites, ...(live.get(m.id) ?? [])]]))
+    draft.labels.prerequisites = draft.labels.prerequisites.filter((p) => p !== id && known.has(p) && !reaches(p, id, needs))
     rec.draft = draft
     if (rec.status === 'published') rec.status = 'draft'
     const last = rec.history.at(-1)
@@ -150,7 +162,7 @@ export async function saveDraft(by: string, id: string, raw: unknown, base: unkn
 export type ModuleAction =
   | { type: 'submit'; note?: unknown }
   | { type: 'request-changes'; note?: unknown }
-  | { type: 'publish' }
+  | { type: 'publish'; base?: unknown }
   | { type: 'archive' }
   | { type: 'restore' }
   | { type: 'comment'; section: unknown; text: unknown }
@@ -186,12 +198,16 @@ export async function actOnModule(by: string, id: string, action: ModuleAction):
       }
       case 'publish': {
         if (rec.status !== 'in_review') throw new ApiError('Send the module for review before publishing it.', 409)
+        // the reviewer publishes the words they read, not a draft sent again since they opened it
+        if (action.base !== rec.updatedAt) throw new ApiError('This module has changed since you opened it. Reload the page and read it again, then publish it.', 409)
         const errors = errorsOf(checkModule(rec.draft))
         if (errors.length) throw new ApiError('This module still has problems that block publishing.', 409)
         if (rec.aiPending.length) throw new ApiError('AI-drafted sections must be checked by a person before publishing.', 409)
         if (rec.comments.some((c) => !c.resolved)) throw new ApiError('Resolve the open review comments before publishing.', 409)
         const submitted = [...rec.history].reverse().find((h) => h.action === 'submitted')
         if (submitted?.by === by && !selfReviewAllowed()) throw new ApiError('A module is published by someone other than the person who sent it for review.', 403)
+        const needs = await liveNeeds()
+        if (rec.draft.labels.prerequisites.some((p) => reaches(p, id, needs))) throw new ApiError('This module needs a published module that itself needs this one, so neither would open. Remove one of the two under “Modules to finish first”.', 409)
         const version: ModuleVersion = { moduleId: rec.id, version: rec.live + 1, publishedAt: now(), publishedBy: by, doc: rec.draft }
         await writeVersion(rec.id, version.version, version, true)
         rec.live = version.version
