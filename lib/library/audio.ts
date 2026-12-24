@@ -3,11 +3,12 @@
 import { useSyncExternalStore } from 'react'
 
 /* ───────── Sound in the module player ─────────
-   Three things can make sound, and they take turns:
+   Four things can make sound, and they take turns:
      voice     the narrator reading one step (a recording, or the browser's own voice when there is none)
      overview  the two-host audio overview of the module
+     slides    the narrated slides of a hook or a lesson (a page in a frame, with its own player)
      music     quiet background music for focus, turned down while anyone speaks
-   Starting the voice pauses the overview and the other way round, so two people
+   Starting the voice, the overview or the slides pauses the other two, so two people
    never talk at once. Nothing plays until the learner asks for it. */
 
 export interface AudioState {
@@ -61,7 +62,7 @@ export function setMusic(on: boolean) {
   if (on) {
     music ??= Object.assign(new Audio(MUSIC_SRC), { loop: true, volume: 0 })
     void music.play().catch(() => set({ music: false }))
-    fadeTo(state.voice || overviewPlaying ? QUIET : LOUD)
+    fadeTo(state.voice || othersPlaying() ? QUIET : LOUD)
   } else if (music) {
     fadeTo(0)
     const m = music
@@ -76,6 +77,9 @@ export function setMusic(on: boolean) {
 
 let overviewPlaying = false
 let pauseOverview: (() => void) | null = null
+let slidesPlaying = false
+let pauseSlides: (() => void) | null = null
+const othersPlaying = () => overviewPlaying || slidesPlaying
 
 export function overviewChannel(pause: () => void) {
   pauseOverview = pause
@@ -84,12 +88,34 @@ export function overviewChannel(pause: () => void) {
     playing(on: boolean) {
       overviewPlaying = on
       if (on && !state.voice?.startsWith('overview-')) stopVoice()
-      duck(on)
+      if (on) pauseSlides?.()
+      duck(on || slidesPlaying)
     },
     release() {
       if (pauseOverview === pause) pauseOverview = null
       overviewPlaying = false
-      duck(!!state.voice)
+      duck(!!state.voice || slidesPlaying)
+    },
+  }
+}
+
+/** The same for the narrated slides: they play in a frame, so the page tells us when they start and stop. */
+export function slidesChannel(pause: () => void) {
+  pauseSlides = pause
+  return {
+    playing(on: boolean) {
+      slidesPlaying = on
+      if (on) {
+        stopVoice()
+        pauseOverview?.()
+      }
+      duck(!!state.voice || othersPlaying())
+    },
+    release() {
+      if (pauseSlides !== pause) return
+      pauseSlides = null
+      slidesPlaying = false
+      duck(!!state.voice || othersPlaying())
     },
   }
 }
@@ -138,6 +164,7 @@ export function speak(id: string, text: string, src: string, onEnd?: () => void,
   if (prev?.onStop && (!opts.owner || prev.owner !== opts.owner)) prev.onStop()
   // the overview reading its own lines does not pause itself
   if (opts.owner !== 'overview') pauseOverview?.()
+  pauseSlides?.()
   current = { owner: opts.owner, onStop: opts.onStop }
   set({ voice: id })
   duck(true)
@@ -147,7 +174,7 @@ export function speak(id: string, text: string, src: string, onEnd?: () => void,
     finished = true
     current = null
     set({ voice: null })
-    duck(overviewPlaying)
+    duck(othersPlaying())
     onEnd?.()
   }
   if (src) {
@@ -177,7 +204,7 @@ export function stopVoice(quiet = false) {
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) window.speechSynthesis.cancel()
   if (state.voice) set({ voice: null })
-  duck(overviewPlaying)
+  duck(othersPlaying())
   if (!quiet) prev?.onStop?.()
 }
 
@@ -185,5 +212,6 @@ export function stopVoice(quiet = false) {
 export function stopAll() {
   stopVoice()
   pauseOverview?.()
+  pauseSlides?.()
   if (state.music) setMusic(false)
 }

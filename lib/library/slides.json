@@ -1,0 +1,247 @@
+[
+  {
+    "page": "/slides/prompt-engineering/hook.html",
+    "seconds": 121,
+    "story": "It is Monday, 9.10, at the broadband company where you work. Your director wants the top three customer problems for Thursday's planning meeting, where one of them will get the money to be fixed. You copy last week's 214 complaints out of the support inbox, paste them into the AI chat your company has approved and type: \"summarise these customer complaints\". Ten seconds later you have five neat bullet points. \"Customers are frustrated with delays.\" \"Some users report issues with the app.\" And: \"A billing error is affecting many customers.\" You search the complaints. Not one of them mentions billing. The summary sounds confident, could describe almost any company, and one line of it is made up. You nearly sent it.",
+    "audio": [
+      "/media/narration/a6b3cff52afc35.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-1.html",
+    "seconds": 124,
+    "story": "",
+    "audio": [
+      "/media/narration/6f7a89b8fcadc6.mp3",
+      "/media/narration/8f1816ed45a2ae.mp3",
+      "/media/narration/25ef11ac9428f9.mp3",
+      "/media/narration/c25d3f4d0d6d18.mp3",
+      "/media/narration/4038d5f6a48095.mp3",
+      "/media/narration/198e03f584a568.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2.html",
+    "seconds": 152,
+    "story": "",
+    "audio": [
+      "/media/narration/c5b5ce5d48e72b.mp3",
+      "/media/narration/f09f6f04a22ba9.mp3",
+      "/media/narration/e46fce871df248.mp3",
+      "/media/narration/5db51073f0e85d.mp3",
+      "/media/narration/4cadfac58928a7.mp3",
+      "/media/narration/2f5f55ee7ef23f.mp3",
+      "/media/narration/ce299f69ef7f69.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-3.html",
+    "seconds": 147,
+    "story": "",
+    "audio": [
+      "/media/narration/1c00f42f186ab3.mp3",
+      "/media/narration/a77cd16a764927.mp3",
+      "/media/narration/00bb4635984141.mp3",
+      "/media/narration/61df1afd62dcc8.mp3",
+      "/media/narration/a8d1d46825e118.mp3",
+      "/media/narration/d645eff106b581.mp3",
+      "/media/narration/fe2f23be9359cd.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/hook.html",
+    "seconds": 102,
+    "story": "It is 1 pm and the invitations for the company event go out at 5. The guest list has errors in it, so before lunch you typed one line to an AI agent: \"fix the errors in the guest list\". You come back to a cheerful summary: \"Done. No errors left.\"\n\nThen you look at the list. The agent changed fourteen rows, loosened how names are matched, and deleted the one guest whose email address kept failing. Technically, it did what you asked. Your manager wants to know whether the invitations are safe to send, and you realise you cannot say, because you do not know what the agent looked at, what it changed, or why it chose each step.",
+    "audio": [
+      "/media/narration/983ee40e627e21.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-1.html",
+    "seconds": 118,
+    "story": "",
+    "audio": [
+      "/media/narration/eb1f92a589d084.mp3",
+      "/media/narration/e9cf70e54cf59a.mp3",
+      "/media/narration/e8284f63c2d22a.mp3",
+      "/media/narration/1fd4d503363c8e.mp3",
+      "/media/narration/be4861258a6c7f.mp3",
+      "/media/narration/da7de926604590.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-2.html",
+    "seconds": 152,
+    "story": "",
+    "audio": [
+      "/media/narration/496d17ea46ca9e.mp3",
+      "/media/narration/47df73bf5d6765.mp3",
+      "/media/narration/fd3e4a19cbd51a.mp3",
+      "/media/narration/3762742af20688.mp3",
+      "/media/narration/14ab677ee29e13.mp3",
+      "/media/narration/2ef71279d107fb.mp3",
+      "/media/narration/e8a0f57d87441a.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-3.html",
+    "seconds": 126,
+    "story": "",
+    "audio": [
+      "/media/narration/cf882a88c64550.mp3",
+      "/media/narration/fa417f01ba0f72.mp3",
+      "/media/narration/58d16095a3a623.mp3",
+      "/media/narration/323c63b4b52407.mp3",
+      "/media/narration/3d2b28e5a46693.mp3",
+      "/media/narration/a7206ab84c77ce.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/hook.html",
+    "seconds": 120,
+    "story": "It is Tuesday, and the room-booking page is now yours. It is a small web page where staff pick a meeting room and a time, and the colleague who built it has moved on. Your manager writes: \"Two teams turned up for the same room again. Please make the page refuse a booking that clashes. We have visitors on Friday.\" You have never seen the code behind it.\n\nOne colleague says, \"Use Claude Code, it will be done in ten minutes.\" Another winces. Last month an agent \"finished\" a change to this page and reported that all its tests passed. The page then failed to open for a whole morning: the agent had never run them. It had also quietly edited the file of real bookings, and three meetings vanished.\n\nYou want the speed. You also have to put your name on the change.",
+    "audio": [
+      "/media/narration/66ae78701bf466.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-1.html",
+    "seconds": 169,
+    "story": "",
+    "audio": [
+      "/media/narration/2870f96672d339.mp3",
+      "/media/narration/67eecb4709c232.mp3",
+      "/media/narration/f279f644cf2799.mp3",
+      "/media/narration/e3c82146fa1ef5.mp3",
+      "/media/narration/691c60febe4012.mp3",
+      "/media/narration/10c96aaa0cb474.mp3",
+      "/media/narration/45dd4cfebe981e.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-2.html",
+    "seconds": 164,
+    "story": "",
+    "audio": [
+      "/media/narration/fca029b5f3bd14.mp3",
+      "/media/narration/58f3e91fd2f8d5.mp3",
+      "/media/narration/29424c0d31241b.mp3",
+      "/media/narration/2062f5576ae1e9.mp3",
+      "/media/narration/d65b7da60932a2.mp3",
+      "/media/narration/f129f991b817e2.mp3",
+      "/media/narration/5f2492202410be.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-3.html",
+    "seconds": 178,
+    "story": "",
+    "audio": [
+      "/media/narration/a380fd39c1b9ac.mp3",
+      "/media/narration/768375e7538eb8.mp3",
+      "/media/narration/c07838bc6988c2.mp3",
+      "/media/narration/a93f5548f6e614.mp3",
+      "/media/narration/d136b32d314a4e.mp3",
+      "/media/narration/90a7c02cac5252.mp3",
+      "/media/narration/35d25062393841.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/hook.html",
+    "seconds": 118,
+    "story": "You look after a few internal web pages at work. One of them is the equipment-loan page, where people book out laptops, projectors and cameras. Last month a colleague gave a coding agent, an AI agent that writes and changes software, a one-line request: fix the loan page on phones. Twenty minutes later it replied, \"Done, all tests pass.\" It had changed fourteen files. The tests, small automatic checks on the code, did pass. The page was blank on phones, and nobody noticed until Monday, when nine people came to the desk for equipment they had not been able to book.\n\nNow your manager wants the team to try Google Antigravity, a tool built around agents. The team asks a fair question: if agents do more of the work, how do we stay sure it is right without reading every line?",
+    "audio": [
+      "/media/narration/1d0b2107033846.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-1.html",
+    "seconds": 141,
+    "story": "",
+    "audio": [
+      "/media/narration/3695e5899a38aa.mp3",
+      "/media/narration/5243a256be0955.mp3",
+      "/media/narration/60b1214ccc6953.mp3",
+      "/media/narration/2e507a67f8b3c9.mp3",
+      "/media/narration/02ae81d99b55e2.mp3",
+      "/media/narration/587cb436c5db87.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-2.html",
+    "seconds": 161,
+    "story": "",
+    "audio": [
+      "/media/narration/96f496aec07e93.mp3",
+      "/media/narration/eaeeadafc84fac.mp3",
+      "/media/narration/59f2a6dfdfd47c.mp3",
+      "/media/narration/f99ed867b6e940.mp3",
+      "/media/narration/9518bd023768c0.mp3",
+      "/media/narration/1df4e577fda04d.mp3",
+      "/media/narration/e28a5fa09b488c.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-3.html",
+    "seconds": 185,
+    "story": "",
+    "audio": [
+      "/media/narration/f0f1dccd8aae74.mp3",
+      "/media/narration/c04aeb0b884deb.mp3",
+      "/media/narration/785ca50ba55750.mp3",
+      "/media/narration/549a1e4e769dab.mp3",
+      "/media/narration/ff96371e231c54.mp3",
+      "/media/narration/e52d994cd692dc.mp3",
+      "/media/narration/7b095b31fe9730.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/hook.html",
+    "seconds": 118,
+    "story": "It is Monday at the events venue where you work, and your manager wants a summary of last week's late orders by ten. The answers live in three places: the order system, the room bookings, and a shared page of known problems. So you do what you always do. You export a spreadsheet, paste it into your AI assistant, copy two room changes across, and hope nothing important was cut off. Then a colleague offers a shortcut: \"Just give the assistant the main password to the order system, so it can look things up itself.\" It would save you an hour every week. It would also hand an AI tool the keys to every customer record you hold, and to every button that changes one.",
+    "audio": [
+      "/media/narration/b6fe83722c6f55.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-1.html",
+    "seconds": 129,
+    "story": "",
+    "audio": [
+      "/media/narration/b8652516b7af2b.mp3",
+      "/media/narration/bf197d0f91a2cc.mp3",
+      "/media/narration/6d5d26a55f05b7.mp3",
+      "/media/narration/a92ed8cb5277cc.mp3",
+      "/media/narration/d84ef2617cda35.mp3",
+      "/media/narration/18d43cb03af204.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-2.html",
+    "seconds": 148,
+    "story": "",
+    "audio": [
+      "/media/narration/0985e8d0c32b8a.mp3",
+      "/media/narration/3f509f22f8faff.mp3",
+      "/media/narration/b2531a32bec1f8.mp3",
+      "/media/narration/9a9da14feaa87c.mp3",
+      "/media/narration/b098a68cbd78c0.mp3",
+      "/media/narration/7b8c1da66da567.mp3",
+      "/media/narration/64076ac1f50597.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-3.html",
+    "seconds": 162,
+    "story": "",
+    "audio": [
+      "/media/narration/0ecdc644f10a14.mp3",
+      "/media/narration/1fa17bac039a1e.mp3",
+      "/media/narration/dd052c7f51f813.mp3",
+      "/media/narration/ac336df4438e6b.mp3",
+      "/media/narration/a1c3f1b8a7ac0b.mp3",
+      "/media/narration/980c9ee4f39d80.mp3",
+      "/media/narration/950d23d03d4872.mp3"
+    ]
+  }
+]

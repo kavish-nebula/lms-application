@@ -6,9 +6,10 @@ import { orbi } from '@/lib/orbi'
 import { clearQuizResult, goBack, openStage, openTopic, openView, send, toggleSheet, usePlayer } from '@/lib/library/client'
 import type { ItemResult, ModulePayload, PublicItem, PublicModule, Slot } from '@/lib/library/types'
 import { Bar, Btn, I, P, Ring, Rise, STAGE_ICON, Svg, T, pop, rise } from './kit'
-import { CodeInput, GapInput, NarrateButton, OrderInput, SortInput, SpotInput, Stepper, WriteInput, runChecks } from './hands'
+import { CodeInput, GapInput, NarrateButton, OrderInput, SortInput, SpotInput, WriteInput, runChecks } from './hands'
 import { Figure } from './figure'
 import { OverviewCard } from './listen'
+import { LessonSteps, Slides, slidesFor } from './slides'
 import { EditionStrip, SeeButton } from './adapt'
 
 /** Optional text that was left empty is only pointed out to authors (in the Studio preview), never to learners. */
@@ -23,6 +24,7 @@ const visible = (s: Slot, d: ModulePayload) => d.preview || !s.placeholder
 export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const done = !!d.progress.done.hook
   const busy = usePlayer().busy
+  const slides = slidesFor([m.hook.audio], m.hook.scenario.text)
   return (
     <div className="cx-flow">
       {d.edition ? (
@@ -39,11 +41,15 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
         <Svg d={P.quote} className="cx-quote" />
         <div className="mx-labrow">
           <span className="cx-label">The situation</span>
-          <NarrateButton id={m.hook.stepId} text={m.hook.say || m.hook.scenario.text} audio={m.hook.audio} label="Listen" />
+          {slides ? null : <NarrateButton id={m.hook.stepId} text={m.hook.say || m.hook.scenario.text} audio={m.hook.audio} label="Listen" />}
         </div>
         <T s={m.hook.scenario} className="cx-lead" />
       </Rise>
-      {m.hook.figure ? (
+      {slides ? (
+        <Rise>
+          <Slides set={slides} title="The situation, the problem and the solution, as narrated slides" d={d} />
+        </Rise>
+      ) : m.hook.figure ? (
         <Rise>
           <Figure f={m.hook.figure} className="mx-hero" />
         </Rise>
@@ -151,7 +157,7 @@ export function Concept({ m, d }: { m: PublicModule; d: ModulePayload }) {
                       </div>
                     ) : v.steps.length ? (
                       <>
-                        <Stepper key={at?.n ?? 0} start={at?.step} steps={v.steps} d={d} end={v.check ? 'That is every step. The quick check below finishes the lesson.' : 'That is every step.'} question={(q) => <ItemCard d={d} it={q} label="What do you think?" note="One go, then you see the answer." />} />
+                        <LessonSteps key={at?.n ?? 0} title={v.title.text} start={at?.step} steps={v.steps} d={d} end={v.check ? 'That is every step. The quick check below finishes the lesson.' : 'That is every step.'} question={(q) => <ItemCard d={d} it={q} label="What do you think?" note="One go, then you see the answer." />} />
                         {visible(v.transcript, d) ? (
                           <details className="cx-transcript">
                             <summary>
