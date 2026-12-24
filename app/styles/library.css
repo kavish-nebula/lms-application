@@ -8,10 +8,6 @@
 .mx .cx-stages.mx-stages { margin: 6px 0 8px; padding-left: 0; border-left: 0; }
 .mx .cx-stages button:disabled { opacity: .55; }
 .mx-pre { margin: 2px 0; }
-.mx-goals { margin-top: 14px; padding: 14px 10px 4px; border-top: 1px solid var(--hair); display: grid; gap: 10px; }
-.mx-goals ul { list-style: none; display: grid; gap: 8px; }
-.mx-goals li { display: grid; grid-template-columns: 18px 1fr; gap: 9px; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
-.mx-goals svg { width: 15px; height: 15px; margin-top: 2px; color: var(--ok); stroke-width: 2.4; }
 .mx-bigico { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 22px; background: var(--tile-grad); color: var(--primary); }
 .mx-bigico svg { width: 32px; height: 32px; }
 [data-theme="dark"] .mx-bigico { color: #bdd1cf; }

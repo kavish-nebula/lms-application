@@ -405,20 +405,6 @@ function Outline({ d, view, stage, topic, go, close }: { d: ModulePayload; view:
         </button>
       ) : null}
 
-      {m.objectives.length ? (
-        <div className="mx-goals">
-          <span className="cx-kicker">After this module you can</span>
-          <ul>
-            {m.objectives.map((o, i) => (
-              <li key={i}>
-                <Svg d={P.check} />
-                <span>{o}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
       {!locked ? (
         <div className="cx-reset">
           <AnimatePresence mode="wait" initial={false}>
