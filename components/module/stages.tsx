@@ -37,23 +37,28 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
           <OverviewCard m={m} />
         </Rise>
       ) : null}
-      <Rise className="cx-story">
-        <Svg d={P.quote} className="cx-quote" />
-        <div className="mx-labrow">
-          <span className="cx-label">The situation</span>
-          {slides ? null : <NarrateButton id={m.hook.stepId} text={m.hook.say || m.hook.scenario.text} audio={m.hook.audio} label="Listen" />}
-        </div>
-        <T s={m.hook.scenario} className="cx-lead" />
-      </Rise>
       {slides ? (
+        // the slides tell the whole situation, so it is not written out above them as well
         <Rise>
           <Slides key={slides.page} set={slides} title="The situation, the problem and the solution, as narrated slides" d={d} />
         </Rise>
-      ) : m.hook.figure ? (
-        <Rise>
-          <Figure f={m.hook.figure} className="mx-hero" />
-        </Rise>
-      ) : null}
+      ) : (
+        <>
+          <Rise className="cx-story">
+            <Svg d={P.quote} className="cx-quote" />
+            <div className="mx-labrow">
+              <span className="cx-label">The situation</span>
+              <NarrateButton id={m.hook.stepId} text={m.hook.say || m.hook.scenario.text} audio={m.hook.audio} label="Listen" />
+            </div>
+            <T s={m.hook.scenario} className="cx-lead" />
+          </Rise>
+          {m.hook.figure ? (
+            <Rise>
+              <Figure f={m.hook.figure} className="mx-hero" />
+            </Rise>
+          ) : null}
+        </>
+      )}
       <Rise className="cx-question">
         <Svg d={P.target} />
         <div>
