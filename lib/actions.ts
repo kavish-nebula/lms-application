@@ -503,8 +503,9 @@ export function openCourse(id: string | null) {
   store.update((s) => {
     s.activeCourse = id
   })
-  if (id == null) go(8)
-  else go(9)
+  // the course catalog and its player are gone; the dashboard is the last screen
+  void id
+  go(7)
 }
 
 /* ───────── Dashboard drawer: reachable from the header on every step ───────── */

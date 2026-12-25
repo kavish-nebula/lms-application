@@ -157,6 +157,11 @@ export const STYLE_META: StyleMeta[] = [
   { id: 'expert', name: 'Expert answers', gets: 'a model answer next to yours after each exercise', art: 'compare', g: ['#335a64', '#7fa3a8'] },
   { id: 'short', name: 'Short lessons', gets: 'lessons under 10 minutes, with a quick check-in', art: 'timer', g: ['#3f1932', '#592d58'] },
   { id: 'cheat', name: 'Cheat sheets', gets: 'a one-page cheat sheet at the end of each lesson', art: 'sheet', g: ['#a63826', '#c7a699'] },
+  // the four below switch on a behaviour of the module player (see prefsFromStyles in lib/library/rules.ts)
+  { id: 'testout', name: 'Skip what I know', gets: 'a quick pre-check that lets you skip a module you already know', art: 'leap', g: ['#335a64', '#4a4a6e'] },
+  { id: 'tryfirst', name: 'Try it first', gets: 'a go at each problem before the worked example opens', art: 'attempt', g: ['#4a4a6e', '#592d58'] },
+  { id: 'spaced', name: 'Spaced review', gets: 'two-minute reviews 1, 3 and 7 days after each module', art: 'spaced', g: ['#2c7155', '#7fa3a8'] },
+  { id: 'practice', name: 'Practice questions', gets: 'more unscored practice questions in every review', art: 'drill', g: ['#8a5a12', '#c7a699'] },
 ]
 
 export const STYLE_N = STYLE_META.length
@@ -165,6 +170,10 @@ const TXT: Record<string, [string, string, string]> = {
   expert: ['Feedback', 'I like seeing how my answer compares to an expert’s.', 'If this is you, you’ll see a model answer next to yours after each exercise.'],
   short: ['Focus', 'My mind wanders after 10 minutes.', 'If this is you, lessons stay under 10 minutes, with a quick check-in partway.'],
   cheat: ['Review', 'I like a one-page cheat sheet at the end.', 'If this is you, every lesson ends with a one-page summary you can keep.'],
+  testout: ['Pace', 'I’d rather skip what I already know.', 'If this is you, each module starts with a short pre-check. Pass it and you move straight on.'],
+  tryfirst: ['Challenge', 'I like to try a problem before I’m shown how.', 'If this is you, you get a go at each problem before the worked example opens.'],
+  spaced: ['Memory', 'I forget things unless I come back to them.', 'If this is you, each module comes back for a two-minute review after 1, 3 and 7 days.'],
+  practice: ['Practice', 'I learn more from answering questions than from watching.', 'If this is you, your reviews carry extra practice questions. They are never scored.'],
 }
 
 export const styleCards = (): StyleCard[] =>
@@ -178,6 +187,14 @@ export const ART: Record<StyleArt, string> = {
     '<svg viewBox="0 0 200 120" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="100" cy="66" r="40" fill="#fff" fill-opacity=".14"/><path d="M100 26a40 40 0 0 1 34.6 20" stroke-width="7"/><path d="M100 66V44M100 66l15 9" stroke-width="4"/><path d="M88 12h24M100 12v14"/><circle cx="100" cy="66" r="4" fill="#fff" stroke="none"/></svg>',
   sheet:
     '<svg viewBox="0 0 200 120" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="62" y="6" width="76" height="108" rx="9" fill="#fff" fill-opacity=".18"/><path d="M76 26h40" stroke-width="5"/><path d="M76 48l5 5 9-9M98 49h26M76 70l5 5 9-9M98 71h26M76 92l5 5 9-9M98 93h18" opacity=".9"/></svg>',
+  leap:
+    '<svg viewBox="0 0 200 120" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="48" width="46" height="56" rx="9" fill="#fff" fill-opacity=".14"/><rect x="126" y="48" width="46" height="56" rx="9" fill="#fff" fill-opacity=".3"/><path d="M40 68h22M40 82h14" opacity=".7"/><path d="M52 36c22-26 74-26 96 0" stroke-width="5"/><path d="M134 22l15 14-19 4" stroke-width="5"/><path d="M138 76l7 7 14-14" stroke-width="5"/></svg>',
+  attempt:
+    '<svg viewBox="0 0 200 120" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="24" y="24" width="72" height="72" rx="9" fill="#fff" fill-opacity=".3"/><path d="M38 44h44M38 58h30M38 72h36" opacity=".9"/><path d="M104 60h16M113 52l8 8-8 8" stroke-width="4"/><rect x="128" y="24" width="48" height="72" rx="9" fill="#fff" fill-opacity=".14"/><path d="M140 44h24M140 58h24M140 72h14" opacity=".55" stroke-dasharray="3 7"/></svg>',
+  spaced:
+    '<svg viewBox="0 0 200 120" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M26 88h148" opacity=".5"/><circle cx="40" cy="88" r="9" fill="#fff" stroke="none"/><circle cx="72" cy="88" r="9" fill="#fff" fill-opacity=".85" stroke="none"/><circle cx="160" cy="88" r="9" fill="#fff" fill-opacity=".7" stroke="none"/><path d="M40 70c7-20 25-20 32 0" stroke-width="4"/><path d="M72 70c16-48 72-48 88 0" stroke-width="4"/><path d="M34 106h12M66 106h12M152 106h16" opacity=".6"/></svg>',
+  drill:
+    '<svg viewBox="0 0 200 120" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="44" y="14" width="112" height="40" rx="10" fill="#fff" fill-opacity=".3"/><rect x="44" y="66" width="112" height="40" rx="10" fill="#fff" fill-opacity=".14"/><path d="M58 34l6 6 11-11" stroke-width="5"/><path d="M88 34h52" opacity=".95"/><circle cx="66" cy="86" r="8"/><path d="M88 86h40" opacity=".8"/></svg>',
 }
 
 /** Swipe demo: three dummy cards are swiped right, left and up before the real deck appears. */

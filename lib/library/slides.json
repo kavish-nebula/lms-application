@@ -1,0 +1,1046 @@
+[
+  {
+    "page": "/slides/prompt-engineering/hook.html",
+    "seconds": 65,
+    "story": "Sam leads customer support at a broadband company. It is Monday, and 214 complaints came in last week. On Thursday the director will use Sam's summary to choose which one problem gets the money to be fixed.",
+    "audio": [
+      "/media/narration/03063b337e0606.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-1.html",
+    "seconds": 146,
+    "story": "",
+    "audio": [
+      "/media/narration/6a328bfe2dc36d.mp3",
+      "/media/narration/ce58bb5d4075f8.mp3",
+      "/media/narration/2a077a29119e87.mp3",
+      "/media/narration/49337b82392572.mp3",
+      "/media/narration/b907b2decbf4c4.mp3",
+      "/media/narration/4cedbfada65453.mp3",
+      "/media/narration/884ca664bfc78d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2.html",
+    "seconds": 124,
+    "story": "",
+    "audio": [
+      "/media/narration/6f7a89b8fcadc6.mp3",
+      "/media/narration/8f1816ed45a2ae.mp3",
+      "/media/narration/25ef11ac9428f9.mp3",
+      "/media/narration/c25d3f4d0d6d18.mp3",
+      "/media/narration/4038d5f6a48095.mp3",
+      "/media/narration/3cb6b83bf29a82.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-3.html",
+    "seconds": 175,
+    "story": "",
+    "audio": [
+      "/media/narration/c5b5ce5d48e72b.mp3",
+      "/media/narration/f09f6f04a22ba9.mp3",
+      "/media/narration/e46fce871df248.mp3",
+      "/media/narration/5db51073f0e85d.mp3",
+      "/media/narration/4cadfac58928a7.mp3",
+      "/media/narration/2f5f55ee7ef23f.mp3",
+      "/media/narration/ce299f69ef7f69.mp3",
+      "/media/narration/28b337355adfaa.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-4.html",
+    "seconds": 170,
+    "story": "",
+    "audio": [
+      "/media/narration/1c00f42f186ab3.mp3",
+      "/media/narration/a77cd16a764927.mp3",
+      "/media/narration/00bb4635984141.mp3",
+      "/media/narration/61df1afd62dcc8.mp3",
+      "/media/narration/a8d1d46825e118.mp3",
+      "/media/narration/d645eff106b581.mp3",
+      "/media/narration/1f2d878d1ac88d.mp3",
+      "/media/narration/fe2f23be9359cd.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/hook-health.html",
+    "seconds": 66,
+    "story": "You work in a hospital's outpatient department. It is Monday, and staff left 214 comments on last week's end-of-shift form. On Thursday the head of nursing will use your summary to choose which one problem gets the money to be fixed.",
+    "audio": [
+      "/media/narration/eff8758b5f32d6.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-1-health.html",
+    "seconds": 147,
+    "story": "",
+    "audio": [
+      "/media/narration/804f68ac6ce477.mp3",
+      "/media/narration/ce58bb5d4075f8.mp3",
+      "/media/narration/2a077a29119e87.mp3",
+      "/media/narration/49337b82392572.mp3",
+      "/media/narration/96c0a2d194c8e3.mp3",
+      "/media/narration/332f748d8ba231.mp3",
+      "/media/narration/884ca664bfc78d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2-health.html",
+    "seconds": 125,
+    "story": "",
+    "audio": [
+      "/media/narration/c98ef701740898.mp3",
+      "/media/narration/6520b827548837.mp3",
+      "/media/narration/f0413380dcad54.mp3",
+      "/media/narration/c25d3f4d0d6d18.mp3",
+      "/media/narration/43e293f2f74053.mp3",
+      "/media/narration/fd1dc94a1a6157.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-3-health.html",
+    "seconds": 181,
+    "story": "",
+    "audio": [
+      "/media/narration/db0f4728276f77.mp3",
+      "/media/narration/c6d67f86c79b50.mp3",
+      "/media/narration/f01a0d68ae4109.mp3",
+      "/media/narration/5db51073f0e85d.mp3",
+      "/media/narration/e979fa8c807582.mp3",
+      "/media/narration/02218e9b402e1b.mp3",
+      "/media/narration/692467ad6500a7.mp3",
+      "/media/narration/28b337355adfaa.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-4-health.html",
+    "seconds": 180,
+    "story": "",
+    "audio": [
+      "/media/narration/9814352bc8c8b0.mp3",
+      "/media/narration/4af03c3f87090b.mp3",
+      "/media/narration/00bb4635984141.mp3",
+      "/media/narration/36fe0e41962a91.mp3",
+      "/media/narration/2bb70f7d54c65e.mp3",
+      "/media/narration/d645eff106b581.mp3",
+      "/media/narration/bf2e9007be1541.mp3",
+      "/media/narration/db9ac3a3fd2369.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/hook-finance.html",
+    "seconds": 68,
+    "story": "You work in a finance team. It is Monday, and November's costs are 41,200 over budget. On Thursday the finance director will use your summary of the cost report, all 214 lines of it, to pick one area for a closer look.",
+    "audio": [
+      "/media/narration/b72993030d16ad.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-1-finance.html",
+    "seconds": 147,
+    "story": "",
+    "audio": [
+      "/media/narration/0d3f2c72e2dd57.mp3",
+      "/media/narration/ce58bb5d4075f8.mp3",
+      "/media/narration/2a077a29119e87.mp3",
+      "/media/narration/49337b82392572.mp3",
+      "/media/narration/83ff02f289091c.mp3",
+      "/media/narration/dd471303c18b1d.mp3",
+      "/media/narration/884ca664bfc78d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2-finance.html",
+    "seconds": 132,
+    "story": "",
+    "audio": [
+      "/media/narration/06aa5a1ba4530c.mp3",
+      "/media/narration/33620aad375d1e.mp3",
+      "/media/narration/dccc35273e358a.mp3",
+      "/media/narration/c25d3f4d0d6d18.mp3",
+      "/media/narration/c8b5a81c9dc330.mp3",
+      "/media/narration/dec7867ae920dc.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-3-finance.html",
+    "seconds": 183,
+    "story": "",
+    "audio": [
+      "/media/narration/f165101469e853.mp3",
+      "/media/narration/dd0b1477bed7f7.mp3",
+      "/media/narration/4c863270f69ac8.mp3",
+      "/media/narration/5db51073f0e85d.mp3",
+      "/media/narration/f352479f44a527.mp3",
+      "/media/narration/ac84202dfb6536.mp3",
+      "/media/narration/926fbad43b8f67.mp3",
+      "/media/narration/62a358782ee1c7.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-4-finance.html",
+    "seconds": 185,
+    "story": "",
+    "audio": [
+      "/media/narration/66d8d20ae0a726.mp3",
+      "/media/narration/d1f4e9b9676fa8.mp3",
+      "/media/narration/00bb4635984141.mp3",
+      "/media/narration/f1a79afb5962e9.mp3",
+      "/media/narration/d6cc00c48093ad.mp3",
+      "/media/narration/5c0eed5c9b1051.mp3",
+      "/media/narration/d492f876d3cb33.mp3",
+      "/media/narration/a7b30c38061c19.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/hook-it.html",
+    "seconds": 64,
+    "story": "You work in a software team. It is Monday, a week after a release, and users sent in 214 bug reports. On Thursday your head of engineering will use your summary to give one problem two engineers for the next quarter.",
+    "audio": [
+      "/media/narration/2ef037aee495e7.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-1-it.html",
+    "seconds": 147,
+    "story": "",
+    "audio": [
+      "/media/narration/aa1da05c90eef7.mp3",
+      "/media/narration/ce58bb5d4075f8.mp3",
+      "/media/narration/2a077a29119e87.mp3",
+      "/media/narration/49337b82392572.mp3",
+      "/media/narration/2c4cc0479f251a.mp3",
+      "/media/narration/ffd0d425076504.mp3",
+      "/media/narration/884ca664bfc78d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2-it.html",
+    "seconds": 129,
+    "story": "",
+    "audio": [
+      "/media/narration/d4e428ce99a18a.mp3",
+      "/media/narration/a7ee2f2507ba0b.mp3",
+      "/media/narration/330fa5088bcd53.mp3",
+      "/media/narration/c25d3f4d0d6d18.mp3",
+      "/media/narration/50a5fea92de578.mp3",
+      "/media/narration/114b1a2baac1f3.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-3-it.html",
+    "seconds": 185,
+    "story": "",
+    "audio": [
+      "/media/narration/197f9efc52ef19.mp3",
+      "/media/narration/4860a9c1905d5a.mp3",
+      "/media/narration/c5e65d1b5e5f3c.mp3",
+      "/media/narration/5db51073f0e85d.mp3",
+      "/media/narration/c4855257567aa7.mp3",
+      "/media/narration/586d8f1ec76bdf.mp3",
+      "/media/narration/949f376c54aa88.mp3",
+      "/media/narration/28b337355adfaa.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-4-it.html",
+    "seconds": 178,
+    "story": "",
+    "audio": [
+      "/media/narration/26ed9062956ffc.mp3",
+      "/media/narration/edf1771ecbf74e.mp3",
+      "/media/narration/00bb4635984141.mp3",
+      "/media/narration/93b13e635f6fcb.mp3",
+      "/media/narration/a391174c9c8cf3.mp3",
+      "/media/narration/d645eff106b581.mp3",
+      "/media/narration/a10e032c2fddc4.mp3",
+      "/media/narration/46b36022057b86.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/hook.html",
+    "seconds": 38,
+    "story": "Sam's complaints file has 214 rows, and the dates are written in many different ways. Sam wants them tidied before the weekly count. An AI agent can open the file and change it by itself, and Sam has a meeting in five minutes.",
+    "audio": [
+      "/media/narration/a4153251a920c9.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-1.html",
+    "seconds": 118,
+    "story": "",
+    "audio": [
+      "/media/narration/eb1f92a589d084.mp3",
+      "/media/narration/e9cf70e54cf59a.mp3",
+      "/media/narration/e8284f63c2d22a.mp3",
+      "/media/narration/1fd4d503363c8e.mp3",
+      "/media/narration/be4861258a6c7f.mp3",
+      "/media/narration/da7de926604590.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-2.html",
+    "seconds": 152,
+    "story": "",
+    "audio": [
+      "/media/narration/496d17ea46ca9e.mp3",
+      "/media/narration/47df73bf5d6765.mp3",
+      "/media/narration/fd3e4a19cbd51a.mp3",
+      "/media/narration/3762742af20688.mp3",
+      "/media/narration/14ab677ee29e13.mp3",
+      "/media/narration/2ef71279d107fb.mp3",
+      "/media/narration/e8a0f57d87441a.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-3.html",
+    "seconds": 126,
+    "story": "",
+    "audio": [
+      "/media/narration/cf882a88c64550.mp3",
+      "/media/narration/fa417f01ba0f72.mp3",
+      "/media/narration/58d16095a3a623.mp3",
+      "/media/narration/323c63b4b52407.mp3",
+      "/media/narration/3d2b28e5a46693.mp3",
+      "/media/narration/a7206ab84c77ce.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/hook-health.html",
+    "seconds": 36,
+    "story": "You work in a clinic, and the reminder calls start at five today. The follow-up list is behind: some overdue patients have no new appointment. An AI agent can open the list and change it by itself, and your next patient is waiting.",
+    "audio": [
+      "/media/narration/0ecd17d41b3652.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-1-health.html",
+    "seconds": 123,
+    "story": "",
+    "audio": [
+      "/media/narration/a9206ff6cc960b.mp3",
+      "/media/narration/140ac207ca53eb.mp3",
+      "/media/narration/9b94fe87840c61.mp3",
+      "/media/narration/b5af74de26d521.mp3",
+      "/media/narration/88a6426f0dad09.mp3",
+      "/media/narration/a752cfa8b5df89.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-2-health.html",
+    "seconds": 155,
+    "story": "",
+    "audio": [
+      "/media/narration/496d17ea46ca9e.mp3",
+      "/media/narration/47df73bf5d6765.mp3",
+      "/media/narration/fd3e4a19cbd51a.mp3",
+      "/media/narration/354f9a342ebf65.mp3",
+      "/media/narration/14ab677ee29e13.mp3",
+      "/media/narration/b52e96301dac0c.mp3",
+      "/media/narration/e8e7c27f93308b.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-3-health.html",
+    "seconds": 131,
+    "story": "",
+    "audio": [
+      "/media/narration/8a91fd25f840cb.mp3",
+      "/media/narration/a8524319a52642.mp3",
+      "/media/narration/f86b941fe4465c.mp3",
+      "/media/narration/2cf505a775508f.mp3",
+      "/media/narration/3d2b28e5a46693.mp3",
+      "/media/narration/d6f37b95fce969.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/hook-finance.html",
+    "seconds": 37,
+    "story": "You work in finance, and last month's books close at five today. The bank reconciliation is out: the ledger is 90 below the bank. An AI agent can open the ledger and change it by itself, and you have a meeting before lunch.",
+    "audio": [
+      "/media/narration/d8a8117555c66c.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-1-finance.html",
+    "seconds": 121,
+    "story": "",
+    "audio": [
+      "/media/narration/282ab0d01ba066.mp3",
+      "/media/narration/a4e93250a69e37.mp3",
+      "/media/narration/c29cdfe9fc4d8e.mp3",
+      "/media/narration/a21c3c3c3a9749.mp3",
+      "/media/narration/e5010495dd1a43.mp3",
+      "/media/narration/6c435fbde3786e.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-2-finance.html",
+    "seconds": 155,
+    "story": "",
+    "audio": [
+      "/media/narration/496d17ea46ca9e.mp3",
+      "/media/narration/47df73bf5d6765.mp3",
+      "/media/narration/fd3e4a19cbd51a.mp3",
+      "/media/narration/977d81795ebffd.mp3",
+      "/media/narration/14ab677ee29e13.mp3",
+      "/media/narration/e7849591b2bbee.mp3",
+      "/media/narration/23500fa9908f11.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-3-finance.html",
+    "seconds": 127,
+    "story": "",
+    "audio": [
+      "/media/narration/a2d8e3e1c79128.mp3",
+      "/media/narration/47a88fbb9bfa27.mp3",
+      "/media/narration/6dcae75d6af4e1.mp3",
+      "/media/narration/0c0a7abeccaea5.mp3",
+      "/media/narration/3d2b28e5a46693.mp3",
+      "/media/narration/82192d10557a27.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/hook-it.html",
+    "seconds": 36,
+    "story": "You work in a software team, and a release goes out at five today. The checkout tests are failing: large orders are not getting their discount. A coding agent can open your files, change them and run commands by itself, and you are due in a meeting.",
+    "audio": [
+      "/media/narration/27cc78279821ed.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-1-it.html",
+    "seconds": 123,
+    "story": "",
+    "audio": [
+      "/media/narration/81391066230cbc.mp3",
+      "/media/narration/d9d7263f39aaae.mp3",
+      "/media/narration/034a44463d0f39.mp3",
+      "/media/narration/319d80cd21c20d.mp3",
+      "/media/narration/e5482b412358e5.mp3",
+      "/media/narration/47af61c52999c0.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-2-it.html",
+    "seconds": 154,
+    "story": "",
+    "audio": [
+      "/media/narration/32a9e33d4b1c6b.mp3",
+      "/media/narration/47df73bf5d6765.mp3",
+      "/media/narration/fd3e4a19cbd51a.mp3",
+      "/media/narration/4d1eb9a261e35d.mp3",
+      "/media/narration/14ab677ee29e13.mp3",
+      "/media/narration/36f55a04c13413.mp3",
+      "/media/narration/c128ad6e0c2ef9.mp3"
+    ]
+  },
+  {
+    "page": "/slides/ai-agents/lesson-3-it.html",
+    "seconds": 127,
+    "story": "",
+    "audio": [
+      "/media/narration/1ee4f3feff0f92.mp3",
+      "/media/narration/cd57aaeb469314.mp3",
+      "/media/narration/488fed0b5c95ce.mp3",
+      "/media/narration/b9593809dab656.mp3",
+      "/media/narration/6a7b8b171f94c6.mp3",
+      "/media/narration/ab28ec16bf59f5.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/hook.html",
+    "seconds": 36,
+    "story": "Sam has used an AI coding agent to build a small tool that counts the weekly complaints. It took ten minutes and looks professional. Sam has not read the code, and the director wants to use the tool from today.",
+    "audio": [
+      "/media/narration/224d672def9a03.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-1.html",
+    "seconds": 169,
+    "story": "",
+    "audio": [
+      "/media/narration/2870f96672d339.mp3",
+      "/media/narration/67eecb4709c232.mp3",
+      "/media/narration/f279f644cf2799.mp3",
+      "/media/narration/e3c82146fa1ef5.mp3",
+      "/media/narration/691c60febe4012.mp3",
+      "/media/narration/10c96aaa0cb474.mp3",
+      "/media/narration/45dd4cfebe981e.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-2.html",
+    "seconds": 164,
+    "story": "",
+    "audio": [
+      "/media/narration/fca029b5f3bd14.mp3",
+      "/media/narration/58f3e91fd2f8d5.mp3",
+      "/media/narration/29424c0d31241b.mp3",
+      "/media/narration/2062f5576ae1e9.mp3",
+      "/media/narration/d65b7da60932a2.mp3",
+      "/media/narration/f129f991b817e2.mp3",
+      "/media/narration/5f2492202410be.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-3.html",
+    "seconds": 178,
+    "story": "",
+    "audio": [
+      "/media/narration/a380fd39c1b9ac.mp3",
+      "/media/narration/768375e7538eb8.mp3",
+      "/media/narration/c07838bc6988c2.mp3",
+      "/media/narration/a93f5548f6e614.mp3",
+      "/media/narration/d136b32d314a4e.mp3",
+      "/media/narration/90a7c02cac5252.mp3",
+      "/media/narration/35d25062393841.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/hook-health.html",
+    "seconds": 56,
+    "story": "You now look after the clinic's shift-swap page, and the colleague who built it has left. Somebody swapped from a night straight into a late shift, and turned up exhausted. The nurse in charge wants a warning when a swap leaves too little rest, before Friday's rota.",
+    "audio": [
+      "/media/narration/d7b20738cd3377.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-1-health.html",
+    "seconds": 168,
+    "story": "",
+    "audio": [
+      "/media/narration/2870f96672d339.mp3",
+      "/media/narration/3f482080eb1398.mp3",
+      "/media/narration/c6387e720007af.mp3",
+      "/media/narration/afac4bd18e40ae.mp3",
+      "/media/narration/435963e67a6a18.mp3",
+      "/media/narration/10c96aaa0cb474.mp3",
+      "/media/narration/89c78804fd9f54.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-2-health.html",
+    "seconds": 167,
+    "story": "",
+    "audio": [
+      "/media/narration/fca029b5f3bd14.mp3",
+      "/media/narration/f236bf149326d3.mp3",
+      "/media/narration/82c4684649f8c7.mp3",
+      "/media/narration/7eaf222df11f73.mp3",
+      "/media/narration/d9ccc44b979d1a.mp3",
+      "/media/narration/f129f991b817e2.mp3",
+      "/media/narration/0b7495e3fcd345.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-3-health.html",
+    "seconds": 181,
+    "story": "",
+    "audio": [
+      "/media/narration/b47c64d5c42218.mp3",
+      "/media/narration/44d2bda27808a0.mp3",
+      "/media/narration/57dd4f6def8e44.mp3",
+      "/media/narration/a93f5548f6e614.mp3",
+      "/media/narration/d136b32d314a4e.mp3",
+      "/media/narration/baad8d054a98f5.mp3",
+      "/media/narration/35d25062393841.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/hook-finance.html",
+    "seconds": 58,
+    "story": "You now look after the finance team's invoices page, and the analyst who built it has moved on. Last month the team retyped 214 lines from it by hand. Your finance manager wants a button that downloads the list as a spreadsheet, before month end on Friday.",
+    "audio": [
+      "/media/narration/a15416788b7f2c.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-1-finance.html",
+    "seconds": 167,
+    "story": "",
+    "audio": [
+      "/media/narration/2870f96672d339.mp3",
+      "/media/narration/443a683f780172.mp3",
+      "/media/narration/7078dd1d5eb648.mp3",
+      "/media/narration/21cd76244eea06.mp3",
+      "/media/narration/9415ba0d7c21b0.mp3",
+      "/media/narration/10c96aaa0cb474.mp3",
+      "/media/narration/0b7135e42796c2.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-2-finance.html",
+    "seconds": 170,
+    "story": "",
+    "audio": [
+      "/media/narration/fca029b5f3bd14.mp3",
+      "/media/narration/a409080a926155.mp3",
+      "/media/narration/92b52e6b006a84.mp3",
+      "/media/narration/b5309f0264d85c.mp3",
+      "/media/narration/d040b47779dccc.mp3",
+      "/media/narration/f129f991b817e2.mp3",
+      "/media/narration/46a069209fbb0d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-3-finance.html",
+    "seconds": 181,
+    "story": "",
+    "audio": [
+      "/media/narration/80e2c60333adc1.mp3",
+      "/media/narration/b8866272787cd9.mp3",
+      "/media/narration/f55c3bd5a23c85.mp3",
+      "/media/narration/a93f5548f6e614.mp3",
+      "/media/narration/d136b32d314a4e.mp3",
+      "/media/narration/e534e1623cd267.mp3",
+      "/media/narration/35d25062393841.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/hook-it.html",
+    "seconds": 56,
+    "story": "It is your first week on the integrations team, and the code is 40,000 lines you have never seen. Customers lose events whenever their system has a bad minute, because a failed delivery is never sent again. Your first ticket is to retry them, before the release is cut on Friday.",
+    "audio": [
+      "/media/narration/2ef53fcb20a8f0.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-1-it.html",
+    "seconds": 157,
+    "story": "",
+    "audio": [
+      "/media/narration/5a447d044b1a9c.mp3",
+      "/media/narration/2fdacc4c2263d2.mp3",
+      "/media/narration/e845336fba216f.mp3",
+      "/media/narration/f29119f42f9923.mp3",
+      "/media/narration/ead51180eb62f4.mp3",
+      "/media/narration/3577d52d45e7a3.mp3",
+      "/media/narration/f3481d41756efa.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-2-it.html",
+    "seconds": 154,
+    "story": "",
+    "audio": [
+      "/media/narration/5253931ec58a86.mp3",
+      "/media/narration/105ef186ceb89d.mp3",
+      "/media/narration/b799f80696c050.mp3",
+      "/media/narration/2062f5576ae1e9.mp3",
+      "/media/narration/79122c779cf375.mp3",
+      "/media/narration/66d80e4c4d0a1e.mp3",
+      "/media/narration/e045bc2db54880.mp3"
+    ]
+  },
+  {
+    "page": "/slides/claude-code/lesson-3-it.html",
+    "seconds": 169,
+    "story": "",
+    "audio": [
+      "/media/narration/a380fd39c1b9ac.mp3",
+      "/media/narration/b21592dfc23134.mp3",
+      "/media/narration/a126573d7a2cdc.mp3",
+      "/media/narration/1ab8dbb35f28a3.mp3",
+      "/media/narration/a06e208918fd53.mp3",
+      "/media/narration/c22c21d4ff28e5.mp3",
+      "/media/narration/acf7413735655a.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/hook.html",
+    "seconds": 40,
+    "story": "The director likes Sam's complaints tool and now wants a button to choose which week to view. The director reads everything on a phone. Sam gave the job to a coding agent, an AI agent that writes and changes software, and it worked alone for twenty minutes.",
+    "audio": [
+      "/media/narration/508cb5f05aa731.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-1.html",
+    "seconds": 141,
+    "story": "",
+    "audio": [
+      "/media/narration/3695e5899a38aa.mp3",
+      "/media/narration/5243a256be0955.mp3",
+      "/media/narration/60b1214ccc6953.mp3",
+      "/media/narration/2e507a67f8b3c9.mp3",
+      "/media/narration/02ae81d99b55e2.mp3",
+      "/media/narration/587cb436c5db87.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-2.html",
+    "seconds": 161,
+    "story": "",
+    "audio": [
+      "/media/narration/96f496aec07e93.mp3",
+      "/media/narration/eaeeadafc84fac.mp3",
+      "/media/narration/59f2a6dfdfd47c.mp3",
+      "/media/narration/f99ed867b6e940.mp3",
+      "/media/narration/9518bd023768c0.mp3",
+      "/media/narration/1df4e577fda04d.mp3",
+      "/media/narration/e28a5fa09b488c.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-3.html",
+    "seconds": 185,
+    "story": "",
+    "audio": [
+      "/media/narration/f0f1dccd8aae74.mp3",
+      "/media/narration/c04aeb0b884deb.mp3",
+      "/media/narration/785ca50ba55750.mp3",
+      "/media/narration/549a1e4e769dab.mp3",
+      "/media/narration/ff96371e231c54.mp3",
+      "/media/narration/e52d994cd692dc.mp3",
+      "/media/narration/7b095b31fe9730.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/hook-health.html",
+    "seconds": 46,
+    "story": "You help look after a clinic's staff pages. On the swap page, staff offer a shift they cannot work and somebody else picks it up. Almost everybody opens it on a phone, where it was not working. A coding agent, an AI agent that writes and changes software, has just worked on it for twenty minutes.",
+    "audio": [
+      "/media/narration/f356b9182d6a2a.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-1-health.html",
+    "seconds": 144,
+    "story": "",
+    "audio": [
+      "/media/narration/3695e5899a38aa.mp3",
+      "/media/narration/5243a256be0955.mp3",
+      "/media/narration/841d1762fe8f4e.mp3",
+      "/media/narration/f6cd834a4905db.mp3",
+      "/media/narration/02ae81d99b55e2.mp3",
+      "/media/narration/587cb436c5db87.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-2-health.html",
+    "seconds": 166,
+    "story": "",
+    "audio": [
+      "/media/narration/96f496aec07e93.mp3",
+      "/media/narration/65116595dc7080.mp3",
+      "/media/narration/bd5c2fb147c8ee.mp3",
+      "/media/narration/f99ed867b6e940.mp3",
+      "/media/narration/bfb98a23834c1d.mp3",
+      "/media/narration/c4c7c9b4137e12.mp3",
+      "/media/narration/b6bdaace30a8bc.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-3-health.html",
+    "seconds": 191,
+    "story": "",
+    "audio": [
+      "/media/narration/f0f1dccd8aae74.mp3",
+      "/media/narration/c04aeb0b884deb.mp3",
+      "/media/narration/d73defc3b13560.mp3",
+      "/media/narration/5c679edd2cb06a.mp3",
+      "/media/narration/d5d860d7137b4e.mp3",
+      "/media/narration/adcf2d63b02a62.mp3",
+      "/media/narration/7b095b31fe9730.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/hook-finance.html",
+    "seconds": 47,
+    "story": "You look after your finance team's expense-claims page. The company's own rule is that a claim over 1,000 needs two approvers. The approval page was showing an error. A coding agent, an AI agent that writes and changes software, has just worked on it for twenty minutes.",
+    "audio": [
+      "/media/narration/04cd3c4fdeb78a.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-1-finance.html",
+    "seconds": 144,
+    "story": "",
+    "audio": [
+      "/media/narration/3695e5899a38aa.mp3",
+      "/media/narration/5243a256be0955.mp3",
+      "/media/narration/8e25387c7b33e8.mp3",
+      "/media/narration/e46a371af221c9.mp3",
+      "/media/narration/d4e25d6c1accb6.mp3",
+      "/media/narration/587cb436c5db87.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-2-finance.html",
+    "seconds": 167,
+    "story": "",
+    "audio": [
+      "/media/narration/96f496aec07e93.mp3",
+      "/media/narration/044cec0d7c5016.mp3",
+      "/media/narration/a4bf54c29ede35.mp3",
+      "/media/narration/f99ed867b6e940.mp3",
+      "/media/narration/4d56f022c0d0dd.mp3",
+      "/media/narration/6393d3f68fbfae.mp3",
+      "/media/narration/1084a405eebb5d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-3-finance.html",
+    "seconds": 192,
+    "story": "",
+    "audio": [
+      "/media/narration/f0f1dccd8aae74.mp3",
+      "/media/narration/c04aeb0b884deb.mp3",
+      "/media/narration/6a0385a4c97503.mp3",
+      "/media/narration/5ad056e93605e7.mp3",
+      "/media/narration/fba065e16e74f0.mp3",
+      "/media/narration/97131d2133bbc0.mp3",
+      "/media/narration/7b095b31fe9730.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/hook-it.html",
+    "seconds": 39,
+    "story": "You lead a four-person web team at Parcelwise, a parcel delivery firm. The checkout page, where customers pay, was not working on phones. A coding agent has just worked on it for twenty minutes and changed fourteen files.",
+    "audio": [
+      "/media/narration/179b4fe9534cc3.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-1-it.html",
+    "seconds": 126,
+    "story": "",
+    "audio": [
+      "/media/narration/0d0aaae52218b5.mp3",
+      "/media/narration/8729b20e2a6c7b.mp3",
+      "/media/narration/5cf3399b1fb137.mp3",
+      "/media/narration/21f142fd2c55a6.mp3",
+      "/media/narration/01ef7cc3843980.mp3",
+      "/media/narration/587cb436c5db87.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-2-it.html",
+    "seconds": 151,
+    "story": "",
+    "audio": [
+      "/media/narration/a4ec21536dac2b.mp3",
+      "/media/narration/8a0173482449c7.mp3",
+      "/media/narration/350a4e4dc3df81.mp3",
+      "/media/narration/f99ed867b6e940.mp3",
+      "/media/narration/9127568bd59d14.mp3",
+      "/media/narration/7fa1023e7eb488.mp3",
+      "/media/narration/948d4ab7c7c107.mp3"
+    ]
+  },
+  {
+    "page": "/slides/antigravity/lesson-3-it.html",
+    "seconds": 170,
+    "story": "",
+    "audio": [
+      "/media/narration/f0f1dccd8aae74.mp3",
+      "/media/narration/98feac59ce5b70.mp3",
+      "/media/narration/78d24c29f9f243.mp3",
+      "/media/narration/3598926f3fbd29.mp3",
+      "/media/narration/ca9117000e79b2.mp3",
+      "/media/narration/f6910fd51ffefd.mp3",
+      "/media/narration/f78bec62b46344.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/hook.html",
+    "seconds": 39,
+    "story": "Sam's complaints tool works well, but every Monday Sam still copies the complaints in by hand. The complaints system also holds every customer's name, address and phone number.",
+    "audio": [
+      "/media/narration/9d165edea79289.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-1.html",
+    "seconds": 129,
+    "story": "",
+    "audio": [
+      "/media/narration/b8652516b7af2b.mp3",
+      "/media/narration/bf197d0f91a2cc.mp3",
+      "/media/narration/6d5d26a55f05b7.mp3",
+      "/media/narration/a92ed8cb5277cc.mp3",
+      "/media/narration/d84ef2617cda35.mp3",
+      "/media/narration/18d43cb03af204.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-2.html",
+    "seconds": 148,
+    "story": "",
+    "audio": [
+      "/media/narration/0985e8d0c32b8a.mp3",
+      "/media/narration/3f509f22f8faff.mp3",
+      "/media/narration/b2531a32bec1f8.mp3",
+      "/media/narration/9a9da14feaa87c.mp3",
+      "/media/narration/b098a68cbd78c0.mp3",
+      "/media/narration/7b8c1da66da567.mp3",
+      "/media/narration/64076ac1f50597.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-3.html",
+    "seconds": 162,
+    "story": "",
+    "audio": [
+      "/media/narration/0ecdc644f10a14.mp3",
+      "/media/narration/1fa17bac039a1e.mp3",
+      "/media/narration/dd052c7f51f813.mp3",
+      "/media/narration/ac336df4438e6b.mp3",
+      "/media/narration/a1c3f1b8a7ac0b.mp3",
+      "/media/narration/980c9ee4f39d80.mp3",
+      "/media/narration/950d23d03d4872.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/hook-health.html",
+    "seconds": 63,
+    "story": "You work in a clinic. Every Monday the clinic lead wants a list of what ran short last week, before the supplier calls at ten. You copy it by hand from the stock system into the AI assistant your clinic allows, and it takes an hour.",
+    "audio": [
+      "/media/narration/11da4d0411e381.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-1-health.html",
+    "seconds": 139,
+    "story": "",
+    "audio": [
+      "/media/narration/99521010caaecd.mp3",
+      "/media/narration/dbad0a7423eda3.mp3",
+      "/media/narration/9198d37ee8040e.mp3",
+      "/media/narration/a92ed8cb5277cc.mp3",
+      "/media/narration/124e1f583d801c.mp3",
+      "/media/narration/8dde8710c3513b.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-2-health.html",
+    "seconds": 159,
+    "story": "",
+    "audio": [
+      "/media/narration/c2d2a9c077b15e.mp3",
+      "/media/narration/3220b39123cc7d.mp3",
+      "/media/narration/6c0e3bb618a151.mp3",
+      "/media/narration/1fb5b8151c3e2e.mp3",
+      "/media/narration/1cad1ed4d1356a.mp3",
+      "/media/narration/7b8c1da66da567.mp3",
+      "/media/narration/17617479265abf.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-3-health.html",
+    "seconds": 173,
+    "story": "",
+    "audio": [
+      "/media/narration/2fa506b1312320.mp3",
+      "/media/narration/a57f40675886ce.mp3",
+      "/media/narration/814ca201385d93.mp3",
+      "/media/narration/e138f7b3213c88.mp3",
+      "/media/narration/cc02016789270b.mp3",
+      "/media/narration/269ceb619b168c.mp3",
+      "/media/narration/44165c22a53210.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/hook-finance.html",
+    "seconds": 63,
+    "story": "You work in a finance team. Every Monday your finance manager wants a list of overdue supplier invoices by ten. You copy it by hand from the ledger into the AI assistant your company allows, and it takes an hour.",
+    "audio": [
+      "/media/narration/5202283575cbbd.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-1-finance.html",
+    "seconds": 139,
+    "story": "",
+    "audio": [
+      "/media/narration/8b718acafebec1.mp3",
+      "/media/narration/40d4f58b3d0825.mp3",
+      "/media/narration/0c84bfe59936fa.mp3",
+      "/media/narration/a92ed8cb5277cc.mp3",
+      "/media/narration/5a17973a032602.mp3",
+      "/media/narration/c94ebe7c7e25f4.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-2-finance.html",
+    "seconds": 162,
+    "story": "",
+    "audio": [
+      "/media/narration/d1a8f405f56785.mp3",
+      "/media/narration/912839af4ee731.mp3",
+      "/media/narration/a1f98b9a8bb783.mp3",
+      "/media/narration/37bc23e97c8914.mp3",
+      "/media/narration/d90601571d44d7.mp3",
+      "/media/narration/7b8c1da66da567.mp3",
+      "/media/narration/885a57f064b32d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-3-finance.html",
+    "seconds": 176,
+    "story": "",
+    "audio": [
+      "/media/narration/9d434632825b2d.mp3",
+      "/media/narration/7d475438c88fc1.mp3",
+      "/media/narration/d6c85f4f53e45e.mp3",
+      "/media/narration/de2c7b5eb22653.mp3",
+      "/media/narration/93acc4f940f3c9.mp3",
+      "/media/narration/e0a24fd9035c71.mp3",
+      "/media/narration/dcc9b16c674ac3.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/hook-it.html",
+    "seconds": 64,
+    "story": "You work at a software company. Every Monday your head of support wants a summary of last week's refund complaints by ten. You export the tickets by hand and paste them into your AI assistant, and it takes an hour.",
+    "audio": [
+      "/media/narration/139132e46881c0.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-1-it.html",
+    "seconds": 124,
+    "story": "",
+    "audio": [
+      "/media/narration/692b383bde07cb.mp3",
+      "/media/narration/d5cacf9520b9de.mp3",
+      "/media/narration/8aedd25e415adf.mp3",
+      "/media/narration/f8fc2aa9ff03d7.mp3",
+      "/media/narration/2faf552d4335c4.mp3",
+      "/media/narration/18d43cb03af204.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-2-it.html",
+    "seconds": 140,
+    "story": "",
+    "audio": [
+      "/media/narration/c6a6f7a8231afa.mp3",
+      "/media/narration/40842be4875930.mp3",
+      "/media/narration/28d1af80e70d84.mp3",
+      "/media/narration/9a9da14feaa87c.mp3",
+      "/media/narration/b098a68cbd78c0.mp3",
+      "/media/narration/f11741dada841d.mp3",
+      "/media/narration/5755907494dc3a.mp3"
+    ]
+  },
+  {
+    "page": "/slides/mcp/lesson-3-it.html",
+    "seconds": 153,
+    "story": "",
+    "audio": [
+      "/media/narration/36c8027eb6311c.mp3",
+      "/media/narration/8be33247c31a94.mp3",
+      "/media/narration/9219c086ddff6e.mp3",
+      "/media/narration/a2612433621d06.mp3",
+      "/media/narration/a1c3f1b8a7ac0b.mp3",
+      "/media/narration/757c56c74a4d3e.mp3",
+      "/media/narration/8ed4aa69b1afb4.mp3"
+    ]
+  }
+]

@@ -1,0 +1,29 @@
+/* The page that lists every deck, in the course's own order. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { min-height: 100vh; color: var(--ink); font: 400 17px/1.5 'DM Sans', system-ui, sans-serif;
+  background: radial-gradient(60vw 420px at 0 0, rgba(51, 90, 100, .24), transparent 70%), radial-gradient(40vw 320px at 100% 0, rgba(166, 56, 38, .09), transparent 70%), var(--bg); }
+main { max-width: 1120px; margin: 0 auto; padding: 56px 28px 88px; }
+ol, ul { list-style: none; }
+header img { display: block; object-fit: contain; }
+.kick { margin-top: 28px; font-weight: 500; color: var(--rust); }
+h1, h2 { font-family: 'Ubuntu', 'DM Sans', sans-serif; color: var(--primary); }
+h1 { margin-top: 4px; max-width: 20ch; font-size: clamp(34px, 5vw, 54px); font-weight: 300; line-height: 1.1; letter-spacing: -.015em; text-wrap: balance; }
+.lead { margin-top: 16px; max-width: 62ch; font-size: 19px; color: var(--ink-2); }
+.mods { display: grid; gap: 24px; margin-top: 44px; }
+.mods > li { display: grid; grid-template-columns: 270px 1fr 2.2fr; gap: 28px; padding: 30px; border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
+h2 { font-size: 26px; font-weight: 400; line-height: 1.2; }
+small { display: block; font: 500 14px/1.4 'DM Sans', sans-serif; color: var(--muted); }
+h3 { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+section ul { display: grid; gap: 10px; margin-top: 10px; }
+a { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; border-radius: 14px; background: var(--surface-2); border: 1px solid transparent; color: inherit; text-decoration: none; transition: border-color .2s, background .2s; }
+section:first-of-type a { flex-direction: column; align-items: flex-start; gap: 10px; }
+a:hover { border-color: var(--primary); background: #fff; }
+a:focus-visible { outline: 3px solid var(--rust); outline-offset: 2px; }
+strong { font-weight: 500; line-height: 1.35; }
+em { flex: none; font-style: normal; font-size: 14px; color: var(--ink-2); }
+.fields { grid-column: 1 / -1; padding-top: 22px; border-top: 1px solid var(--line); }
+.fields li { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); align-items: center; gap: 10px; }
+.fields a { justify-content: center; padding: 10px 14px; }
+@media (max-width: 900px) { .mods > li { grid-template-columns: 1fr; gap: 20px; padding: 22px; } }
+@media (max-width: 520px) { a { flex-direction: column; align-items: flex-start; gap: 6px; } main { padding: 36px 16px 64px; } }
+@media (max-width: 900px) { .fields li { grid-template-columns: 1fr 1fr; } .fields strong { grid-column: 1 / -1; } .fields a { align-items: center; } }

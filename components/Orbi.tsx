@@ -80,6 +80,11 @@ export function NovaBot({ uid = '' }: { uid?: string }) {
               <rect x="63.5" y="57.5" width="3" height="5" rx="1.5" />
             </g>
           </g>
+          {/* hands that cover the visor; hidden unless a page asks for them (the login page does, for the password) */}
+          <g className="nb-hands">
+            <rect className="nb-hand-l" x="36" y="38" width="20" height="21" rx="9" fill={shell} stroke="#bfb6b3" strokeWidth="1.2" />
+            <rect className="nb-hand-r" x="64" y="38" width="20" height="21" rx="9" fill={shell} stroke="#bfb6b3" strokeWidth="1.2" />
+          </g>
           <g className="nb-dots">
             <circle cx="104" cy="16" r="2.4" />
             <circle cx="111" cy="10" r="3" />

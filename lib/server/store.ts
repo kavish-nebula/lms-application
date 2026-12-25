@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import type { LearnerProfile } from '@/lib/learner-types'
 import type { CourseProgress } from '@/lib/course/types'
+import type { LearnerModule, LearnerPath, PlayerPrefs, ReviewState, SectorId } from '@/lib/library/types'
 
 /* ───────── Learner storage ─────────
    One record per learner: their onboarding profile and their progress in each
@@ -17,6 +18,23 @@ export interface LearnerRecord {
   profile: LearnerProfile | null
   /** six-stage course player progress; absent on records made before it existed */
   courses?: Record<string, CourseProgress>
+  /** module library progress, by module id */
+  modules?: Record<string, LearnerModule>
+  /** Studio preview sandboxes, by module id (never counted as learning) */
+  previews?: Record<string, LearnerModule>
+  /** player switches the learner changed by hand (the rest follow their learning-style cards) */
+  prefs?: Partial<PlayerPrefs>
+  /** the field they chose to see examples from; absent means their onboarding field decides */
+  sector?: SectorId
+  /** the field an admin last looked at in a Studio preview */
+  previewSector?: SectorId
+  /** the chosen goal project and the modules that lead to it */
+  path?: LearnerPath | null
+  /** spaced reviews done, by module id */
+  reviews?: Record<string, ReviewState>
+  /** ids of capstone submissions and certificates that belong to this learner */
+  submissions?: string[]
+  certificates?: string[]
 }
 
 export interface LearnerRepo {

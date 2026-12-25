@@ -22,6 +22,10 @@ export async function PUT(req: Request) {
     if (!profile) throw new ApiError('Missing profile.')
     const id = await learnerId(true)
     await learners.update(id, (r) => {
+      // answering a style card again resets the switch it governs, so the newest answer wins over an old hand-set one
+      const before = r.profile?.styles ?? {}
+      const governs: Record<string, keyof NonNullable<typeof r.prefs>> = { testout: 'offerPrecheck', tryfirst: 'tryFirst', cheat: 'cheatSheet', spaced: 'spacedReview' }
+      for (const [card, pref] of Object.entries(governs)) if (r.prefs && before[card] !== profile.styles[card]) delete r.prefs[pref]
       r.profile = profile
     })
     return Response.json({ ok: true }, { headers: noStore })

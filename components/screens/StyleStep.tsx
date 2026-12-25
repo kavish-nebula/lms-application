@@ -16,7 +16,7 @@ export default function StyleStep() {
 
   const cards = styleCards()
   const seen = STYLE_META.filter((m) => m.id in S.styles)
-  const topNames = topStyles().slice(0, 3).map((m) => m.name)
+  const topNames = topStyles().map((m) => m.name)
   const names = topNames.length ? topNames : ['Standard lessons']
 
   return (

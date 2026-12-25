@@ -1,9 +1,8 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
-import Link from 'next/link'
 import { store, useStore } from '@/lib/store'
-import { go, swipe, openDrawer, closeDrawer, replay } from '@/lib/actions'
+import { go, swipe, openDrawer, closeDrawer } from '@/lib/actions'
 import { toggleTheme } from '@/lib/theme'
 import { EMBED, $, $$ } from '@/lib/env'
 import { orbi } from '@/lib/orbi'
@@ -22,8 +21,6 @@ import GoalStep from './screens/GoalStep'
 import RhythmStep from './screens/RhythmStep'
 import StyleStep from './screens/StyleStep'
 import DashboardStep from './screens/DashboardStep'
-import CoursesStep from './screens/CoursesStep'
-import CourseStep from './screens/CourseStep'
 
 const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: -1, label: 'Welcome', children: <Welcome /> },
@@ -34,8 +31,6 @@ const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: 5, label: 'Your week', children: <RhythmStep /> },
   { step: 6, label: 'Learning style', children: <StyleStep /> },
   { step: 7, label: 'Your dashboard', children: <DashboardStep /> },
-  { step: 8, label: 'Choose your courses', children: <CoursesStep /> },
-  { step: 9, label: 'Your course', children: <CourseStep /> },
 ]
 
 /** One onboarding screen: active, animating out, or hidden. */
@@ -129,20 +124,6 @@ export default function Onboarding() {
             {s.children}
           </Screen>
         ))}</main>
-        {S.step === 8 ? (
-          <footer className="sfoot">
-            <div className="sf-brand">
-              <span className="logo mini" aria-hidden="true" />
-              <span>© 2026 Nebula KnowLab — learning that orbits around you.</span>
-            </div>
-            <div className="sfoot-links">
-              <button className="slink" onClick={() => go(7)}>Dashboard</button>
-              <button className="slink" onClick={() => go(8)}>Courses</button>
-              <Link className="slink" href="/lab">Discovery Lab</Link>
-              <button className="slink" onClick={replay}>Restart onboarding</button>
-            </div>
-          </footer>
-        ) : null}
         <Orbi />
       </div>
       <Drawer />

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<!-- Made by scripts/slides/build.mjs. Change the module, the plan in scripts/slides/decks or the design in scripts/slides, then build again. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: From chatbot to agent · How AI agents work · Nebula KnowLab</title>
+<link rel="icon" href="../../logo.png">
+<script>if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'</script>
+<style>
+/* ───────── Fonts: the app's own, stored next to the slides ───────── */
+@font-face { font-family: 'DM Sans'; font-weight: 400 600; font-display: swap; src: url(../fonts/dm-sans.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 300; font-display: swap; src: url(../fonts/ubuntu-300.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 400; font-display: swap; src: url(../fonts/ubuntu-400.woff2) format('woff2'); }
+@font-face { font-family: 'Ubuntu'; font-weight: 500; font-display: swap; src: url(../fonts/ubuntu-500.woff2) format('woff2'); }
+
+/* ───────── KnowLab colours (app/globals.css, light theme) ───────── */
+:root {
+  --bg: #f5f2f0; --surface: #fff; --surface-2: #f6f3f1; --ink: #1e2f34; --ink-2: #48575c; --muted: #686779;
+  --line: rgba(51, 90, 100, .18); --primary: #335a64; --soft: #bdd1cf; --rust: #a63826; --plum: #592d58; --green: #2f6b4f;
+  --sand: #8a5a3c; --slate: #565568; --shadow: 0 24px 60px -32px rgba(30, 47, 52, .4), 0 2px 6px rgba(30, 47, 52, .05);
+  --on: #fff; --bubble: #335a64;
+  --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace; --bar: 84px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: 'DM Sans', system-ui, sans-serif; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--rust); outline-offset: 3px; }
+ol, ul { list-style: none; }
+
+/* ───────── The stage: always 1920 x 1080, scaled to fit above the player ───────── */
+.deck { position: fixed; inset: 0 0 var(--bar); overflow: hidden; }
+.stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0; }
+.sky { position: absolute; inset: 0; background:
+  radial-gradient(48vw 58vh at 4% -6%, rgba(51, 90, 100, .26), transparent 70%),
+  radial-gradient(43vw 52vh at 102% 104%, rgba(89, 45, 88, .17), transparent 70%),
+  radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .1), transparent 70%); }
+.slide { position: absolute; inset: 0; padding: 72px 96px 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
+.slide.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .45s ease; }
+.logo { position: absolute; right: 96px; top: 64px; width: 60px; height: 60px; object-fit: contain; }
+
+.kick { font-size: 26px; font-weight: 500; color: var(--rust); }
+h1, h2, h3 { font-family: 'Ubuntu', 'DM Sans', sans-serif; }
+h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; letter-spacing: -.012em; color: var(--primary); max-width: 1640px; text-wrap: balance; }
+.pic { position: absolute; left: 96px; right: 96px; top: 238px; height: 680px; display: flex; flex-direction: column; justify-content: center; }
+
+/* things that arrive with the voice */
+.r { opacity: 0; transform: translateY(16px); transition: opacity .55s ease, transform .55s cubic-bezier(.16, 1, .3, 1); }
+.r.on { opacity: 1; transform: none; }
+
+/* numbered notes and their markers */
+.mk, .note b { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 500 22px/1 'Ubuntu', sans-serif; }
+.mk { background: var(--surface); color: var(--muted); border: 2px solid var(--line); transition: background .4s, color .4s, border-color .4s, box-shadow .4s; }
+.mk.on, .note b { background: var(--rust); color: var(--on); border: 2px solid var(--rust); }
+.mk.now { box-shadow: 0 0 0 9px rgba(166, 56, 38, .16); }
+.note { display: flex; gap: 18px; font-size: 28px; line-height: 1.4; color: var(--ink); }
+.notes.col { display: grid; gap: 34px; align-content: center; }
+.notes.row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 48px; margin-top: 44px; }
+.notes.row .note { font-size: 26px; }
+.notes.under { display: grid; gap: 16px; margin-top: 30px; }
+.notes.under .note { font-size: 25px; }
+
+.side { display: grid; grid-template-columns: 1180px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split { display: grid; grid-template-columns: 830px minmax(0, 1fr); gap: 56px; align-items: center; }
+.split.even { grid-template-columns: 760px minmax(0, 1fr); gap: 90px; }
+
+/* ───────── Slides that are words, not a picture ───────── */
+.said { max-width: 1560px; font: 300 44px/1.38 'Ubuntu', sans-serif; color: var(--ink); text-wrap: pretty; }
+.points { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; margin-top: 60px; }
+.points .card { padding: 34px 36px 40px; }
+.points .card > b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rust); color: var(--on); font: 500 23px/1 'Ubuntu', sans-serif; }
+.points .card h3 { margin-top: 24px; color: var(--primary); }
+.points .card > p { margin: 12px 0 0; padding: 0; background: none; font-size: 28px; color: var(--ink-2); }
+
+/* ───────── Windows: a chat, an editor ───────── */
+.win { border-radius: 24px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 26px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 23px; color: var(--ink-2); }
+.bar i { width: 13px; height: 13px; border-radius: 50%; background: var(--soft); }
+.bar span { margin-left: 12px; }
+.win .body { padding: 26px 28px 30px; font: 400 var(--fs)/1.5 var(--mono); }
+.ln { display: flex; align-items: center; gap: 14px; margin: 0 -12px; padding: 0 12px; border-radius: 10px; transition: background .4s; }
+.ln.gap { height: .75em; line-height: .75; }
+.ln .tx { min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wraps .ln { align-items: flex-start; }
+.wraps .ln .mk { margin-top: 2px; }
+.win.chat .ln { align-items: center; }
+.ln > i { flex: none; width: 1.1ch; font-style: normal; font-weight: 700; }
+.ln .mk { margin-left: auto; width: 34px; height: 34px; font-size: 19px; }
+.ln.now { background: rgba(166, 56, 38, .09); }
+.ln.tag { color: var(--plum); font-weight: 600; }
+.ln.dim { color: var(--muted); }
+.ln.add { background: rgba(47, 107, 79, .1); color: #22513b; border-radius: 0; }
+.ln.add.now { background: rgba(47, 107, 79, .24); }
+.ln.del { background: rgba(166, 56, 38, .08); color: #7d2a1c; border-radius: 0; }
+.ln.del.now { background: rgba(166, 56, 38, .2); }
+.ln.agent { color: var(--ink-2); }
+.ln.agent > i { color: var(--plum); font-size: .6em; width: 1.83ch; line-height: 2.5; }
+.ln.cmd > i, .ln.user > i { color: var(--primary); }
+.ln.user { font-weight: 600; }
+.ln.ask { color: var(--sand); font-weight: 600; }
+.ln.head { margin-top: .35em; color: var(--primary); font-weight: 700; }
+.ln.ok { color: var(--green); }
+.ln.warn { color: var(--rust); }
+.win.chat .body { font-family: 'DM Sans', sans-serif; line-height: 1.5; }
+.win.chat .ln.user { width: fit-content; margin: 0 0 14px auto; padding: 14px 24px; border-radius: 24px 24px 6px 24px; background: var(--bubble); color: #fff; }
+.win.chat .ln.user + .ln.user { margin-top: -6px; }
+.win.chat .ln.dim { font-size: .86em; margin-top: 8px; }
+.code .ln { transition: opacity .4s, background .4s; }
+.code.focus .ln { opacity: .42; }
+.code.focus .ln.lit { opacity: 1; background: rgba(189, 209, 207, .5); }
+.code em { font-style: normal; font-weight: 700; color: var(--green); }
+
+/* ───────── Boxes ───────── */
+.t-teal { --t: #335a64; } .t-plum { --t: #592d58; } .t-rust { --t: #a63826; } .t-sand { --t: #8a5a3c; } .t-slate { --t: #565568; } .t-green { --t: #2f6b4f; }
+.node { position: relative; display: flex; align-items: center; gap: 18px; padding: 16px 20px; border-radius: 20px; background: var(--surface); border: 2px solid color-mix(in srgb, var(--t) 34%, transparent); box-shadow: var(--shadow); }
+.node .ic { flex: none; color: var(--t); }
+.node strong { display: block; font: 500 28px/1.2 'Ubuntu', sans-serif; color: var(--t); }
+.node small { display: block; margin-top: 4px; font-size: 22px; line-height: 1.25; color: var(--ink-2); }
+.node .mk { position: absolute; right: -14px; top: -16px; }
+.rows { display: grid; gap: 20px; }
+
+.flow { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 60px; align-items: start; }
+.step { position: relative; }
+.node.tall { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 30px; min-height: 236px; padding: 28px 26px; }
+.node.tall .ic { width: 56px; height: 56px; }
+.node.tall strong { font-size: 34px; }
+.node.tall small { font-size: 26px; margin-top: 8px; }
+.arrow { position: absolute; left: -54px; top: 106px; width: 48px; height: 24px; opacity: 0; transition: opacity .55s ease; }
+.arrow.on { opacity: 1; }
+.arrow path, .link { fill: none; stroke: var(--primary); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
+marker path { fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.step .notes { margin-top: 32px; }
+.step .note { font-size: 26px; }
+
+.loop { position: relative; height: 516px; }
+.loop > svg, .blocks > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loop .node, .blocks .node { position: absolute; }
+.loop .node strong { font-size: 32px; } .loop .node small { font-size: 25px; }
+.blocks { position: relative; }
+.lk { position: absolute; transform: translate(-50%, -50%); width: max-content; max-width: 112px; padding: 3px 6px; border-radius: 8px; background: rgba(245, 242, 240, .93); font-size: 21px; line-height: 1.2; text-align: center; color: var(--ink-2); }
+.lk.level { transform: translate(-50%, 14px); background: none; }
+.lk.beside { transform: translateY(-50%); max-width: 300px; background: none; }
+
+.stack { display: grid; gap: 18px; }
+.layer { display: grid; grid-template-columns: 1040px 1fr; gap: 64px; align-items: center; }
+.layer .node { width: 930px; min-height: 108px; padding: 18px 30px; }
+.layer .node strong { font-size: 31px; } .layer .node small { font-size: 25px; }
+
+/* ───────── Side by side ───────── */
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: stretch; }
+.card { position: relative; display: flex; flex-direction: column; padding: 38px 42px; border-radius: 28px; background: var(--surface); border: 2px solid var(--line); box-shadow: var(--shadow); }
+.card h3 { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 500; }
+.card.plain h3 { color: var(--primary); }
+.card.bad h3 { color: var(--rust); } .card.good h3 { color: var(--green); }
+.card.good { border-color: rgba(47, 107, 79, .38); }
+.card h3 .mk { margin-left: auto; }
+.card > p { margin: 26px 0; padding: 22px 26px; border-radius: 16px; background: var(--surface-2); font-size: 29px; line-height: 1.45; }
+.card ul { display: grid; gap: 12px; font-size: 27px; line-height: 1.35; }
+.card li { display: flex; gap: 14px; }
+.card li .ic { flex: none; margin-top: 2px; }
+.pro .ic { color: var(--green); } .con .ic { color: var(--rust); }
+.card .notes { margin-top: auto; padding-top: 28px; }
+
+/* ───────── Pause questions ───────── */
+.quiz { padding: 30px 38px; border-radius: 28px; background: var(--surface); border: 2px solid var(--primary); box-shadow: var(--shadow); }
+.quiz h3 { font-size: 32px; line-height: 1.3; font-weight: 400; color: var(--primary); }
+.opts { display: grid; gap: 11px; margin-top: 20px; }
+.opts button { padding: 14px 24px; border-radius: 16px; border: 2px solid var(--line); background: var(--surface-2); font-size: 26px; line-height: 1.32; text-align: left; transition: border-color .2s, background .2s; }
+.opts button:not(:disabled):hover { border-color: var(--primary); background: #fff; }
+.opts button:disabled { cursor: default; color: var(--ink-2); }
+.opts .right { border-color: var(--green); background: rgba(47, 107, 79, .12); color: var(--ink) !important; font-weight: 500; }
+.opts .wrong { border-color: var(--rust); background: rgba(166, 56, 38, .08); }
+.why { margin-top: 16px; font-size: 25px; line-height: 1.4; min-height: 106px; color: var(--ink); }
+.why:empty::before { content: 'Choose an answer to carry on.'; color: var(--muted); }
+.free .why:empty::before { content: 'Choose an answer to carry on, or press next to skip.'; }
+
+/* ───────── Cover, chapters, end ───────── */
+.cover { display: grid; grid-template-columns: 860px 1fr; gap: 88px; align-items: center; padding-bottom: 60px; }
+.cover .kick, .cardtext .kick { font-size: 29px; }
+h1 { margin: 22px 0 0 -5px; font-size: 118px; line-height: 1.02; font-weight: 300; letter-spacing: -.025em; color: var(--primary); }
+.lead { margin-top: 28px; font-size: 38px; line-height: 1.42; color: var(--ink-2); max-width: 1240px; }
+.big { display: inline-flex; align-items: center; gap: 18px; margin-top: 52px; padding: 26px 48px; border: 0; border-radius: 99px; background: var(--primary); color: var(--on); font-size: 34px; font-weight: 500; }
+.big:hover { background: #274850; }
+.big svg { width: 34px; height: 34px; fill: currentColor; }
+.fine { margin-top: 24px; font-size: 26px; color: var(--muted); }
+.story { padding: 46px 50px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 30px; line-height: 1.5; }
+.story p + p { margin-top: 24px; }
+.story .bubble { width: fit-content; margin-left: auto; padding: 16px 28px; border-radius: 26px 26px 6px 26px; background: var(--bubble); color: #fff; }
+h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: balance; }
+.toc { display: grid; gap: 17px; margin-top: 24px; }
+.toc li { display: flex; gap: 20px; font-size: 28px; line-height: 1.35; }
+.toc b { flex: none; width: 1.1em; font: 500 28px/1.35 'Ubuntu', sans-serif; color: var(--rust); }
+.end { display: grid; align-items: center; padding-bottom: 70px; }
+.end h2 { margin-top: 16px; font-size: 78px; }
+.end h2.ask-you { max-width: 1480px; font-size: 64px; line-height: 1.24; }
+.recap { display: grid; gap: 22px; margin-top: 44px; max-width: 1560px; font-size: 32px; line-height: 1.42; }
+.recap li { display: flex; gap: 22px; }
+.recap .ic { flex: none; margin-top: 5px; color: var(--green); }
+.acts { display: flex; gap: 20px; }
+.acts .big { font-size: 30px; padding: 23px 42px; text-decoration: none; }
+.big.quiet { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 2px var(--line); }
+.big.quiet:hover { background: var(--surface-2); }
+
+.after { display: none; margin-top: 30px; font-size: 32px; color: var(--ink-2); }
+
+/* ───────── Inside the course: the page around it already tells the story and leads on ───────── */
+.embed { --bar: 66px; }
+.embed .story:not(:has(.toc)), .embed .acts a { display: none; }
+.embed .cover:not(:has(.toc)) { grid-template-columns: 1fr; }
+.embed .after { display: block; }
+.embed .segs { height: 16px; } .embed .segs button { height: 16px; padding: 5px 0; } .embed .btns { height: 48px; } .embed .btns button { height: 42px; min-width: 42px; }
+
+.cover:not(:has(.story)) { grid-template-columns: 1fr; }
+
+/* ───────── Captions and the player ───────── */
+.cap { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); width: max-content; max-width: 1240px; padding: 14px 30px; border-radius: 18px; background: rgba(30, 47, 52, .92); color: #fff; font-size: 31px; line-height: 1.38; text-align: center; text-wrap: balance; }
+.cap[hidden] { display: none; }
+.ctl { position: fixed; inset: auto 0 0; height: var(--bar); padding: 0 18px; background: var(--surface); border-top: 1px solid var(--line); }
+.segs { display: flex; gap: 3px; height: 20px; align-items: center; }
+.segs button { flex: 1; height: 20px; padding: 7px 0; border: 0; background: none; }
+.segs span { display: block; height: 6px; border-radius: 4px; background: rgba(51, 90, 100, .18); overflow: hidden; }
+.segs span i { display: block; width: 0; height: 100%; background: var(--primary); }
+.btns { display: flex; align-items: center; gap: 6px; height: 60px; }
+.btns button { display: grid; place-items: center; min-width: 46px; height: 46px; border: 0; border-radius: 14px; background: none; color: var(--primary); }
+.btns button:hover:not(:disabled) { background: var(--surface-2); }
+.btns button:disabled { opacity: .3; cursor: default; }
+.btns svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#play { background: var(--primary); color: var(--on); border-radius: 50%; }
+#play .i-play { fill: currentColor; }
+#play .i-pause, .playing #play .i-play { display: none; }
+.playing #play .i-pause { display: block; }
+.btns .txt { padding: 0 14px; font-size: 16px; font-weight: 500; }
+.btns .txt[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; }
+.where { margin-left: 10px; font-size: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.btns .gap { flex: 1; }
+@media (max-width: 640px) {
+  .segs { gap: 1px; }
+  .ctl { padding: 0 10px; } .btns { gap: 2px; } .btns button { min-width: 40px; } .btns .txt { padding: 0 4px; }
+  #play { width: 46px; } .where { flex: none; margin-left: 6px; font-size: 14px; }
+  #cc { font-size: 0; align-content: center; } #cc::after { content: "CC"; font-size: 16px; } #cc[aria-pressed="false"]::after { text-decoration: line-through; }
+}
+
+/* ───────── Dark: the app's dark colours. On screen only, so paper stays light ───────── */
+@media screen {
+  [data-theme="dark"] {
+    --bg: #100f0e; --surface: #1b1918; --surface-2: #232020; --ink: #ece7e4; --ink-2: #bcb5b2; --muted: #9ca4a6;
+    --line: rgba(189, 209, 207, .16); --primary: #bdd1cf; --soft: #4b5b5d; --rust: #e0846c; --plum: #c9a3c8; --green: #84c5a2;
+    --sand: #d6a881; --slate: #b6b4c8; --shadow: 0 24px 60px -32px rgba(0, 0, 0, .8), 0 2px 6px rgba(0, 0, 0, .3);
+    --on: #13201f; --bubble: #335a64;
+    color-scheme: dark;
+  }
+  [data-theme="dark"] .sky { background:
+    radial-gradient(48vw 58vh at 4% -6%, rgba(64, 112, 124, .34), transparent 70%),
+    radial-gradient(43vw 52vh at 102% 104%, rgba(110, 55, 108, .32), transparent 70%),
+    radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .16), transparent 70%); }
+  [data-theme="dark"] .logo { filter: brightness(1.3) saturate(1.1); }
+  [data-theme="dark"] .t-teal { --t: #bdd1cf; } [data-theme="dark"] .t-plum { --t: #c9a3c8; } [data-theme="dark"] .t-rust { --t: #e0846c; }
+  [data-theme="dark"] .t-sand { --t: #d6a881; } [data-theme="dark"] .t-slate { --t: #b6b4c8; } [data-theme="dark"] .t-green { --t: #84c5a2; }
+  [data-theme="dark"] .mk.now { box-shadow: 0 0 0 9px rgba(224, 132, 108, .22); }
+  [data-theme="dark"] .ln.now { background: rgba(224, 132, 108, .14); }
+  [data-theme="dark"] .ln.add { background: rgba(132, 197, 162, .12); color: #a9dcc0; }
+  [data-theme="dark"] .ln.add.now { background: rgba(132, 197, 162, .24); }
+  [data-theme="dark"] .ln.del { background: rgba(224, 132, 108, .12); color: #f0ab98; }
+  [data-theme="dark"] .ln.del.now { background: rgba(224, 132, 108, .24); }
+  [data-theme="dark"] .code.focus .ln.lit { background: rgba(189, 209, 207, .14); }
+  [data-theme="dark"] .lk { background: rgba(16, 15, 14, .9); }
+  [data-theme="dark"] .lk.level, [data-theme="dark"] .lk.beside { background: none; }
+  [data-theme="dark"] .card.good { border-color: rgba(132, 197, 162, .4); }
+  [data-theme="dark"] .opts button:not(:disabled):hover { background: #2c2928; }
+  [data-theme="dark"] .opts button.right { background: rgba(132, 197, 162, .16); }
+  [data-theme="dark"] .opts button.wrong { background: rgba(224, 132, 108, .14); }
+  [data-theme="dark"] .big:not(.quiet):hover { background: #d5e3e1; }
+  [data-theme="dark"] .cap { background: rgba(48, 62, 66, .95); }
+  [data-theme="dark"] .segs span { background: rgba(189, 209, 207, .2); }
+}
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
+
+/* ───────── Paper: one slide a page, everything shown ───────── */
+@media print {
+  @page { size: 1920px 1080px; margin: 0; }
+  html, body { height: auto; overflow: visible; }
+  .deck, .stage { position: static; transform: none !important; width: auto; height: auto; overflow: visible; }
+  .slide { position: relative; width: 1920px; height: 1080px; visibility: visible; opacity: 1; break-after: page; overflow: hidden; }
+  .cover, .end { display: grid; align-items: center; }
+  .cover { grid-template-columns: 860px 1fr; gap: 88px; }
+  .r, .arrow { opacity: 1; transform: none; }
+  .ctl, .cap, .logo, .big, .sky { display: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="deck" aria-label="From chatbot to agent slides"><div class="sky" aria-hidden="true"></div><div class="stage" id="stage">
+<section class="slide cover active" aria-label="Start"><div class="covertext"><p class="kick">How AI agents work · Lesson 1 of 3</p><h1 class="long">From chatbot to agent</h1><p class="lead">Explain how a tool call works and name the moves of the agent loop.</p><button type="button" class="big" id="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Start with sound</button><p class="fine">2 minutes, with a question along the way</p></div>
+<aside class="story"><p class="kick">In this lesson</p><ol class="toc"><li><b>1</b><span>A model on its own can only answer</span></li><li><b>2</b><span>The harness gives the model its hands</span></li><li><b>3</b><span>A tool call is a request, not an action</span></li><li><b>4</b><span>Look, act, check, repeat</span></li><li><b>5</b><span>Every turn needs a real signal</span></li><li><b>6</b><span>Use an agent when the path is unknown</span></li></ol></aside></section>
+<section class="slide " data-i="1" aria-label="A model on its own can only answer"><header><p class="kick">Lesson 1 · From chatbot to agent</p><h2>A model on its own can only answer</h2></header><div class="pic"><div class="side"><div class="win chat wraps" style="--fs:29px"><div class="bar"><i></i><i></i><i></i><span>Chat assistant, no tools</span></div><div class="body"><div class="ln user" data-at="2.08"><span class="tx">Why don't the totals in our order sheet add up?</span><span class="mk" data-at="2.08">1</span></div><div class="ln out" data-at="12.75"><span class="tx">I can't see your spreadsheet, so I can only guess.</span><span class="mk" data-at="12.75">2</span></div><div class="ln out"><span class="tx">Common causes: a row left out of the sum, numbers</span></div><div class="ln out"><span class="tx">stored as text, or a filter hiding some rows.</span></div><div class="ln out"><span class="tx">If you paste the figures here, I can look closer.</span></div></div></div><ol class="notes col"><li class="note r" data-at="2.08"><b>1</b><span>The question is about a file the model has never seen.</span></li><li class="note r" data-at="12.75"><b>2</b><span>Without tools, a plausible guess is the best it can offer.</span></li></ol></div></div></section>
+<section class="slide " data-i="2" aria-label="The harness gives the model its hands"><header><p class="kick">Lesson 1 · From chatbot to agent</p><h2>The harness gives the model its hands</h2></header><div class="pic"><div class="blocks" style="height:450px"><svg viewBox="0 0 1728 450" aria-hidden="true"><defs><marker id="head1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1l7 4-7 4"/></marker></defs><path class="link" d="M317,225C390,225 390,225 463,225" marker-end="url(#head1)"/><path class="link" d="M795,225C864,225 864,225 933,225" marker-end="url(#head1)" marker-start="url(#head1)"/><path class="link" d="M1257,225C1330,225 1330,59 1403,59" marker-end="url(#head1)"/><path class="link" d="M1257,225C1330,225 1330,225 1403,225" marker-end="url(#head1)"/><path class="link" d="M1257,225C1330,225 1330,391 1403,391" marker-end="url(#head1)"/></svg><div class="node t-sand r" data-at="0.15" style="left:1px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.75" /> <path d="M4.75 20.5c.8-3.9 3.6-6.25 7.25-6.25s6.45 2.35 7.25 6.25" /></svg><div><strong>You</strong><small>the brief</small></div></div><div class="node t-plum r" data-at="0.3" style="left:471px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5a3 3 0 0 0-5.5-1.6A3 3 0 0 0 4 8.75a3.5 3.5 0 0 0 .6 5.9A3.5 3.5 0 0 0 8.5 19.4 3 3 0 0 0 12 20.5z" /> <path d="M12 5.5a3 3 0 0 1 5.5-1.6A3 3 0 0 1 20 8.75a3.5 3.5 0 0 1-.6 5.9 3.5 3.5 0 0 1-3.9 4.75A3 3 0 0 1 12 20.5z" /> <path d="M12 5.5v15M8 10.5c1.3 0 2.4.7 3 1.8M16 10.5c-1.3 0-2.4.7-3 1.8M7.5 15.25c.8-.2 1.7 0 2.5.5M16.5 15.25c-.8-.2-1.7 0-2.5.5" /></svg><div><strong>Model</strong><small>reasons, decides</small></div><span class="mk" data-at="7.66">1</span></div><div class="node t-teal r" data-at="0.45" style="left:941px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.47 9.32L21.14 10.55L21.14 13.45L18.47 14.68L18.47 14.68L19.48 17.44L17.44 19.48L14.68 18.47L14.68 18.47L13.45 21.14L10.55 21.14L9.32 18.47L9.32 18.47L6.56 19.48L4.52 17.44L5.53 14.68L5.53 14.68L2.86 13.45L2.86 10.55L5.53 9.32L5.53 9.32L4.52 6.56L6.56 4.52L9.32 5.53L9.32 5.53L10.55 2.86L13.45 2.86L14.68 5.53L14.68 5.53L17.44 4.52L19.48 6.56L18.47 9.32z" /> <circle cx="12" cy="12" r="3" /></svg><div><strong>Harness</strong><small>runs tools, applies rules</small></div><span class="mk" data-at="5.3">2</span></div><div class="node t-slate r" data-at="0.6" style="left:1411px;top:0px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3.5H7.5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z" /> <path d="M14 3.5V8h4.5" /></svg><div><strong>Files</strong><small>read, edit</small></div></div><div class="node t-slate r" data-at="0.75" style="left:1411px;top:166px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /> <path d="M4.25 7.25L12 13l7.75-5.75" /></svg><div><strong>Email</strong><small>search, draft</small></div></div><div class="node t-slate r" data-at="0.9" style="left:1411px;top:332px;width:316px;height:118px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5M12 3.5C9.6 6 8.5 8.8 8.5 12s1.1 6 3.5 8.5" /></svg><div><strong>Web</strong><small>search, fetch</small></div><span class="mk" data-at="12.13">3</span></div><span class="lk level" style="left:390px;top:225px">goal</span><span class="lk level" style="left:864px;top:225px">calls and results</span><span class="lk" style="left:1330px;top:142px">read and edit</span><span class="lk level" style="left:1330px;top:225px">draft</span><span class="lk" style="left:1330px;top:308px">fetch</span></div><ol class="notes row"><li class="note r" data-at="7.66"><b>1</b><span>The model only ever produces text, including requests to use a tool.</span></li><li class="note r" data-at="5.3"><b>2</b><span>The harness is the program that actually touches your files and accounts.</span></li><li class="note r" data-at="12.13"><b>3</b><span>Every tool you add widens what the agent can do, and what can go wrong.</span></li></ol></div></section>
+<section class="slide " data-i="3" aria-label="A tool call is a request, not an action"><header><p class="kick">Lesson 1 · From chatbot to agent</p><h2>A tool call is a request, not an action</h2></header><div class="pic"><div class="split"><div><div class="rows"><div class="node t-plum r" data-at="0.2"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5a3 3 0 0 0-5.5-1.6A3 3 0 0 0 4 8.75a3.5 3.5 0 0 0 .6 5.9A3.5 3.5 0 0 0 8.5 19.4 3 3 0 0 0 12 20.5z" /> <path d="M12 5.5a3 3 0 0 1 5.5-1.6A3 3 0 0 1 20 8.75a3.5 3.5 0 0 1-.6 5.9 3.5 3.5 0 0 1-3.9 4.75A3 3 0 0 1 12 20.5z" /> <path d="M12 5.5v15M8 10.5c1.3 0 2.4.7 3 1.8M16 10.5c-1.3 0-2.4.7-3 1.8M7.5 15.25c.8-.2 1.7 0 2.5.5M16.5 15.25c-.8-.2-1.7 0-2.5.5" /></svg><div><strong>Model asks</strong><small>open the order sheet</small></div><span class="mk" data-at="4.17">1</span></div><div class="node t-teal r" data-at="0.45"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.25l7 2.8v5.2c0 4.4-2.9 7.7-7 9.25-4.1-1.55-7-4.85-7-9.25v-5.2z" /> <path d="M9 12l2.2 2.2 3.8-4" /></svg><div><strong>Harness checks</strong><small>is this allowed?</small></div><span class="mk" data-at="8.31">2</span></div><div class="node t-slate r" data-at="0.7"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.75 4.25a5 5 0 0 0-5.9 6.55L3.9 15.75a2.1 2.1 0 0 0 3 3l4.95-4.95a5 5 0 0 0 6.55-5.9l-2.9 2.9-2.75-.6-.6-2.75z" /></svg><div><strong>Tool runs</strong><small>the file is opened</small></div></div><div class="node t-sand r" data-at="0.95"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5" /> <path d="M8.75 8h6.5M8.75 12h6.5M8.75 16h4" /></svg><div><strong>Result returns</strong><small>contents as text</small></div><span class="mk" data-at="10.87">3</span></div></div><ol class="notes under"><li class="note r" data-at="4.17"><b>1</b><span>The request names one tool and what to do with it. Nothing has happened yet.</span></li><li class="note r" data-at="8.31"><b>2</b><span>Permission rules apply here, before anything runs.</span></li><li class="note r" data-at="10.87"><b>3</b><span>The output is added to the conversation for the model to read.</span></li></ol></div><section class="quiz r" data-at="13.43"><h3>The tool comes back with an error: &quot;This file is locked by another user&quot;. What do you think happens next?</h3><div class="opts"><button type="button" data-ok="1" data-why="The error is just more text in the context, and often the most useful clue the agent gets.">The error goes back to the model, which uses it to pick its next move</button><button type="button" data-ok="0" data-why="An error is normal in the loop. The harness returns it and the agent keeps working, unless a limit or a permission stops it.">The harness stops and waits for you to unlock the file</button><button type="button" data-ok="0" data-why="The model cannot know the real result until the tool runs. That is the whole reason it asked.">Nothing changes, because the model already predicted the result</button><button type="button" data-ok="0" data-why="Tool output goes back into the context. That is how the agent learns anything about your work.">The error is written to a log the model never reads</button></div><p class="why" aria-live="polite"></p></section></div></div></section>
+<section class="slide " data-i="4" aria-label="Look, act, check, repeat"><header><p class="kick">Lesson 1 · From chatbot to agent</p><h2>Look, act, check, repeat</h2></header><div class="pic"><div class="side"><div class="loop" style="width:1130px"><svg viewBox="0 0 1130 516" aria-hidden="true"><defs><marker id="head2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1l7 4-7 4"/></marker></defs><path class="link" d="M338 88H388" marker-end="url(#head2)"/><path class="link" d="M738 88H788" marker-end="url(#head2)"/><path class="link" d="M965 184C965 256 765 260 765 328" marker-end="url(#head2)"/><path class="link" d="M592 428H542" marker-end="url(#head2)"/><path class="link" d="M365 332C365 260 165 256 165 188" marker-end="url(#head2)"/></svg><div class="node t-sand r" data-at="0.2" style="left:0px;top:0px;width:330px;height:176px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.75" /> <path d="M4.75 20.5c.8-3.9 3.6-6.25 7.25-6.25s6.45 2.35 7.25 6.25" /></svg><div><strong>Your brief</strong><small>goal and limits</small></div></div><div class="node t-teal r" data-at="0.45" style="left:400px;top:0px;width:330px;height:176px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.75" cy="10.75" r="6.25" /> <path d="M15.4 15.4L20 20" /></svg><div><strong>Gather context</strong><small>read, search</small></div><span class="mk" data-at="4.39">1</span></div><div class="node t-plum r" data-at="0.7" style="left:800px;top:0px;width:330px;height:176px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.75 4.25a5 5 0 0 0-5.9 6.55L3.9 15.75a2.1 2.1 0 0 0 3 3l4.95-4.95a5 5 0 0 0 6.55-5.9l-2.9 2.9-2.75-.6-.6-2.75z" /></svg><div><strong>Take action</strong><small>edit, draft</small></div></div><div class="node t-green r" data-at="0.95" style="left:600px;top:340px;width:330px;height:176px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><div><strong>Check result</strong><small>totals, output</small></div><span class="mk" data-at="9.1">2</span></div><div class="node t-slate r" data-at="1.2" style="left:200px;top:340px;width:330px;height:176px"><svg class="ic" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5a3 3 0 0 0-5.5-1.6A3 3 0 0 0 4 8.75a3.5 3.5 0 0 0 .6 5.9A3.5 3.5 0 0 0 8.5 19.4 3 3 0 0 0 12 20.5z" /> <path d="M12 5.5a3 3 0 0 1 5.5-1.6A3 3 0 0 1 20 8.75a3.5 3.5 0 0 1-.6 5.9 3.5 3.5 0 0 1-3.9 4.75A3 3 0 0 1 12 20.5z" /> <path d="M12 5.5v15M8 10.5c1.3 0 2.4.7 3 1.8M16 10.5c-1.3 0-2.4.7-3 1.8M7.5 15.25c.8-.2 1.7 0 2.5.5M16.5 15.25c-.8-.2-1.7 0-2.5.5" /></svg><div><strong>Decide</strong><small>done, or go again</small></div><span class="mk" data-at="15.15">3</span></div></div><ol class="notes col"><li class="note r" data-at="4.39"><b>1</b><span>Agents start by reading, because they begin knowing nothing about your work.</span></li><li class="note r" data-at="9.1"><b>2</b><span>This is where ground truth enters: real output, not the model's opinion.</span></li><li class="note r" data-at="15.15"><b>3</b><span>The loop ends when the check passes, a limit is reached or you step in.</span></li></ol></div></div></section>
+<section class="slide " data-i="5" aria-label="Every turn needs a real signal"><header><p class="kick">Lesson 1 · From chatbot to agent</p><h2>Every turn needs a real signal</h2></header><div class="pic"><div class="side"><div class="win terminal" style="--fs:30px"><div class="bar"><i></i><i></i><i></i><span>One wrong total, two trips round the loop</span></div><div class="body"><div class="ln agent"><i>●</i><span class="tx">Compare the sheet total with the order system</span></div><div class="ln warn" data-at="2.28"><i>!</i><span class="tx">MISMATCH  sheet 4,180 · order system 4,380</span><span class="mk" data-at="2.28">1</span></div><div class="ln agent"><i>●</i><span class="tx">Search the sheet for orders of 200</span></div><div class="ln agent"><i>●</i><span class="tx">Read row 57: &quot;200&quot; is stored as text</span></div><div class="ln agent"><i>●</i><span class="tx">Edit row 57: store 200 as a number</span></div><div class="ln agent"><i>●</i><span class="tx">Compare the sheet total with the order system</span></div><div class="ln ok" data-at="9.76"><i>✓</i><span class="tx">MATCH  sheet 4,380 · order system 4,380</span><span class="mk" data-at="9.76">2</span></div></div></div><ol class="notes col"><li class="note r" data-at="2.28"><b>1</b><span>The order system is ground truth: it does not care how confident the model feels.</span></li><li class="note r" data-at="9.76"><b>2</b><span>The same check, run again, turns &quot;looks fixed&quot; into &quot;is fixed&quot;.</span></li></ol></div></div></section>
+<section class="slide " data-i="6" aria-label="Use an agent when the path is unknown"><header><p class="kick">Lesson 1 · From chatbot to agent</p><h2>Use an agent when the path is unknown</h2></header><div class="pic"><div class="compare"><section class="card plain"><h3>Workflow<span class="mk" data-at="6.55">1</span></h3><p>Steps fixed in advance<br>Same path on every run</p><ul><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Predictable and cheap</span></li><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Easy to check</span></li><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>Cannot adapt to surprises</span></li></ul><ol class="notes"><li class="note r" data-at="6.55"><b>1</b><span>Example: summarise each customer message, then tag it. The steps never change.</span></li></ol></section><section class="card plain"><h3>Agent<span class="mk" data-at="16.9">2</span></h3><p>Model chooses each next step<br>Path depends on what it finds</p><ul><li class="pro"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Handles open-ended problems</span></li><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>Costs more per task</span></li><li class="con"><svg class="ic" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.9a2 2 0 0 1 3.4 0l7.3 12.6a2 2 0 0 1-1.7 3H4.7a2 2 0 0 1-1.7-3zM12 9.5V14M12 17.25v.1" /></svg><span>Errors can build on each other</span></li></ul><ol class="notes"><li class="note r" data-at="16.9"><b>2</b><span>Example: find out why the totals do not match. Nobody knows the steps in advance.</span></li></ol></section></div></div></section>
+<section class="slide end" data-i="7" aria-label="What to remember"><div><p class="kick">Lesson 1 · What to remember</p><h2>From chatbot to agent</h2><ul class="recap"><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>An agent is a language model with tools. The model only asks for a tool to be used; the program around it, the harness, checks the request and runs it.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>It works in a loop: gather context, take action, check the result, repeat.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Ground truth, meaning real output from outside the model, is what keeps the loop honest.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>If you can write the steps down in advance, a fixed workflow is cheaper and more predictable than an agent.</span></li></ul><div class="acts"><a class="big" href="lesson-2.html">Next: Lesson 2</a><button type="button" class="big quiet" id="again">Watch again</button><a class="big quiet" href="../index.html">All slides</a></div><p class="after">The quick check below finishes the lesson.</p></div></section>
+<img class="logo" src="../../logo.png" alt="Nebula KnowLab">
+<p class="cap" id="cap" hidden></p>
+</div></main>
+<nav class="ctl" aria-label="Player">
+<div class="segs" id="segs"></div>
+<div class="btns">
+<button type="button" id="prev" aria-label="Previous slide" title="Previous slide (left arrow)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button type="button" id="play" aria-label="Play" title="Play or pause (space)"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+<button type="button" id="next" aria-label="Next slide" title="Next slide (right arrow)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<span class="where" id="where" aria-live="polite"></span>
+<span class="gap"></span>
+<button type="button" id="speed" class="txt" aria-label="Speed" title="Speed">1×</button>
+<button type="button" id="cc" class="txt" aria-pressed="true" title="Captions (C)">Captions</button>
+<button type="button" id="full" aria-label="Full screen" title="Full screen (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+</div></nav>
+<script id="data" type="application/json">[{"title":"A model on its own can only answer","audio":"../../media/narration/eb1f92a589d084.mp3","caps":[[0,"Start with what you already know."],[1.98,"When you type into a chat assistant, the model reads your words and writes a likely reply."],[7.09,"Many chat products now add a few tools, such as web search, but here we start with the model alone."],[12.65,"It is honest about it: it cannot see your spreadsheet, so it lists common causes."],[17.67,"Useful, but you are still the one copying things across and running every check."]]},{"title":"The harness gives the model its hands","audio":"../../media/narration/e9cf70e54cf59a.mp3","caps":[[0,"An agent is the same kind of model with a set of tools and a program wrapped around it."],[5.2,"That program is called the harness."],[7.56,"The model decides what it wants to do next; the harness has the hands."],[12.03,"That split matters later, because the harness is where permissions, limits and logs live."]]},{"title":"A tool call is a request, not an action","audio":"../../media/narration/e8284f63c2d22a.mp3","caps":[[0,"Here is the key idea."],[1.75,"The model never does anything itself."],[4.07,"It writes a structured request: this tool, with this input."],[8.21,"The harness checks whether that is allowed, runs it, and hands back whatever came out."],[13.33,"So when an agent says it opened your file, what really happened is that it asked, and a separate program did the opening."]]},{"title":"Look, act, check, repeat","audio":"../../media/narration/1fd4d503363c8e.mp3","caps":[[0,"So the error comes back as text, and the model reads it like a clue."],[4.29,"It might look for a copy of the file, work on that, and check the totals again."],[9,"Whatever the job, the moves have the same shape: look around, do something, see what happened."],[15.05,"A tricky task can go round dozens of times before the agent is done."]]},{"title":"Every turn needs a real signal","audio":"../../media/narration/be4861258a6c7f.mp3","caps":[[0,"Look at what drives this trace."],[2.18,"Every move follows a real signal: a total that is wrong, a search result, the contents of a row, then a match."],[9.66,"Take the check away and the agent would still change the row, read it back and declare success, because it looks right."],[16.66,"That is why the most useful thing you can give an agent is a check it can run."]]},{"title":"Use an agent when the path is unknown","audio":"../../media/narration/da7de926604590.mp3","caps":[[0,"Anthropic's guide to building agents makes a point worth keeping: start with the simplest thing that works."],[6.45,"If you can write the steps down in advance, such as summarise this message and then tag it,"],[12.3,"a workflow does the job for less money and fails in predictable ways."],[16.8,"Reach for an agent when the path depends on what it finds."]]},{"title":"What to remember","hold":0}]</script>
+<script>
+(() => {
+  'use strict'
+  const $ = (id) => document.getElementById(id)
+  const data = JSON.parse($('data').textContent)
+  const stage = $('stage')
+  const slides = [...document.querySelectorAll('.slide')] // 0 is the cover; slide n uses data[n - 1]
+  const last = slides.length - 1
+  const audio = new Audio()
+  const ahead = new Audio() // fetches the next recording while this one plays
+  audio.preload = ahead.preload = 'auto'
+  const speeds = [1, 1.25, 1.5, 0.75]
+  let speed = 0
+  let now = 0
+  let playing = false
+  let held = 0 // seconds spent on a slide that has no recording
+  let tick = 0
+  let leaving = 0
+  let captions = true
+  let broken = false
+
+  /* ── inside the course (?embed) ──
+     The page around the slides hears when they play, so only one voice speaks at a time, and gets each
+     answer, because the course keeps the record. There a question cannot be skipped, as in the course's
+     own steps, unless it was answered before (?answered). */
+  const ask = new URLSearchParams(location.search)
+  const embed = ask.has('embed') && parent !== window
+  let free = !embed || ask.has('answered')
+  const tell = (message) => embed && parent.postMessage({ slides: true, ...message }, location.origin)
+  if (embed) {
+    document.documentElement.classList.add('embed')
+    if (ask.get('cc') === '0') captions = false
+    $('cc').setAttribute('aria-pressed', captions)
+    addEventListener('message', (e) => {
+      if (e.source === parent && e.origin === location.origin && e.data === 'pause-slides') pause()
+      // the learner switched the course's theme: only the colours change, the voice carries on
+      if (e.source === parent && e.origin === location.origin && e.data?.theme) document.documentElement.dataset.theme = e.data.theme
+    })
+  }
+  document.documentElement.classList.toggle('free', free)
+
+  /* ── fit the stage above the player ── */
+  const fit = () => {
+    const box = stage.parentElement.getBoundingClientRect()
+    const k = Math.min(box.width / 1920, box.height / 1080)
+    stage.style.transform = `translate(${(box.width - 1920 * k) / 2}px, ${(box.height - 1080 * k) / 2}px) scale(${k})`
+  }
+  addEventListener('resize', fit)
+  fit()
+
+  /* ── one segment a slide ── */
+  const segs = data.map((d, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.title = d.title
+    b.setAttribute('aria-label', `Go to slide ${i + 1}: ${d.title}`)
+    b.innerHTML = '<span><i></i></span>'
+    b.onclick = () => go(i + 1, true)
+    $('segs').append(b)
+    return b.querySelector('i')
+  })
+
+  const info = () => data[now - 1]
+  const hasQuestion = () => slides[now].querySelector('.quiz:not(.done)')
+  const time = () => (info()?.audio && !broken ? audio.currentTime : held)
+  const length = () => (info()?.audio ? audio.duration || info().caps.at(-1)[0] + 4 : info()?.hold || 0)
+
+  /* ── show what the voice has reached ── */
+  function paint(t) {
+    const s = slides[now]
+    const timed = [...s.querySelectorAll('[data-at]')]
+    let newest = -1
+    for (const el of timed) {
+      const on = t >= Number(el.dataset.at)
+      el.classList.toggle('on', on)
+      if (on && el.matches('.mk')) newest = Math.max(newest, Number(el.dataset.at))
+    }
+    for (const el of timed) if (el.matches('.mk, .ln')) el.classList.toggle('now', newest >= 0 && Number(el.dataset.at) === newest)
+    const code = s.querySelector('.code')
+    if (code) {
+      const lit = [...s.querySelectorAll('.note.on[data-from]')].at(-1)
+      const same = lit ? [...s.querySelectorAll('.note.on[data-from]')].filter((n) => n.dataset.at === lit.dataset.at) : []
+      code.classList.toggle('focus', !!lit)
+      for (const l of code.querySelectorAll('[data-line]')) l.classList.toggle('lit', same.some((n) => +l.dataset.line >= +n.dataset.from && +l.dataset.line <= +n.dataset.to))
+    }
+    const caps = info()?.caps
+    const line = captions && caps && caps.findLast(([at]) => t >= at)
+    $('cap').hidden = !line
+    if (line && $('cap').textContent !== line[1]) $('cap').textContent = line[1]
+    segs.forEach((el, i) => (el.style.width = i < now - 1 ? '100%' : i > now - 1 ? '0' : `${Math.min(100, (t / (length() || 1)) * 100)}%`))
+  }
+
+  function loop(at) {
+    if (!playing) return
+    const d = info()
+    if (d && !d.audio && d.hold) {
+      held += ((at - (tick || at)) / 1000) * speeds[speed]
+      tick = at
+      if (held >= d.hold) return go(now + 1, true)
+    }
+    paint(time())
+    requestAnimationFrame(loop)
+  }
+
+  function setPlaying(on) {
+    if (playing !== on) tell({ playing: on })
+    playing = on
+    document.body.classList.toggle('playing', on)
+    $('play').setAttribute('aria-label', on ? 'Pause' : 'Play')
+    tick = 0
+    if (on) requestAnimationFrame(loop)
+  }
+
+  function play() {
+    clearTimeout(leaving)
+    if (now === 0) return go(1, true)
+    const d = info()
+    if (!d.audio && !d.hold) return
+    if (d.audio) {
+      if (audio.ended) return hasQuestion() ? go(now, true) : go(now + 1, true)
+      audio.playbackRate = speeds[speed]
+      audio.play().then(() => setPlaying(true), (e) => { if (e.name !== 'AbortError') setPlaying(false) })
+    } else setPlaying(true)
+  }
+  function pause() {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+  }
+
+  function go(to, start) {
+    clearTimeout(leaving)
+    audio.pause()
+    setPlaying(false)
+    to = Math.max(0, Math.min(last, to))
+    const waiting = free ? -1 : slides.findIndex((s) => s.querySelector('.quiz:not(.done)'))
+    if (waiting >= 0 && to > waiting) {
+      // stay on (or go to) the question; if it is already open, show all of it
+      if (now === waiting) return paint(Infinity)
+      to = waiting
+    }
+    now = to
+    held = 0
+    broken = false
+    slides.forEach((s, i) => s.classList.toggle('active', i === now))
+    const d = info()
+    if (d?.audio) {
+      audio.src = d.audio
+      const after = data.slice(now).find((x) => x.audio)
+      if (after) ahead.src = after.audio
+    }
+    paint(0)
+    $('where').textContent = now ? `${now} of ${last}` : ''
+    $('prev').disabled = now === 0
+    $('next').disabled = now === last
+    $('play').disabled = now === last
+    history.replaceState(null, '', now ? `#${now}` : location.pathname + location.search)
+    if (start) play()
+  }
+
+  audio.addEventListener('ended', () => {
+    setPlaying(false)
+    paint(Infinity)
+    if (!hasQuestion()) leaving = setTimeout(() => go(now + 1, true), 900)
+  })
+  audio.addEventListener('error', () => {
+    if (!info()?.audio) return
+    // no recording: show the whole slide and its words, and let the learner move on by hand
+    broken = true
+    setPlaying(false)
+    paint(Infinity)
+    $('cap').hidden = false
+    $('cap').textContent = 'The sound for this slide could not be loaded. Use the arrows to carry on.'
+  })
+
+  /* ── pause questions ── */
+  for (const ask of document.querySelectorAll('.quiz')) {
+    ask.addEventListener('click', (e) => {
+      const b = e.target.closest('.opts button')
+      if (!b || ask.classList.contains('done')) return
+      ask.classList.add('done')
+      const ok = b.dataset.ok === '1'
+      tell({ step: now - 1, answer: b.textContent })
+      for (const o of ask.querySelectorAll('.opts button')) {
+        o.disabled = true
+        if (o.dataset.ok === '1') o.classList.add('right')
+      }
+      if (!ok) b.classList.add('wrong')
+      pause()
+      ask.querySelector('.why').textContent = `${ok ? 'Yes.' : 'Not quite.'} ${b.dataset.why}`
+      $('next').focus()
+    })
+  }
+
+  /* ── controls ── */
+  const toggle = () => (playing ? pause() : play())
+  const captionsOnOff = () => {
+    captions = !captions
+    $('cc').setAttribute('aria-pressed', captions)
+    paint(audio.ended ? Infinity : time())
+  }
+  const fullScreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
+  $('start').onclick = () => go(1, true)
+  $('again').onclick = () => {
+    free = true
+    document.documentElement.classList.add('free')
+    for (const ask of document.querySelectorAll('.quiz.done')) {
+      ask.classList.remove('done')
+      ask.querySelector('.why').textContent = ''
+      for (const o of ask.querySelectorAll('button')) { o.disabled = false; o.classList.remove('right', 'wrong') }
+    }
+    go(1, true)
+  }
+  $('play').onclick = toggle
+  $('prev').onclick = () => go(now - 1, true)
+  $('next').onclick = () => go(now + 1, true)
+  $('cc').onclick = captionsOnOff
+  $('full').onclick = fullScreen
+  $('speed').onclick = () => {
+    speed = (speed + 1) % speeds.length
+    audio.playbackRate = speeds[speed]
+    $('speed').textContent = `${speeds[speed]}×`
+  }
+  addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    const onButton = e.target.closest?.('button')
+    if (e.key === ' ' && !onButton) toggle()
+    else if (e.key === 'ArrowRight' || e.key === 'PageDown') go(now + 1, true)
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') go(now - 1, true)
+    else if (e.key === 'Home') go(1, true)
+    else if (e.key === 'c' || e.key === 'C') captionsOnOff()
+    else if (e.key === 'f' || e.key === 'F') fullScreen()
+    else return
+    e.preventDefault()
+  })
+  let touch = null
+  stage.addEventListener('touchstart', (e) => (touch = [e.touches[0].clientX, e.touches[0].clientY]), { passive: true })
+  stage.addEventListener('touchend', (e) => {
+    if (!touch) return
+    const dx = e.changedTouches[0].clientX - touch[0]
+    const dy = e.changedTouches[0].clientY - touch[1]
+    touch = null
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(now + (dx < 0 ? 1 : -1), true)
+  })
+
+  // a link such as index.html#12 opens on that slide, paused (browsers allow sound only after a click)
+  go(Number(/^#(\d+)$/.exec(location.hash)?.[1] ?? 0), false)
+  window.deck = { go, audio, paint, get now() { return now } }
+})()
+</script>
+</body>
+</html>

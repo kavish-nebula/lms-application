@@ -1,11 +1,15 @@
 'use client'
 
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { store, useStore } from '@/lib/store'
-import { F, RO, answered, completeness, edit, fieldName, roleName, minsPerDay, goalDate, fmtDate } from '@/lib/actions'
+import { F, RO, answered, completeness, edit, fieldName, roleName, minsPerDay, goalDate, fmtDate, closeDrawer } from '@/lib/actions'
 import { FIELDS, STYLE_META, ART, ROLE_IC, PERSON_P, ARROW_P, PLAY_P, PENCIL_P, ST_IC, roleIcon } from '@/lib/data'
 import { orbi } from '@/lib/orbi'
 import { esc } from '@/lib/env'
 import { openBrainGames } from '@/components/loader/boot'
+import { api } from '@/lib/library/http'
+import type { PathPayload } from '@/lib/library/types'
 import { Ic, css } from './Ic'
 
 function EditIc({ step, what }: { step: number; what: string }) {
@@ -64,9 +68,21 @@ function EmptyBox({ text, step }: { text: string; step: number }) {
   )
 }
 
+/**
+ * Where a session goes: the next module on the learner's path, or the path page
+ * when there is no next module (no goal project chosen yet, or every module done).
+ */
+async function sessionStart(): Promise<{ href: string; say: string }> {
+  const p = await api<PathPayload>('/api/path').catch(() => null)
+  const next = p?.steps.find((s) => s.moduleId === p.next)
+  if (next) return { href: `/module/${next.moduleId}`, say: `Your session: <b>${esc(next.title)}</b>.` }
+  return { href: '/path', say: p && !p.capstone ? 'Choose a goal project and I’ll line up your modules.' : 'Here’s your path.' }
+}
+
 /** One renderer for the full dashboard page and the compact drawer. */
 export default function Dashboard({ compact }: { compact: boolean }) {
   const S = useStore(store)
+  const router = useRouter()
   const f = F()
   const r = RO()
   const pct = completeness()
@@ -85,15 +101,21 @@ export default function Dashboard({ compact }: { compact: boolean }) {
           ))}
         </div>
       </div>
-      {/* the brain games warm up the wait, then the session message lands */}
+      {/* the brain games are the warm-up; the session is looked up while they play and opens when they end */}
       <button
         className="btn"
-        onClick={() =>
+        onClick={() => {
+          const session = sessionStart()
           openBrainGames({
             label: 'Preparing your session',
-            onDone: () => orbi.say(`Starting a session on <b>${esc(S.goalText)}</b>.`, 'happy', true),
+            onDone: () =>
+              void session.then(({ href, say }) => {
+                closeDrawer()
+                router.push(href)
+                orbi.say(say, 'happy', true)
+              }),
           })
-        }
+        }}
       >
         Start session <Ic paths={PLAY_P} />
       </button>
@@ -182,9 +204,28 @@ export default function Dashboard({ compact }: { compact: boolean }) {
     </div>
   )
 
+  // the way into the module library: a goal project, and the modules that lead to it
+  const pathCard = (
+    <div className="panel dcard" style={{ gridColumn: '1 / -1' }}>
+      <div className="dh">
+        <h4>Your learning path</h4>
+        <Link href="/library" className="edit ans">
+          Browse the library
+        </Link>
+      </div>
+      <div className="wk-foot" style={{ marginTop: 0, alignItems: 'center', gap: 16 }}>
+        <span>Pick a goal project and get the modules that lead to it, in order, fitted to your week.</span>
+        <Link href="/path" className="btn" style={{ flex: 'none', textDecoration: 'none' }}>
+          Open my path <Ic paths={ARROW_P} strokeWidth={2} />
+        </Link>
+      </div>
+    </div>
+  )
+
   return (
     <div className={`dgrid${compact ? ' compact' : ''}`}>
       {goalCard}
+      {compact ? null : pathCard}
       {profileCard}
       {weekCard}
       {styleCard}

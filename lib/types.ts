@@ -22,7 +22,7 @@ export interface Field {
 
 export type SwipeDir = 'yes' | 'no' | 'pass'
 
-export type StyleArt = 'compare' | 'timer' | 'sheet'
+export type StyleArt = 'compare' | 'timer' | 'sheet' | 'leap' | 'attempt' | 'spaced' | 'drill'
 
 export interface StyleMeta {
   id: string
