@@ -170,6 +170,15 @@ function Hook({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
         words
         onChange={(v) => edit((d) => void (d.hook.scenario = v))}
       />
+      <Area
+        label="Problem statement"
+        hint="Optional. What is at stake right now, in two or three sentences. With one, the question below becomes a decision: write what happens next as the reason for each option, and learners can try again after a wrong choice."
+        value={doc.hook.problem ?? ''}
+        max={1500}
+        rows={3}
+        onChange={(v) => edit((d) => void (d.hook.problem = v))}
+      />
+      {doc.hook.problem ? <Area label="If this goes wrong at work" hint="Optional. One sentence, shown once the learner has made the right decision." value={doc.hook.risk ?? ''} max={400} rows={2} onChange={(v) => edit((d) => void (d.hook.risk = v))} /> : null}
       <Area label="The question it leaves open" hint="The one question this module answers." value={doc.hook.question} max={400} rows={2} onChange={(v) => edit((d) => void (d.hook.question = v))} />
       <More what="A picture, narration, a first-guess question and the objective it sets up" filled={filledCount(doc.hook.figure, doc.hook.say, doc.hook.guess, doc.hook.objective)}>
         <Area label="What the learner will be able to do" hint="Optional. One sentence that links the problem to an objective." value={doc.hook.objective} max={400} rows={2} onChange={(v) => edit((d) => void (d.hook.objective = v))} />
@@ -182,7 +191,7 @@ function Hook({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
           onAudio={(v) => edit((d) => void (d.hook.audio = v))}
         />
         <div className="sx-sub">
-          <span className="cx-label">First-guess question</span>
+          <span className="cx-label">{doc.hook.problem ? 'Decision question' : 'First-guess question'}</span>
           {doc.hook.guess ? (
             <>
               <ItemEditor item={doc.hook.guess} change={(fn) => edit((d) => d.hook.guess && fn(d.hook.guess))} />

@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Google Antigravity, set in IT and software ─────────
    Laid over ../antigravity.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -794,40 +795,7 @@ const scenario = {
 export default edition({
   sector: 'it',
   summary: 'Learn to hand real tickets to agents in Google Antigravity and stay sure of the result: brief them well, steer them through implementation plans, set permissions that fit your repository, and check their work through artifacts, test diffs and the browser agent.',
-  hook: {
-    scenario: `You lead a four-person web team at Parcelwise, a parcel delivery firm. Last sprint a colleague gave a coding agent a one-line request: fix the checkout page on mobile. Twenty minutes later it replied, "Done, all tests pass." It had changed fourteen files. The tests did pass. The page was blank on phones, and nobody noticed until customers rang the support line on Monday.
-
-Now your head of engineering wants the team to trial Google Antigravity, a development platform built around agents rather than around an editor. Half the team is excited. The other half asks a fair question: if agents do more of the work, how do we stay sure the work is right without reading every line?`,
-    guess: q(
-      'An agent reports "Done, all tests pass" after changing a page layout. Before learning anything else, what is the most trustworthy next move?',
-      ['Look at screenshots of the page running, then spot-check the diff', 'Passing unit tests say little about layout. Evidence from the running page, plus a focused look at the changes, is the fastest reliable check.'],
-      [
-        ['Read every changed line in all fourteen files before anything else', 'Thorough, but slow, and reading code still will not show you a blank page on a phone.'],
-        ['Ask the agent to confirm that it is sure the page works', 'The agent already said it was done. Asking again gets you more words, not more evidence.'],
-        ['Trust the green tests, since the suite covers the checkout page', 'This is exactly what failed last sprint: the tests passed while the page was blank on phones.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'Where the trust broke',
-      `You | one-line request | person | sand @0,1
-Agent | says done | agent | plum @1,1 {1}
-Code | 14 files changed | code | slate @2,0
-Unit tests | all green | test | green @2,1 {2}
-Phone view | blank page | warning | rust @2,2 {3}
-You -> Agent : vague task
-Agent -> Code : edits
-Agent -> Unit tests : runs
-Agent -> Phone view : never opened`,
-      [
-        'The agent reports success in words, with no evidence attached.',
-        'Green unit tests checked the logic, not what a customer sees.',
-        'Nobody, human or agent, opened the page on a phone.',
-      ],
-    ),
-    say: `Picture this with me. An agent did exactly what it was asked, reported success, and the tests agreed with it. Yet customers saw a blank screen. The problem was not the agent's speed. Nobody asked for proof that a person could actually see. In this module you will learn how Antigravity is built around that proof: plans you comment on, walkthroughs, screenshots and recordings, so you review evidence rather than promises.`,
-  },
+  hook: hookFor('antigravity', 'it'),
   lessons: [l1, l2, l3],
   worked,
   practice,

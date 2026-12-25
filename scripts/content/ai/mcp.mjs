@@ -1,4 +1,5 @@
 import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../helpers.mjs'
+import { hookFor } from './hooks.mjs'
 
 /* ───────── Model Context Protocol: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. The setting is
@@ -12,26 +13,6 @@ import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, ans
    them free of any one field's examples. */
 
 /* ───────── Figures used more than once or too long to sit inline ───────── */
-
-const hookFigure = fig(
-  'iso',
-  'blocks',
-  'Monday morning: you are the connection',
-  `Order system | late orders | database | slate @0,0 {3}
-Room bookings | changed rooms | calendar | plum @0,1
-Shared notes | known problems | book | sand @0,2
-You | copy and paste | person | rust @1,1 {1}
-AI assistant | sees only pastes | agent | teal @3,1 {2}
-Order system -> You : spreadsheet
-Room bookings -> You : copied text
-Shared notes -> You : screenshots
-You -> AI assistant : pasted context`,
-  [
-    'Every piece of information passes through you, by hand.',
-    'The assistant only knows what you remembered to paste.',
-    'The shortcut on offer: give the assistant the main password.',
-  ],
-)
 
 const toolDefinition = `{
   "name": "search_orders",
@@ -1143,24 +1124,7 @@ export default module({
   level: 'intermediate',
   minutes: 50,
   teaches: ['MCP architecture', 'Tools, resources and prompts', 'Connecting MCP servers', 'MCP security'],
-  hook: {
-    scenario:
-      'It is Monday at the events venue where you work, and your manager wants a summary of last week\'s late orders by ten. The answers live in three places: the order system, the room bookings, and a shared page of known problems. So you do what you always do. You export a spreadsheet, paste it into your AI assistant, copy two room changes across, and hope nothing important was cut off. Then a colleague offers a shortcut: "Just give the assistant the main password to the order system, so it can look things up itself." It would save you an hour every week. It would also hand an AI tool the keys to every customer record you hold, and to every button that changes one.',
-    question: 'How do you connect an AI assistant to your real tools and data in a standard way, and stay in control of what it can see and do?',
-    objective:
-      'By the end you will be able to explain how MCP works, connect a server to an assistant such as Claude Code, and set it up so the assistant reads what it needs and nothing more.',
-    guess: q(
-      'Suppose your assistant can look up orders in the order system by itself. Where does the code that talks to that system most likely run?',
-      ['In a small server program that the assistant app connects to', 'That is MCP: a server wraps the order system and offers a few tools; the app connects to it.'],
-      [
-        ['Inside the AI model, which has learned your order system', 'Models do not hold live connections or passwords; they only ask for tools to be called.'],
-        ["On the AI provider's machines, logged into your system", 'Hosts connect to servers you choose; the provider does not log into your systems for you.'],
-        ['In a piece of code that someone pastes into the chat', 'Pasted code is just text in the conversation; nothing runs it against your order system.'],
-      ],
-    ),
-    figure: hookFigure,
-    say: "Notice who's doing the connecting in this picture. It's you. You're the cable between the assistant and every system, copying and pasting all day. The tempting fix is to hand over the main password. In this module you'll see a better way: a shared standard called the Model Context Protocol, which lets an assistant plug into your tools through small, well-defined servers, with you deciding exactly what each one may do.",
-  },
+  hook: hookFor('mcp'),
   lessons: [lesson1, lesson2, lesson3],
   worked,
   practice,

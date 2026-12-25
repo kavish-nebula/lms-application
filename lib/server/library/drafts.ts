@@ -215,6 +215,9 @@ const TASKS: Record<DocSection, Task> = {
       doc.hook = {
         ...doc.hook,
         scenario: o.scenario as string,
+        // the drafted question asks what went wrong; it is not a decision with consequences
+        problem: '',
+        risk: '',
         question: o.question as string,
         objective: o.objective as string,
         say: o.say as string,

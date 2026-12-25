@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Model Context Protocol, set in IT and software ─────────
    Laid over ../mcp.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -7,26 +8,6 @@ import { edition, step, wstep, q, order, gap, spot, sort, write, fig, answer } f
    sheet come from the general version. */
 
 /* ───────── Figures used more than once or too long to sit inline ───────── */
-
-const hookFigure = fig(
-  'iso',
-  'blocks',
-  'Monday morning: you are the integration',
-  `Ticket DB | refund tickets | database | slate @0,0 {3}
-Issue tracker | bug reports | list | plum @0,1
-Wiki | known problems | book | sand @0,2
-You | copy and paste | person | rust @1,1 {1}
-AI assistant | sees only pastes | agent | teal @3,1 {2}
-Ticket DB -> You : CSV export
-Issue tracker -> You : copied text
-Wiki -> You : screenshots
-You -> AI assistant : pasted context`,
-  [
-    'Every piece of context passes through you, by hand.',
-    'The assistant only knows what you remembered to paste.',
-    'The shortcut on offer: give the assistant the production password.',
-  ],
-)
 
 const toolDefinition = `{
   "name": "search_tickets",
@@ -865,21 +846,7 @@ export default edition({
   sector: 'it',
   summary:
     'Learn how MCP lets an AI assistant use your ticket database, issue tracker and repositories through small, standard servers, and how to build, test and connect them in Claude Code so the assistant can reach what it needs and nothing more.',
-  hook: {
-    scenario:
-      'It is Monday, and your head of support wants a summary of last week\'s refund complaints by ten. The answers live in three places: the ticket database, the issue tracker where engineers log bugs, and a wiki of known problems. So you do what you always do. You export a CSV, paste it into your AI assistant, copy two bug reports across, and hope nothing important was cut off. Then a colleague offers a shortcut: "Just give the assistant the production database password, so it can look things up itself." It would save you an hour every week. It would also hand an AI tool the keys to every customer record you hold.',
-    guess: q(
-      'Suppose your assistant can look up tickets in the database by itself. Where does the code that talks to the database most likely run?',
-      ['In a small server program that the assistant app connects to', 'That is MCP: a server wraps the database and offers a few tools; the app connects to it.'],
-      [
-        ['Inside the AI model, which has learned your schema', 'Models do not hold live connections or credentials; they only ask for tools to be called.'],
-        ["On the AI provider's machines, logged into your database", 'Hosts connect to servers you choose; the provider does not log into your systems for you.'],
-        ['In a plugin pasted into the chat as a block of code', 'Pasted code is just text in the conversation; nothing runs it against your database.'],
-      ],
-    ),
-    figure: hookFigure,
-    say: "Notice who's doing the connecting in this picture. It's you. You're the cable between the assistant and every system, copying and pasting all day. The tempting fix is to hand over a master password. In this module you'll see a better way: a shared standard called the Model Context Protocol, which lets an assistant plug into your tools through small, well-defined servers, with you deciding exactly what each one may do.",
-  },
+  hook: hookFor('mcp', 'it'),
   lessons: [lesson1, lesson2, lesson3],
   worked,
   practice,

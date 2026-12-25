@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Model Context Protocol, set in healthcare ─────────
    Laid over ../mcp.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -44,39 +45,7 @@ export default edition({
     'Learn how MCP lets an AI assistant use everyday clinic systems such as stock, rotas and training records through small, standard servers, and how to connect them in Claude Code so the assistant can reach what it needs, and never the patient records behind the same login.',
 
   /* ───────── Hook ───────── */
-  hook: {
-    scenario:
-      'It is Monday, and the clinic lead wants a list of what ran short last week by ten, before the supplier calls. The answers live in three places: the stock system, the delivery emails, and a shared page of known supply problems. So you do what you always do. You export the stock list, paste it into the AI assistant your clinic allows, copy two emails across, and hope nothing important was cut off. Then a colleague offers a shortcut: "Just give the assistant the admin login, so it can look things up itself." It would save you an hour every week. But that login does not stop at the supply cupboard. It opens the rota, the staff files and every patient record in the clinic.',
-    guess: q(
-      'Suppose your assistant can look up supplies in the stock system by itself. Where does the code that talks to that system most likely run?',
-      ['In a small server program that the assistant app connects to', 'That is MCP: a server wraps the stock system and offers a few tools; the app connects to it.'],
-      [
-        ['Inside the AI model, which has learned your stock system', 'Models do not hold live connections or passwords; they only ask for tools to be called.'],
-        ["On the AI provider's machines, logged into your clinic", 'Hosts connect to servers you choose; the provider does not log into your systems for you.'],
-        ['In a piece of code that someone pastes into the chat', 'Pasted code is just text in the conversation; nothing runs it against your stock system.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'Monday morning: you are the connection',
-      `Stock system | what ran short | database | slate @0,0 {3}
-Deliveries | supplier emails | mail | plum @0,1
-Shared notes | known problems | book | sand @0,2
-You | copy and paste | person | rust @1,1 {1}
-AI assistant | sees only pastes | agent | teal @3,1 {2}
-Stock system -> You : spreadsheet
-Deliveries -> You : copied text
-Shared notes -> You : screenshots
-You -> AI assistant : pasted context`,
-      [
-        'Every piece of information passes through you, by hand.',
-        'The assistant only knows what you remembered to paste.',
-        'The shortcut on offer: an admin login that also opens patient records.',
-      ],
-    ),
-    say: "Notice who's doing the connecting in this picture. It's you. You're the cable between the assistant and every system, copying and pasting between everything else you have to do. The tempting fix is to hand over the admin login, and with it every record in the clinic. In this module you'll see a better way: a shared standard called the Model Context Protocol, which lets an assistant plug into your tools through small, well-defined servers, with you deciding exactly what each one may do.",
-  },
+  hook: hookFor('mcp', 'health'),
 
   lessons: [
     /* ───────── Lesson 1 ───────── */

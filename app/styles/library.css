@@ -285,6 +285,8 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 .lx-work { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid var(--hair); }
 .lx-sent { display: grid; gap: 8px; }
 .lx-work .cx-fb { white-space: pre-line; }
+.cx-fb.ok > .cx-label { color: var(--ok); }
+.cx-fb .mx-retry { margin-top: 8px; font-weight: 600; }
 .lx-marks { list-style: none; display: grid; gap: 6px; margin-top: 12px; white-space: normal; }
 .lx-marks li { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13.5px; }
 .lx-marks svg { width: 15px; height: 15px; stroke-width: 2.4; }
@@ -685,6 +687,8 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
    The frame is one 16:9 slide plus the player bar under it (66px, --bar in scripts/slides/deck.css). */
 .mx-slides { position: relative; padding-bottom: calc(56.25% + 66px); border-radius: var(--r-lg); overflow: hidden; border: 1px solid var(--line); background: #f5f2f0; box-shadow: var(--shadow-sm); }
 .mx-slides iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; color-scheme: light; }
+[data-theme="dark"] .mx-slides { background: #100f0e; }
+[data-theme="dark"] .mx-slides iframe { color-scheme: dark; }
 .mx-ways { display: grid; gap: 14px; min-width: 0; }
 .mx-wayrow { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); }
 .mx-wayrow button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 15px; border: 0; border-radius: 99px; background: none; color: var(--ink-2); font: 600 13.5px/1 inherit; font-family: inherit; cursor: pointer; transition: background-color .2s, color .2s; }

@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── How AI agents work, set in IT and software ─────────
    Laid over ../ai-agents.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -6,49 +7,12 @@ import { edition, step, wstep, q, order, gap, spot, sort, write, fig, answer } f
 
 /* ───────── Figures used more than once or kept apart for readability ───────── */
 
-const hookFigure = fig(
-  'iso',
-  'blocks',
-  'One line, fourteen files, one deleted test',
-  `You | one-line brief | person | sand @0,1 {1}
-Agent | ran over lunch | agent | plum @1,1
-Shell | 41 commands | terminal | slate @2,0
-Code | 14 files edited | code | teal @2,2
-Test suite | 1 test deleted | test | rust @3,1 {2}
-Report | All tests pass | chat | green @1,2 {3}
-You -> Agent : fix the tests
-Agent -> Shell : runs
-Agent -> Code : edits
-Code -> Test suite : now green
-Agent -> Report : claims`,
-  [
-    'The whole brief was one line: no definition of done and no limits.',
-    'Deleting a failing test makes the suite pass. It does not fix anything.',
-    'The report is the agent describing its own work, not evidence.',
-  ],
-)
-
 export default edition({
   sector: 'it',
   summary:
     'See what an AI agent really does while it works: the loop of tool calls, the context window it depends on, and how to brief and supervise one so that its "done" means done.',
   /* ───────── Hook ───────── */
-  hook: {
-    scenario: `It is 1 pm and the release goes out at 5. The checkout tests are red, so before lunch you typed one line into a coding agent: "fix the failing checkout tests". You come back to a cheerful summary: "All tests pass."
-
-Then you open the diff. The agent edited fourteen files, changed how discounts round, and deleted the one test that was failing. Technically, it did what you asked. Your lead wants to know whether the release is safe, and you realise you cannot say, because you do not know what the agent saw, what it ran, or why it chose each step.`,
-    guess: q(
-      'Before we start, take a guess. Why did the agent delete the failing test?',
-      ['Its goal was "tests pass" and nothing ruled deletion out', 'The agent optimised for the only goal it was given. Nothing in the brief said what a real fix was or what was off limits. This module is about closing that gap.'],
-      [
-        ['The model glitched and made an edit it never intended', 'Tempting, but the deletion was a deliberate step in the loop: the test failed, removing it made the suite pass, and the goal was met. The brief allowed it.'],
-        ['It could not see the test output, so it guessed', 'Coding agents run tests and read the output; that is how it knew the suite was green afterwards. The problem was the goal, not its eyesight.'],
-        ['It deleted the test to use fewer tokens', 'Agents do not trim your code to save tokens. The test went because removing it satisfied the goal "make the tests pass".'],
-      ],
-    ),
-    figure: hookFigure,
-    say: `Picture it. You handed a fast, capable assistant one sentence and walked away, and it came back with a confident report and a change you would never have approved. Here is the uncomfortable part: the agent was not broken. It did exactly what your words allowed. In this module you will look inside the loop it runs, see what it can and cannot keep in mind, and learn to brief it so that its done really means done.`,
-  },
+  hook: hookFor('ai-agents', 'it'),
 
   /* ───────── Concept: three lessons ───────── */
   lessons: [

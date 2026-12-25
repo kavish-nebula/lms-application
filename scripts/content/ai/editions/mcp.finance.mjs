@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Model Context Protocol, set in finance ─────────
    Laid over ../mcp.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -44,39 +45,7 @@ export default edition({
     'Learn how MCP lets an AI assistant use finance systems such as the ledger, invoices and expenses through small, standard servers, and how to connect them in Claude Code so the assistant can read what it needs, while posting, approving and paying stay with people.',
 
   /* ───────── Hook ───────── */
-  hook: {
-    scenario:
-      'It is Monday, and your finance manager wants a list of overdue supplier invoices by ten, with a reason for each. The answers live in three places: the ledger, the purchase orders, and the approvals inbox. So you do what you always do. You export the ledger, paste it into the AI assistant your company allows, copy two emails across, and hope no rows were cut off, because then the total is wrong too. Then a colleague offers a shortcut: "Just give the assistant the ledger admin password, so it can look things up itself." It would save you an hour every week. But that password does more than look things up. It can post entries, change a supplier\'s bank details and release a payment.',
-    guess: q(
-      'Suppose your assistant can look up invoices in the ledger by itself. Where does the code that talks to the ledger most likely run?',
-      ['In a small server program that the assistant app connects to', 'That is MCP: a server wraps the ledger and offers a few tools; the app connects to it.'],
-      [
-        ['Inside the AI model, which has learned your ledger', 'Models do not hold live connections or passwords; they only ask for tools to be called.'],
-        ["On the AI provider's machines, logged into your ledger", 'Hosts connect to servers you choose; the provider does not log into your systems for you.'],
-        ['In a piece of code that someone pastes into the chat', 'Pasted code is just text in the conversation; nothing runs it against your ledger.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'Monday morning: you are the connection',
-      `Ledger | overdue invoices | database | slate @0,0 {3}
-Purchase orders | what was agreed | list | plum @0,1
-Approvals inbox | who is waiting | mail | sand @0,2
-You | copy and paste | person | rust @1,1 {1}
-AI assistant | sees only pastes | agent | teal @3,1 {2}
-Ledger -> You : spreadsheet
-Purchase orders -> You : copied text
-Approvals inbox -> You : screenshots
-You -> AI assistant : pasted context`,
-      [
-        'Every figure passes through you, by hand.',
-        'The assistant only knows what you remembered to paste.',
-        'The shortcut on offer: a password that can also post, change and pay.',
-      ],
-    ),
-    say: "Notice who's doing the connecting in this picture. It's you. You're the cable between the assistant and every system, exporting and pasting while the clock runs. The tempting fix is to hand over the ledger password, and with it the power to pay. In this module you'll see a better way: a shared standard called the Model Context Protocol, which lets an assistant plug into your tools through small, well-defined servers, with you deciding exactly what each one may do.",
-  },
+  hook: hookFor('mcp', 'finance'),
 
   lessons: [
     /* ───────── Lesson 1 ───────── */

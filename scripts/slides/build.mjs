@@ -10,7 +10,7 @@
 // so it needs no internet. A module's versions for a field of work (scripts/content/ai/editions) get decks of
 // their own when there is a plan for them, such as decks/prompt-engineering.health.mjs: same slides and design,
 // the field's own words, pictures and recordings. Opened with ?embed, a deck is a part of a course page: no links to other decks,
-// and it tells the page about answers and sound (see deck.js).
+// and it tells the page about answers and sound (see deck.js). ?theme=dark gives it the app's dark colours.
 // Slide format: the fixed 1920 x 1080 stage of the frontend-slides skill (MIT, zarazhangrui).
 
 import '../ts.mjs'
@@ -363,7 +363,7 @@ function deckHtml({ name, field, plan, mod }, deck, next) {
     cls: 'end',
     html: deck.lesson
       ? `<div><p class="kick">${esc(deck.label)} · What to remember</p><h2>${esc(deck.title)}</h2><ul class="recap">${deck.lesson.recap.map((r) => `<li>${icon('check', 36)}<span>${esc(r)}</span></li>`).join('')}</ul>${buttons}<p class="after">The quick check below finishes the lesson.</p></div>`
-      : `<div><p class="kick">${plan.hook.parts ? 'What you will learn' : 'Before you learn it'}</p><h2 class="ask-you">${esc(plan.hook.parts ? mod.hook.objective : mod.hook.question)}</h2>${buttons}</div>`,
+      : `<div><p class="kick">${mod.hook.problem ? 'Your decision' : 'Before you learn it'}</p><h2 class="ask-you">${esc(mod.hook.problem ? mod.hook.guess.prompt : mod.hook.question)}</h2>${buttons}</div>`,
   })
 
   const asks = deck.questions ? `, with ${deck.questions === 1 ? 'a question' : `${deck.questions} questions`} along the way` : ''
@@ -383,6 +383,7 @@ ${MADE}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(deck.label)}: ${esc(deck.title)} · ${esc(plan.title)}${esc(about)} · Nebula KnowLab</title>
 <link rel="icon" href="../../logo.png">
+<script>if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'</script>
 <style>
 ${css}</style>
 </head>

@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lesson 3: Working safely and well · Google Antigravity · IT and software · Nebula KnowLab</title>
 <link rel="icon" href="../../logo.png">
+<script>if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'</script>
 <style>
 /* ───────── Fonts: the app's own, stored next to the slides ───────── */
 @font-face { font-family: 'DM Sans'; font-weight: 400 600; font-display: swap; src: url(../fonts/dm-sans.woff2) format('woff2'); }
@@ -18,6 +19,7 @@
   --bg: #f5f2f0; --surface: #fff; --surface-2: #f6f3f1; --ink: #1e2f34; --ink-2: #48575c; --muted: #686779;
   --line: rgba(51, 90, 100, .18); --primary: #335a64; --soft: #bdd1cf; --rust: #a63826; --plum: #592d58; --green: #2f6b4f;
   --sand: #8a5a3c; --slate: #565568; --shadow: 0 24px 60px -32px rgba(30, 47, 52, .4), 0 2px 6px rgba(30, 47, 52, .05);
+  --on: #fff; --bubble: #335a64;
   --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, Menlo, monospace; --bar: 84px;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -49,7 +51,7 @@ h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; let
 /* numbered notes and their markers */
 .mk, .note b { display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; font: 500 22px/1 'Ubuntu', sans-serif; }
 .mk { background: var(--surface); color: var(--muted); border: 2px solid var(--line); transition: background .4s, color .4s, border-color .4s, box-shadow .4s; }
-.mk.on, .note b { background: var(--rust); color: #fff; border: 2px solid var(--rust); }
+.mk.on, .note b { background: var(--rust); color: var(--on); border: 2px solid var(--rust); }
 .mk.now { box-shadow: 0 0 0 9px rgba(166, 56, 38, .16); }
 .note { display: flex; gap: 18px; font-size: 28px; line-height: 1.4; color: var(--ink); }
 .notes.col { display: grid; gap: 34px; align-content: center; }
@@ -66,7 +68,7 @@ h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; let
 .said { max-width: 1560px; font: 300 44px/1.38 'Ubuntu', sans-serif; color: var(--ink); text-wrap: pretty; }
 .points { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 40px; margin-top: 60px; }
 .points .card { padding: 34px 36px 40px; }
-.points .card > b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rust); color: #fff; font: 500 23px/1 'Ubuntu', sans-serif; }
+.points .card > b { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--rust); color: var(--on); font: 500 23px/1 'Ubuntu', sans-serif; }
 .points .card h3 { margin-top: 24px; color: var(--primary); }
 .points .card > p { margin: 12px 0 0; padding: 0; background: none; font-size: 28px; color: var(--ink-2); }
 
@@ -100,7 +102,7 @@ h2 { margin-top: 10px; font-size: 62px; line-height: 1.12; font-weight: 300; let
 .ln.ok { color: var(--green); }
 .ln.warn { color: var(--rust); }
 .win.chat .body { font-family: 'DM Sans', sans-serif; line-height: 1.5; }
-.win.chat .ln.user { width: fit-content; margin: 0 0 14px auto; padding: 14px 24px; border-radius: 24px 24px 6px 24px; background: var(--primary); color: #fff; }
+.win.chat .ln.user { width: fit-content; margin: 0 0 14px auto; padding: 14px 24px; border-radius: 24px 24px 6px 24px; background: var(--bubble); color: #fff; }
 .win.chat .ln.user + .ln.user { margin-top: -6px; }
 .win.chat .ln.dim { font-size: .86em; margin-top: 8px; }
 .code .ln { transition: opacity .4s, background .4s; }
@@ -177,13 +179,13 @@ marker path { fill: none; stroke: var(--primary); stroke-width: 1.8; stroke-line
 .cover .kick, .cardtext .kick { font-size: 29px; }
 h1 { margin: 22px 0 0 -5px; font-size: 118px; line-height: 1.02; font-weight: 300; letter-spacing: -.025em; color: var(--primary); }
 .lead { margin-top: 28px; font-size: 38px; line-height: 1.42; color: var(--ink-2); max-width: 1240px; }
-.big { display: inline-flex; align-items: center; gap: 18px; margin-top: 52px; padding: 26px 48px; border: 0; border-radius: 99px; background: var(--primary); color: #fff; font-size: 34px; font-weight: 500; }
+.big { display: inline-flex; align-items: center; gap: 18px; margin-top: 52px; padding: 26px 48px; border: 0; border-radius: 99px; background: var(--primary); color: var(--on); font-size: 34px; font-weight: 500; }
 .big:hover { background: #274850; }
 .big svg { width: 34px; height: 34px; fill: currentColor; }
 .fine { margin-top: 24px; font-size: 26px; color: var(--muted); }
 .story { padding: 46px 50px; border-radius: 32px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 30px; line-height: 1.5; }
 .story p + p { margin-top: 24px; }
-.story .bubble { width: fit-content; margin-left: auto; padding: 16px 28px; border-radius: 26px 26px 6px 26px; background: var(--primary); color: #fff; }
+.story .bubble { width: fit-content; margin-left: auto; padding: 16px 28px; border-radius: 26px 26px 6px 26px; background: var(--bubble); color: #fff; }
 h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: balance; }
 .toc { display: grid; gap: 17px; margin-top: 24px; }
 .toc li { display: flex; gap: 20px; font-size: 28px; line-height: 1.35; }
@@ -223,7 +225,7 @@ h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: bala
 .btns button:hover:not(:disabled) { background: var(--surface-2); }
 .btns button:disabled { opacity: .3; cursor: default; }
 .btns svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-#play { background: var(--primary); color: #fff; border-radius: 50%; }
+#play { background: var(--primary); color: var(--on); border-radius: 50%; }
 #play .i-play { fill: currentColor; }
 #play .i-pause, .playing #play .i-play { display: none; }
 .playing #play .i-pause { display: block; }
@@ -236,6 +238,40 @@ h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: bala
   .ctl { padding: 0 10px; } .btns { gap: 2px; } .btns button { min-width: 40px; } .btns .txt { padding: 0 4px; }
   #play { width: 46px; } .where { flex: none; margin-left: 6px; font-size: 14px; }
   #cc { font-size: 0; align-content: center; } #cc::after { content: "CC"; font-size: 16px; } #cc[aria-pressed="false"]::after { text-decoration: line-through; }
+}
+
+/* ───────── Dark: the app's dark colours. On screen only, so paper stays light ───────── */
+@media screen {
+  [data-theme="dark"] {
+    --bg: #100f0e; --surface: #1b1918; --surface-2: #232020; --ink: #ece7e4; --ink-2: #bcb5b2; --muted: #9ca4a6;
+    --line: rgba(189, 209, 207, .16); --primary: #bdd1cf; --soft: #4b5b5d; --rust: #e0846c; --plum: #c9a3c8; --green: #84c5a2;
+    --sand: #d6a881; --slate: #b6b4c8; --shadow: 0 24px 60px -32px rgba(0, 0, 0, .8), 0 2px 6px rgba(0, 0, 0, .3);
+    --on: #13201f; --bubble: #335a64;
+    color-scheme: dark;
+  }
+  [data-theme="dark"] .sky { background:
+    radial-gradient(48vw 58vh at 4% -6%, rgba(64, 112, 124, .34), transparent 70%),
+    radial-gradient(43vw 52vh at 102% 104%, rgba(110, 55, 108, .32), transparent 70%),
+    radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .16), transparent 70%); }
+  [data-theme="dark"] .logo { filter: brightness(1.3) saturate(1.1); }
+  [data-theme="dark"] .t-teal { --t: #bdd1cf; } [data-theme="dark"] .t-plum { --t: #c9a3c8; } [data-theme="dark"] .t-rust { --t: #e0846c; }
+  [data-theme="dark"] .t-sand { --t: #d6a881; } [data-theme="dark"] .t-slate { --t: #b6b4c8; } [data-theme="dark"] .t-green { --t: #84c5a2; }
+  [data-theme="dark"] .mk.now { box-shadow: 0 0 0 9px rgba(224, 132, 108, .22); }
+  [data-theme="dark"] .ln.now { background: rgba(224, 132, 108, .14); }
+  [data-theme="dark"] .ln.add { background: rgba(132, 197, 162, .12); color: #a9dcc0; }
+  [data-theme="dark"] .ln.add.now { background: rgba(132, 197, 162, .24); }
+  [data-theme="dark"] .ln.del { background: rgba(224, 132, 108, .12); color: #f0ab98; }
+  [data-theme="dark"] .ln.del.now { background: rgba(224, 132, 108, .24); }
+  [data-theme="dark"] .code.focus .ln.lit { background: rgba(189, 209, 207, .14); }
+  [data-theme="dark"] .lk { background: rgba(16, 15, 14, .9); }
+  [data-theme="dark"] .lk.level, [data-theme="dark"] .lk.beside { background: none; }
+  [data-theme="dark"] .card.good { border-color: rgba(132, 197, 162, .4); }
+  [data-theme="dark"] .opts button:not(:disabled):hover { background: #2c2928; }
+  [data-theme="dark"] .opts button.right { background: rgba(132, 197, 162, .16); }
+  [data-theme="dark"] .opts button.wrong { background: rgba(224, 132, 108, .14); }
+  [data-theme="dark"] .big:not(.quiet):hover { background: #d5e3e1; }
+  [data-theme="dark"] .cap { background: rgba(48, 62, 66, .95); }
+  [data-theme="dark"] .segs span { background: rgba(189, 209, 207, .2); }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
@@ -316,6 +352,8 @@ h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: bala
     $('cc').setAttribute('aria-pressed', captions)
     addEventListener('message', (e) => {
       if (e.source === parent && e.origin === location.origin && e.data === 'pause-slides') pause()
+      // the learner switched the course's theme: only the colours change, the voice carries on
+      if (e.source === parent && e.origin === location.origin && e.data?.theme) document.documentElement.dataset.theme = e.data.theme
     })
   }
   document.documentElement.classList.toggle('free', free)

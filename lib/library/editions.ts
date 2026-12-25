@@ -115,6 +115,8 @@ export function editionIssues(core: ModuleDoc, ed: EditionDoc): Issue[] {
   if (a.length !== b.length) out.push({ section: 'worked', level: 'error', text: 'The worked example must have the same number of steps as the general version.' })
   else a.forEach(([where, shape], i) => shape !== b[i][1] && out.push({ section: 'practice', level: 'error', text: `${where}: must be the same kind of task as in the general version, with as many parts and the right answer in the same place.` }))
   if (!ed.hook) out.push({ section: 'hook', level: 'warning', text: 'Uses the general opening story. The hook is what makes a version feel written for a field.' })
+  // the core's question is a decision, so the field's has to be one too
+  if (ed.hook && core.hook.problem?.trim() && !ed.hook.problem?.trim()) out.push({ section: 'hook', level: 'error', text: 'The opening story needs its own problem statement, as in the general version.' })
   if (!ed.worked) out.push({ section: 'worked', level: 'warning', text: 'Uses the general worked example.' })
   if (!ed.transfer) out.push({ section: 'hook', level: 'warning', text: 'Has no question for learners from other fields to finish on.' })
   // problems the core already has are the core's to fix
@@ -167,6 +169,8 @@ export function sideBySide(core: ModuleDoc, ed: EditionDoc): EditionRow[] {
   const add = (part: string, label: string, a: string, b: string) => a !== b && rows.push({ part, label, core: a, edition: b })
   add('Opening', 'Summary', core.summary, m.summary)
   add('Opening', 'The situation', core.hook.scenario, m.hook.scenario)
+  add('Opening', 'Problem statement', core.hook.problem ?? '', m.hook.problem ?? '')
+  add('Opening', 'If this goes wrong at work', core.hook.risk ?? '', m.hook.risk ?? '')
   add('Opening', 'What the narrator says', core.hook.say, m.hook.say)
   add('Opening', 'Picture', figText(core.hook.figure), figText(m.hook.figure))
   add('Opening', 'First guess', itemText(core.hook.guess), itemText(m.hook.guess))

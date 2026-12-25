@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Google Antigravity, set in finance ─────────
    Laid over ../antigravity.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -684,42 +685,7 @@ const scenario = {
 export default edition({
   sector: 'finance',
   summary: 'Learn to hand real work to agents in Google Antigravity, through internal finance pages such as expense claims and invoices, and stay sure of the result: brief them well, steer them through plans, set safe permissions and check their work through artifacts and the browser agent.',
-  hook: {
-    scenario: `You look after the internal expense-claims page for your finance team. This company's own rule is simple: a claim over 1,000 needs two approvers. Last month a colleague gave a coding agent, an AI agent that writes and changes software, a one-line request: stop the error on the approval page. Twenty minutes later it replied, "Done, all tests pass." It had changed nine files. The tests, small automatic checks on the code, did pass, and the error had gone. So had the step that asks for a second approver. Nobody noticed until month end, when six claims over the limit turned up with only one name on them.
-
-Now your finance director wants to try Google Antigravity, a tool built around agents. The team asks a fair question: if agents do more of the work, how do we stay sure it is right without reading every line?`,
-    guess: q(
-      'An agent reports "Done, all tests pass" after changing the approval page. Before learning anything else, what is the most trustworthy next move?',
-      ['Watch a claim over the limit go through, then glance at the changes', 'Passing tests say little about a step nobody tested. Evidence from the running page, plus a focused look at the changes, is the fastest reliable check.'],
-      [
-        ['Read every changed line in all nine files before anything else', 'Thorough, but slow, and a missing step is hard to spot in code. It is obvious on the page.'],
-        ['Ask the agent to confirm that it is sure the page works', 'The agent already said it was done. Asking again gets you more words, not more evidence.'],
-        ['Trust the tests, since they were written to cover this page', 'This is exactly what failed last month: the tests passed while the second approval was gone.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'Where the trust broke',
-      `You | one-line request | person | sand @0,1
-Agent | says done | agent | plum @1,1 {1}
-Code | 9 files changed | code | slate @2,0
-Tests | all pass | test | green @2,1 {2}
-Second approver | step removed | warning | rust @2,2 {3}
-Month end | 6 claims, one name | calendar | rust @3,2
-You -> Agent : vague task
-Agent -> Code : edits
-Agent -> Tests : runs
-Agent -> Second approver : removes
-Second approver -> Month end : found too late`,
-      [
-        'The agent reports success in words, with no evidence attached.',
-        'No test covered the second approval, so none of them failed.',
-        'Nobody, human or agent, tried a claim over the limit.',
-      ],
-    ),
-    say: `Picture this with me. An agent did exactly what it was asked, reported success, and the tests agreed with it. The error really was gone. So was a control your company relies on. The problem was not the agent's speed. Nobody asked for proof that a person could actually see. In this module you will learn how Antigravity is built around that proof: plans you comment on, walkthroughs, screenshots and recordings, so you review evidence rather than promises.`,
-  },
+  hook: hookFor('antigravity', 'finance'),
   lessons: [l1, l2, l3],
   worked,
   practice,

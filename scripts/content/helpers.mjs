@@ -130,7 +130,7 @@ export const module = (m) => ({
   summary: m.summary,
   objectives: m.objectives,
   labels: { topic: m.topic, level: m.level, minutes: m.minutes, teaches: m.teaches, requires: m.requires ?? [], prerequisites: [], jobs: m.jobs ?? [] },
-  hook: { scenario: m.hook.scenario, question: m.hook.question ?? '', objective: m.hook.objective ?? '', guess: m.hook.guess ? { ...m.hook.guess, key: 'guess' } : null, figure: m.hook.figure ?? null, say: m.hook.say ?? '', audio: '' },
+  hook: { scenario: m.hook.scenario, problem: m.hook.problem ?? '', risk: m.hook.risk ?? '', question: m.hook.question ?? '', objective: m.hook.objective ?? '', guess: m.hook.guess ? { ...m.hook.guess, key: 'guess' } : null, figure: m.hook.figure ?? null, say: m.hook.say ?? '', audio: '' },
   concept: { videos: m.lessons.map((v) => ({ ...v, check: placed(v.check, m.lessons), again: placed(v.again, m.lessons) })) },
   worked: { problem: m.worked.problem, steps: m.worked.steps, takeaway: m.worked.takeaway ?? '', yourTurn: m.worked.yourTurn ?? '' },
   practice: m.practice.map((it) => placed(it, m.lessons)),

@@ -32,6 +32,8 @@
     $('cc').setAttribute('aria-pressed', captions)
     addEventListener('message', (e) => {
       if (e.source === parent && e.origin === location.origin && e.data === 'pause-slides') pause()
+      // the learner switched the course's theme: only the colours change, the voice carries on
+      if (e.source === parent && e.origin === location.origin && e.data?.theme) document.documentElement.dataset.theme = e.data.theme
     })
   }
   document.documentElement.classList.toggle('free', free)

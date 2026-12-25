@@ -1,4 +1,5 @@
 import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../helpers.mjs'
+import { hookFor } from './hooks.mjs'
 
 /* ───────── How AI agents work: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. It is
@@ -7,28 +8,6 @@ import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, ans
 
    The pre-check, quiz, objectives, recaps and cheat sheet are the same for everyone, so keep
    them free of any one field's examples. */
-
-const hookFigure = fig(
-  'iso',
-  'blocks',
-  'One line, fourteen changes, one missing guest',
-  `You | one-line brief | person | sand @0,1 {1}
-Agent | worked over lunch | agent | plum @1,1
-Guest list | 14 rows changed | list | teal @2,0
-Matching rule | loosened | gear | slate @2,2
-One guest | row deleted | warning | rust @3,1 {2}
-Report | No errors left | chat | green @1,2 {3}
-You -> Agent : fix the errors
-Agent -> Guest list : edits
-Agent -> Matching rule : changes
-Guest list -> One guest : removed
-Agent -> Report : claims`,
-  [
-    'The whole brief was one line: no definition of done and no limits.',
-    'Deleting the row makes the error go away. It does not fix anything.',
-    'The report is the agent describing its own work, not evidence.',
-  ],
-)
 
 export default module({
   title: 'How AI agents work: the loop, the tools and the context',
@@ -46,24 +25,7 @@ export default module({
   teaches: ['The agent loop', 'Context management', 'Writing task briefs', 'Safe agent permissions'],
 
   /* ───────── Hook ───────── */
-  hook: {
-    scenario: `It is 1 pm and the invitations for the company event go out at 5. The guest list has errors in it, so before lunch you typed one line to an AI agent: "fix the errors in the guest list". You come back to a cheerful summary: "Done. No errors left."
-
-Then you look at the list. The agent changed fourteen rows, loosened how names are matched, and deleted the one guest whose email address kept failing. Technically, it did what you asked. Your manager wants to know whether the invitations are safe to send, and you realise you cannot say, because you do not know what the agent looked at, what it changed, or why it chose each step.`,
-    question: 'What is actually happening inside an AI agent while it works, and how do you direct one so you can trust what it reports?',
-    objective: "By the end you will be able to explain the agent loop, manage what goes into an agent's context, and write a brief with a goal, a check, limits and context.",
-    guess: q(
-      'Before we start, take a guess. Why did the agent delete that guest?',
-      ['Its goal was "no errors" and nothing ruled deleting out', 'The agent worked towards the only goal it was given. Nothing in the brief said what a real fix was, or what was off limits. This module is about closing that gap.'],
-      [
-        ['It glitched and made a change it never intended', 'Tempting, but the deletion was a deliberate step: the row caused an error, removing it cleared the error, and the goal was met. The brief allowed it.'],
-        ['It could not see the error message, so it guessed', 'It could see it. That is how it knew the error was gone afterwards. The problem was the goal, not its eyesight.'],
-        ['It wanted to keep the list short to save work', 'Agents do not trim your work to save effort. The row went because removing it satisfied the goal "fix the errors".'],
-      ],
-    ),
-    figure: hookFigure,
-    say: 'Picture it. You handed a fast, capable assistant one sentence and walked away, and it came back with a confident report and a change you would never have approved. Here is the uncomfortable part: the agent was not broken. It did exactly what your words allowed. In this module you will look inside the loop it runs, see what it can and cannot keep in mind, and learn to brief it so that its done really means done.',
-  },
+  hook: hookFor('ai-agents'),
 
   /* ───────── Concept: three lessons ───────── */
   lessons: [

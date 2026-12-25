@@ -237,7 +237,8 @@ export interface ModuleDoc {
   objectives: string[]
   labels: ModuleLabels
   /** `guess` is one question asked before any teaching: a first guess, right or wrong, makes the answer stick */
-  hook: { scenario: string; question: string; objective: string; guess: ItemDoc | null; figure: FigureDoc | null; say: string; audio: string }
+  /** `problem`: the problem statement. With one, `guess` is a decision: each option's rationale says what happens next, and a wrong choice can be tried again. `risk`: what it costs when this goes wrong at work. */
+  hook: { scenario: string; problem: string; risk: string; question: string; objective: string; guess: ItemDoc | null; figure: FigureDoc | null; say: string; audio: string }
   concept: { videos: VideoDoc[] }
   worked: { problem: string; steps: WorkedStepDoc[]; takeaway: string; yourTurn: string }
   practice: ItemDoc[]
@@ -495,7 +496,7 @@ export interface PublicModule {
   labels: Pick<ModuleLabels, 'topic' | 'level' | 'minutes' | 'teaches'>
   /** the stages this module runs, in order (the scenario lab is optional) */
   stages: StageId[]
-  hook: { stepId: string; scenario: Slot; question: Slot; objective: Slot; guess: PublicItem | null; figure: FigureDoc | null; say: string; audio: string }
+  hook: { stepId: string; scenario: Slot; problem: string; risk: string; question: Slot; objective: Slot; guess: PublicItem | null; figure: FigureDoc | null; say: string; audio: string }
   concept: { stepId: string; videos: PublicVideo[] }
   worked: { stepId: string; problem: Slot; steps: { stepId: string; title: Slot; body: Slot; figure: FigureDoc | null; think: PublicItem | null; say: string; audio: string }[]; takeaway: Slot; yourTurn: Slot }
   practice: { stepId: string; items: PublicItem[] }

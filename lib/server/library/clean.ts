@@ -150,6 +150,8 @@ function cleanHook(raw: unknown): ModuleDoc['hook'] {
   const hook = obj(raw)
   return {
     scenario: str(hook.scenario, 3000),
+    problem: str(hook.problem, 1500),
+    risk: str(hook.risk, 400),
     question: str(hook.question, 400),
     objective: str(hook.objective, 400),
     guess: hook.guess ? cleanItem(hook.guess, 'guess') : null,

@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Prompt engineering, set in finance ─────────
    Laid over ../prompt-engineering.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -14,36 +15,7 @@ export default edition({
   summary:
     'Turn vague requests into prompts that give reliable, checkable results, through everyday finance jobs such as cost reports, commentary and supplier emails: brief the model like a new colleague, structure the prompt with tags and examples, and test it on real inputs before you trust a figure.',
 
-  hook: {
-    scenario: `It is Monday, 9.10, and November's costs are in: 41,200 over budget. The finance director wants the three biggest reasons for Thursday's review, where one area will be picked for a closer look. You paste the cost report, 214 lines with comments from the budget holders, into the AI chat your company has approved and type: "summarise this cost report". Ten seconds later you have five neat bullet points. "Costs rose in several areas." "Some suppliers charged more than expected." And: "Travel is 12 percent over budget." You check the report. Travel is under budget, and 12 percent appears nowhere in it. The summary sounds confident, could describe almost any company, and one figure is made up. You nearly sent it.`,
-    guess: q(
-      'Before any teaching: the summary was generic and included a figure that is not in the report. What is the most likely main cause?',
-      ['The prompt never said who it was for, what to rank, or what to do when unsure', 'The model had to guess the reader, the purpose and the rules, so it gave the safest average answer and filled a gap with an invention.'],
-      [
-        ['The model is not powerful enough to handle 214 lines at once', 'Current models handle far longer inputs than this. The same model gives a sharp summary when it is briefed properly.'],
-        ['The report was too long, so the model only skimmed the figures', 'Length was not the issue. Nothing in the prompt said what mattered, so even a careful read had no target.'],
-        ['It needed a stronger opening, such as "Act as a senior accountant"', 'A role adds a little focus, but it tells the model nothing about your report, your reader or your deadline.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'What reached the model, and what stayed in your head',
-      `Your head | goal, reader, deadline | person | sand @0,1
-Finance director | picks one area | team | slate @0,0 {3}
-Prompt | four words | chat | rust @1,1 {1}
-Cost report | 214 lines pasted | doc | slate @1,2
-Model | sees only the page | brain | teal @2,1
-Summary | one figure invented | warning | rust @3,1 {2}
-Finance director -> Your head : wants top 3 by amount
-Your head -> Prompt : almost nothing gets through
-Cost report -> Model : raw lines
-Prompt -> Model
-Model -> Summary : gaps filled with guesses`,
-      ['Four words carried the whole request. Everything else stayed in your head.', 'With no reader, purpose or rule about uncertainty, the model guessed, and one guess was a figure.', 'The real need, a top three ranked by amount, never reached the prompt.'],
-    ),
-    say: `Here's the thing about that summary. The model wasn't lazy, and it wasn't broken. It did exactly what four words asked for, and it filled every gap with the most average guess it could make. Travel often runs over in other companies, so over budget it went. It had no idea who would read it, or that saying "I'm not sure" was allowed. Almost everything you knew stayed in your head. In this module, you'll learn how to get it onto the page.`,
-  },
+  hook: hookFor('prompt-engineering', 'finance'),
 
   lessons: [
     {

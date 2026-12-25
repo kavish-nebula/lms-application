@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Claude Code, set in finance ─────────
    Laid over ../claude-code.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -14,40 +15,7 @@ export default edition({
   sector: 'finance',
   summary: 'Use Claude Code, Anthropic\'s agentic coding tool, to look after the small tools a finance team runs on, such as an invoices page, an expenses form or an approvals list: explore the code, plan and ship a real change, and keep the work safe with project memory, checks it can run and limits it cannot cross.',
 
-  hook: {
-    scenario: `It is Tuesday, and the finance team's invoices page is now yours. It is a small internal web page that lists every invoice and credit note, and the analyst who built it has moved on. Your finance manager writes: "Can we have a Download button that gives us the list as a spreadsheet file? Last month we retyped 214 lines by hand. Month end is Friday." You have never seen the code behind the page.
-
-One colleague says, "Use Claude Code, it will be done in ten minutes." Another winces. Last month an agent "finished" a change to this page and reported that all its tests passed. The page then showed the wrong totals for a morning: the agent had never run them. It had also quietly edited an invoice in a month that was already closed, and somebody spent two days finding out why the reports no longer agreed.
-
-You want the speed. You also have to put your name on the change.`,
-    guess: q(
-      'Before any teaching, a first guess. What most often separates a good Claude Code session from a bad one?',
-      ['Whether the agent has a check it can run, such as tests', 'An agent stops when the work looks done. With something that passes or fails, like a total that must agree, it can find and fix its own mistakes before you see them.'],
-      [
-        ['How long and detailed the very first prompt is', 'Specific prompts help, but a long prompt with no way to check the result still ends with "looks done" rather than "is done".'],
-        ['Whether you personally approve every single action', 'Approving everything feels safe, but like a pile of expense claims, after the tenth most people stop reading. Checks and hard rules do more than clicks.'],
-        ['Which Claude model is selected for the session', 'The default model handles most coding well. A stronger model without a check still cannot prove its work.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'An agent with real reach into the invoices page',
-      `You | task, limits, review | person | sand @0,1 {1}
-Claude Code | agent in your terminal | agent | teal @1,1
-Page code | reads and edits | folder | slate @2,0
-Tests | do the totals agree? | test | green @2,1 {2}
-Change to review | for a colleague | branch | plum @2,2
-Closed months | already reported | lock | rust @3,0 {3}
-You -> Claude Code : task and limits
-Claude Code -> Page code : reads, edits
-Claude Code -> Tests : runs checks
-Claude Code -> Change to review : prepares
-Page code -> Closed months : must not change`,
-      ['You set the task and the limits, then judge what comes back.', 'A check it can run turns "looks done" into "is done".', 'A closed month needs a hard lock, not a polite request.'],
-    ),
-    say: 'Picture it. The invoices page is yours now, the code is unfamiliar, month end is Friday, and there is a tool that can read the whole project, change files and run commands for you. That is real power, and in finance a change that looks right and is slightly wrong is worse than no change at all. In this module you will learn to let the agent explore, agree a plan with it, give it a way to prove its work, and set limits it cannot cross.',
-  },
+  hook: hookFor('claude-code', 'finance'),
 
   lessons: [
     /* ───────── Lesson 1 ───────── */

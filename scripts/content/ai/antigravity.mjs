@@ -1,4 +1,5 @@
 import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../helpers.mjs'
+import { hookFor } from './hooks.mjs'
 
 /* ───────── Google Antigravity: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. The tool,
@@ -1118,42 +1119,7 @@ export default module({
   level: 'intermediate',
   minutes: 50,
   teaches: ['Briefing coding agents', 'Reviewing agent artifacts', 'Agent permissions and sandboxing', 'Browser-based verification'],
-  hook: {
-    scenario: `You look after a few internal web pages at work. One of them is the equipment-loan page, where people book out laptops, projectors and cameras. Last month a colleague gave a coding agent, an AI agent that writes and changes software, a one-line request: fix the loan page on phones. Twenty minutes later it replied, "Done, all tests pass." It had changed fourteen files. The tests, small automatic checks on the code, did pass. The page was blank on phones, and nobody noticed until Monday, when nine people came to the desk for equipment they had not been able to book.
-
-Now your manager wants the team to try Google Antigravity, a tool built around agents. The team asks a fair question: if agents do more of the work, how do we stay sure it is right without reading every line?`,
-    question: 'How do you hand real work to agents in Antigravity and still know, quickly and for sure, that it is right?',
-    objective: 'By the end you will be able to brief an Antigravity agent, steer it through its plan, set how much it may do alone, and check its work through artifacts and the browser agent instead of trusting its word.',
-    guess: q(
-      'An agent reports "Done, all tests pass" after changing how a page looks on phones. Before learning anything else, what is the most trustworthy next move?',
-      ['Look at screenshots of the page running, then glance at the changes', 'Passing tests say little about how a page looks. Evidence from the running page, plus a focused look at the changes, is the fastest reliable check.'],
-      [
-        ['Read every changed line in all fourteen files before anything else', 'Thorough, but slow, and reading code still will not show you a blank page on a phone.'],
-        ['Ask the agent to confirm that it is sure the page works', 'The agent already said it was done. Asking again gets you more words, not more evidence.'],
-        ['Trust the tests, since they were written to cover the loan page', 'This is exactly what failed last month: the tests passed while the page was blank on phones.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'Where the trust broke',
-      `You | one-line request | person | sand @0,1
-Agent | says done | agent | plum @1,1 {1}
-Code | 14 files changed | code | slate @2,0
-Tests | all pass | test | green @2,1 {2}
-Phone view | blank page | warning | rust @2,2 {3}
-You -> Agent : vague task
-Agent -> Code : edits
-Agent -> Tests : runs
-Agent -> Phone view : never opened`,
-      [
-        'The agent reports success in words, with no evidence attached.',
-        'The tests checked the code, not what a person sees.',
-        'Nobody, human or agent, opened the page on a phone.',
-      ],
-    ),
-    say: `Picture this with me. An agent did exactly what it was asked, reported success, and the tests agreed with it. Yet people saw a blank screen. The problem was not the agent's speed. Nobody asked for proof that a person could actually see. In this module you will learn how Antigravity is built around that proof: plans you comment on, walkthroughs, screenshots and recordings, so you review evidence rather than promises.`,
-  },
+  hook: hookFor('antigravity'),
   lessons: [l1, l2, l3],
   worked,
   practice,

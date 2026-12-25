@@ -45,7 +45,7 @@ export const emptyDoc = (title = ''): ModuleDoc => ({
   summary: '',
   objectives: ['', '', ''],
   labels: { topic: '', level: 'beginner', minutes: 30, teaches: [], requires: [], prerequisites: [], jobs: [] },
-  hook: { scenario: '', question: '', objective: '', guess: null, figure: null, say: '', audio: '' },
+  hook: { scenario: '', problem: '', risk: '', question: '', objective: '', guess: null, figure: null, say: '', audio: '' },
   concept: { videos: [] },
   worked: { problem: '', steps: [], takeaway: '', yourTurn: '' },
   practice: [],
@@ -189,6 +189,7 @@ export function checkModule(doc: ModuleDoc): Issue[] {
   // hook
   if (!doc.hook.scenario.trim()) err('hook', 'Describe the real-world problem that opens the module.')
   if (!doc.hook.question.trim()) err('hook', 'Add the question the module answers.')
+  if (doc.hook.problem?.trim() && !doc.hook.guess) err('hook', 'A problem statement needs a decision question under it.')
   if (words(doc.hook.scenario) > 220) warn('hook', 'The hook is long. Aim for something read in under two minutes.')
   if (doc.hook.figure) figureCheck((t) => err('hook', `Hook ${t}`), doc.hook.figure)
   if (doc.hook.guess) checkItem(out, 'hook', 'First-guess question', doc.hook.guess, { hints: false, review: false })

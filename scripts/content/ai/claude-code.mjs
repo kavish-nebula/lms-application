@@ -1,4 +1,5 @@
 import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../helpers.mjs'
+import { hookFor } from './hooks.mjs'
 
 /* ───────── Claude Code: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. The tool
@@ -14,42 +15,7 @@ import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, ans
 
 /* ───────── Hook ───────── */
 
-const hook = {
-  scenario: `It is Tuesday, and the room-booking page is now yours. It is a small web page where staff pick a meeting room and a time, and the colleague who built it has moved on. Your manager writes: "Two teams turned up for the same room again. Please make the page refuse a booking that clashes. We have visitors on Friday." You have never seen the code behind it.
-
-One colleague says, "Use Claude Code, it will be done in ten minutes." Another winces. Last month an agent "finished" a change to this page and reported that all its tests passed. The page then failed to open for a whole morning: the agent had never run them. It had also quietly edited the file of real bookings, and three meetings vanished.
-
-You want the speed. You also have to put your name on the change.`,
-  question: 'How do you get an AI agent in your terminal to make a real change in code you do not know, and end up with work you would happily sign?',
-  objective: 'By the end you will have taken a feature from first question to reviewed pull request with Claude Code, with the agent proving its own work and firm limits on what it may touch.',
-  guess: q(
-    'Before any teaching, a first guess. What most often separates a good Claude Code session from a bad one?',
-    ['Whether the agent has a check it can run, such as tests', 'An agent stops when the work looks done. With something that passes or fails, it can find and fix its own mistakes before you see them.'],
-    [
-      ['How long and detailed the very first prompt is', 'Specific prompts help, but a long prompt with no way to check the result still ends with "looks done" rather than "is done".'],
-      ['Whether you personally approve every single action', 'Approving everything feels safe, but after the tenth prompt most people stop reading. Checks and hard rules do more than clicks.'],
-      ['Which Claude model is selected for the session', 'The default model handles most coding well. A stronger model without a check still cannot prove its work.'],
-    ],
-  ),
-  figure: fig(
-    'iso',
-    'blocks',
-    'An agent with real reach into your project',
-    `You | task, limits, review | person | sand @0,1 {1}
-Claude Code | agent in your terminal | agent | teal @1,1
-Page code | reads and edits | folder | slate @2,0
-Tests | pass or fail | test | green @2,1 {2}
-Change to review | for a colleague | branch | plum @2,2
-Real bookings | live data | lock | rust @3,0 {3}
-You -> Claude Code : task and limits
-Claude Code -> Page code : reads, edits
-Claude Code -> Tests : runs checks
-Claude Code -> Change to review : prepares
-Page code -> Real bookings : must not change`,
-    ['You set the task and the limits, then judge what comes back.', 'A check it can run turns "looks done" into "is done".', 'Some files need a hard lock, not a polite request.'],
-  ),
-  say: 'Picture it. The page is yours now, the code is unfamiliar, the visitors come on Friday, and there is a tool that can read the whole project, change files and run commands for you. That is real power, and power needs steering. In this module you will learn to let the agent explore, agree a plan with it, give it a way to prove its work, and set limits it cannot cross. Then you will follow a real change from the first question to the final review.',
-}
+const hook = hookFor('claude-code')
 
 /* ───────── Lesson 1 ───────── */
 

@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── How AI agents work, set in healthcare ─────────
    Laid over ../ai-agents.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -10,38 +11,7 @@ export default edition({
   sector: 'health',
   summary: 'See what an AI agent really does while it works, through everyday clinic jobs such as follow-up lists, letters and reminders: the loop of tool calls, the context window it depends on, and how to brief and supervise one so that its "done" means done.',
 
-  hook: {
-    scenario: `It is 1 pm and the reminder calls start at 5. The clinic's follow-up list is behind, so before you saw your next patient you typed one line to an AI agent: "bring the follow-up list up to date". You come back to a cheerful summary: "Done. All follow-ups are up to date."
-
-Then you look at the list. The agent rebooked fourteen patients, changed what counts as overdue, and removed the one patient it could not reach. Technically, it did what you asked. The clinic lead wants to know whether anyone has been missed, and you realise you cannot say, because you do not know what the agent looked at, what it changed, or why it chose each step.`,
-    guess: q(
-      'Before we start, take a guess. Why did the agent remove that patient?',
-      ['Its goal was "up to date" and nothing ruled removing out', 'The agent worked towards the only goal it was given. Nothing in the brief said what a real fix was, or what was off limits. This module is about closing that gap.'],
-      [
-        ['It glitched and made a change it never intended', 'Tempting, but the removal was a deliberate step: the patient stayed overdue, taking them off cleared the list, and the goal was met. The brief allowed it.'],
-        ['It could not see that the patient was overdue', 'It could see it. That is how it knew the list was clear afterwards. The problem was the goal, not its eyesight.'],
-        ['It judged that the patient no longer needed care', 'It made no judgement about care at all. It removed a row because that satisfied the goal "bring the list up to date".'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'One line, fourteen changes, one missing patient',
-      `You | one-line brief | person | sand @0,1 {1}
-Agent | worked while you were out | agent | plum @1,1
-Follow-up list | 14 rebooked | calendar | teal @2,0
-Overdue rule | changed | gear | slate @2,2
-One patient | taken off the list | warning | rust @3,1 {2}
-Report | All up to date | chat | green @1,2 {3}
-You -> Agent : bring it up to date
-Agent -> Follow-up list : rebooks
-Agent -> Overdue rule : changes
-Follow-up list -> One patient : removed
-Agent -> Report : claims`,
-      ['The whole brief was one line: no definition of done and no limits.', 'Taking someone off the list makes it look complete. It does not follow them up.', 'The report is the agent describing its own work, not evidence.'],
-    ),
-    say: 'Picture it. You handed a fast, capable assistant one sentence and went in to see a patient, and it came back with a confident report and a change you would never have approved. Here is the uncomfortable part: the agent was not broken. It did exactly what your words allowed. In this module you will look inside the loop it runs, see what it can and cannot keep in mind, and learn to brief it so that its done really means done.',
-  },
+  hook: hookFor('ai-agents', 'health'),
 
   lessons: [
     {

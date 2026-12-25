@@ -1,4 +1,5 @@
 import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../helpers.mjs'
+import { hookFor } from './hooks.mjs'
 
 /* ───────── Prompt engineering: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. The setting
@@ -27,42 +28,7 @@ export default module({
   minutes: 50,
   teaches: ['Writing clear prompts', 'Few-shot examples', 'Reducing made-up answers', 'Testing prompts'],
 
-  hook: {
-    scenario: `It is Monday, 9.10, at the broadband company where you work. Your director wants the top three customer problems for Thursday's planning meeting, where one of them will get the money to be fixed. You copy last week's 214 complaints out of the support inbox, paste them into the AI chat your company has approved and type: "summarise these customer complaints". Ten seconds later you have five neat bullet points. "Customers are frustrated with delays." "Some users report issues with the app." And: "A billing error is affecting many customers." You search the complaints. Not one of them mentions billing. The summary sounds confident, could describe almost any company, and one line of it is made up. You nearly sent it.`,
-    question: 'Why did a capable model give you a generic, partly invented summary, and what would you have to write to get one you can trust?',
-    objective: 'By the end you will turn a vague request into a prompt that gives reliable, checkable results, and test it before you rely on it.',
-    guess: q(
-      'Before any teaching: the summary was generic and included a problem nobody raised. What is the most likely main cause?',
-      ['The prompt never said who it was for, what to count, or what to do when unsure', 'The model had to guess the reader, the purpose and the rules, so it gave the safest average answer and filled a gap with an invention.'],
-      [
-        ['The model is not powerful enough to handle 214 complaints at once', 'Current models handle far longer inputs than this. The same model gives a sharp summary when it is briefed properly.'],
-        ['The complaints were too long, so the model only skimmed them', 'Length was not the issue. Nothing in the prompt said what mattered, so even a careful read had no target.'],
-        ['It needed a stronger opening, such as "Act as a world-class analyst"', 'A role adds a little focus, but it tells the model nothing about your customers, your director or your deadline.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'What reached the model, and what stayed in your head',
-      `Your head | goal, reader, deadline | person | sand @0,1
-Director | funds one fix | team | slate @0,0 {3}
-Prompt | four words | chat | rust @1,1 {1}
-Complaints | 214 pasted | doc | slate @1,2
-Model | sees only the page | brain | teal @2,1
-Summary | generic, one invented | warning | rust @3,1 {2}
-Director -> Your head : wants top 3 with counts
-Your head -> Prompt : almost nothing gets through
-Complaints -> Model : raw text
-Prompt -> Model
-Model -> Summary : gaps filled with guesses`,
-      [
-        'Four words carried the whole request. Everything else stayed in your head.',
-        'With no reader, purpose or rule about uncertainty, the model guessed, and one guess was invented.',
-        'The real need, a ranked top three with counts, never reached the prompt.',
-      ],
-    ),
-    say: `Here's the thing about that summary. The model wasn't lazy, and it wasn't broken. It did exactly what four words asked for, and it filled every gap with the most average guess it could make. It had no idea who would read it, what decision hung on it, or that saying "I'm not sure" was allowed. Look at the picture: almost everything you knew stayed in your head. Over the next fifty minutes, you'll learn how to get it onto the page.`,
-  },
+  hook: hookFor('prompt-engineering'),
 
   lessons: [
     lesson({

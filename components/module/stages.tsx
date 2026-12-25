@@ -25,6 +25,10 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const done = !!d.progress.done.hook
   const busy = usePlayer().busy
   const slides = slidesFor([m.hook.audio], m.hook.scenario.text)
+  // a hook with a problem statement asks for a decision, and shows what each choice leads to
+  const decision = m.hook.problem ? m.hook.guess : null
+  const st = decision ? d.progress.items[decision.stepId] : undefined
+  const decided = !decision || !!(st?.correct || st?.revealed)
   return (
     <div className="cx-flow">
       {d.edition ? (
@@ -40,7 +44,7 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
       {slides ? (
         // the slides tell the whole situation, so it is not written out above them as well
         <Rise>
-          <Slides key={slides.page} set={slides} title="The situation, the problem and the solution, as narrated slides" d={d} />
+          <Slides key={slides.page} set={slides} title="The situation and the problem, as narrated slides" d={d} />
         </Rise>
       ) : (
         <>
@@ -59,14 +63,36 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
           ) : null}
         </>
       )}
-      <Rise className="cx-question">
-        <Svg d={P.target} />
-        <div>
-          <span className="cx-label">The question this module answers</span>
-          <T s={m.hook.question} className="cx-qtext" />
-        </div>
-      </Rise>
-      {m.hook.guess ? (
+      {decision ? (
+        <>
+          <Rise className="cx-question">
+            <Svg d={P.target} />
+            <div>
+              <span className="cx-label">The problem</span>
+              <p className="cx-qtext">{m.hook.problem}</p>
+            </div>
+          </Rise>
+          <Rise>
+            <ItemCard d={d} it={decision} label="Your decision" note="Choose what you would do, and see what happens next. If it goes wrong, you can decide again." outcome />
+          </Rise>
+          {decided && m.hook.risk ? (
+            <Rise className="cx-card cx-take">
+              <span className="cx-label">If this goes wrong at work</span>
+              <p>{m.hook.risk}</p>
+            </Rise>
+          ) : null}
+        </>
+      ) : null}
+      {decided ? (
+        <Rise className="cx-question">
+          <Svg d={P.target} />
+          <div>
+            <span className="cx-label">The question this module answers</span>
+            <T s={m.hook.question} className="cx-qtext" />
+          </div>
+        </Rise>
+      ) : null}
+      {m.hook.guess && !decision ? (
         <Rise>
           <ItemCard d={d} it={m.hook.guess} label="Your first guess" note="There is no penalty here. Guessing before you learn it is what makes the answer stick." />
         </Rise>
@@ -81,7 +107,8 @@ export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
         )}
         {!done ? (
           <Btn
-            disabled={busy}
+            disabled={busy || (!decided && !d.preview)}
+            title={decided ? undefined : 'Make the right decision first'}
             onClick={async () => {
               const r = await send({ type: 'complete', stage: 'hook' })
               if (r && m.stages[1]) openStage(m.stages[1])
@@ -394,8 +421,9 @@ export function Options({ name, item, pick, setPick, disabled, state }: { name: 
  * One task answered on its own, with feedback, hints and a reveal: a practice
  * task, a lesson check, a prediction or a first guess. The way it is answered
  * depends on its kind; the server marks every kind.
+ * `outcome`: a decision, where the feedback tells what the choice leads to.
  */
-export function ItemCard({ d, it, n, label, note }: { d: ModulePayload; it: PublicItem; n?: number; label: string; note?: string }) {
+export function ItemCard({ d, it, n, label, note, outcome }: { d: ModulePayload; it: PublicItem; n?: number; label: string; note?: string; outcome?: boolean }) {
   const busy = usePlayer().busy
   const st = d.progress.items[it.stepId]
   const rv = d.reveals
@@ -483,7 +511,17 @@ export function ItemCard({ d, it, n, label, note }: { d: ModulePayload; it: Publ
             exit="hidden"
             role="status"
           >
-            <b>{res.correct ? 'Correct.' : st?.revealed ? 'Here’s the answer.' : 'Not quite.'}</b> <T s={res.feedback} as="span" />
+            {outcome ? (
+              <>
+                <span className="cx-label">{res.correct ? 'Good decision. What happens next' : st?.revealed ? 'The better decision, and what happens next' : 'What happens next'}</span>
+                <T s={res.feedback} />
+                {finished ? null : <p className="mx-retry">That did not end well. Choose again.</p>}
+              </>
+            ) : (
+              <>
+                <b>{res.correct ? 'Correct.' : st?.revealed ? 'Here’s the answer.' : 'Not quite.'}</b> <T s={res.feedback} as="span" />
+              </>
+            )}
             {res.see && !res.correct ? <SeeButton see={res.see} from={{ itemId: it.stepId, label: 'your question' }} /> : null}
           </motion.div>
         ) : null}
@@ -504,7 +542,7 @@ export function ItemCard({ d, it, n, label, note }: { d: ModulePayload; it: Publ
       {!finished ? (
         <div className="cx-itemact">
           <Btn className="cx-btn sm" disabled={!ready || busy || now === tried} onClick={check}>
-            {kind === 'code' ? 'Check my page' : kind === 'write' ? 'Check my writing' : 'Check answer'}
+            {kind === 'code' ? 'Check my page' : kind === 'write' ? 'Check my writing' : outcome ? 'See what happens' : 'Check answer'}
           </Btn>
           {hints.length < it.hintCount ? (
             st?.tries ? (

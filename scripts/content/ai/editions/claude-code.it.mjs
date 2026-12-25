@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Claude Code, set in IT and software ─────────
    Laid over ../claude-code.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -10,42 +11,7 @@ const L = (...xs) => xs.join('\n')
 
 /* ───────── Hook ───────── */
 
-const hook = {
-  scenario: L(
-    'It is Tuesday of your first week on the integrations team. Your first ticket reads: "Retry failed webhook deliveries. Customers lose events whenever their endpoint has a bad minute. The release is cut on Friday." The repository is 40,000 lines you have never seen.',
-    '',
-    'One colleague says, "Use Claude Code, it will be done in ten minutes." Another winces. Last month an agent "finished" a task in this repo, reported that all tests passed, and the pull request broke the build: it had never run them. It had also quietly edited a database migration that belongs to another team.',
-    '',
-    'You want the speed. You also have to put your name on the pull request.',
-  ),
-  guess: q(
-    'Before any teaching, a first guess. What most often separates a good Claude Code session from a bad one?',
-    ['Whether the agent has a check it can run, such as tests', 'An agent stops when the work looks done. With something that passes or fails, it can find and fix its own mistakes before you see them.'],
-    [
-      ['How long and detailed the very first prompt is', 'Specific prompts help, but a long prompt with no way to check the result still ends with "looks done" rather than "is done".'],
-      ['Whether you personally approve every single action', 'Approving everything feels safe, but after the tenth prompt most people stop reading. Checks and hard rules do more than clicks.'],
-      ['Which Claude model is selected for the session', 'The default model handles most coding well. A stronger model without a check still cannot prove its work.'],
-    ],
-  ),
-  figure: fig('iso', 'blocks', 'An agent with real reach into your project', L(
-    'You | task, limits, review | person | sand @0,1 {1}',
-    'Claude Code | agent in your terminal | agent | teal @1,1',
-    'Repo files | reads and edits | folder | slate @2,0',
-    'Test suite | pass or fail | test | green @2,1 {2}',
-    'Git and PRs | branch, commit | branch | plum @2,2',
-    'Migrations | owned by another team | lock | rust @3,0 {3}',
-    'You -> Claude Code : task and limits',
-    'Claude Code -> Repo files : reads, edits',
-    'Claude Code -> Test suite : runs checks',
-    'Claude Code -> Git and PRs : commits',
-    'Repo files -> Migrations : must not change',
-  ), [
-    'You set the task and the limits, then judge what comes back.',
-    'A check it can run turns "looks done" into "is done".',
-    'Some files need a hard lock, not a polite request.',
-  ]),
-  say: 'Picture your first week on a new team. The code is unfamiliar, the deadline is Friday, and there is a tool that can read the whole repository, edit files and run commands for you. That is real power, and power needs steering. In this module you will learn to let the agent explore, agree a plan with it, give it a way to prove its work, and set limits it cannot cross. Then you will ship a real feature with it.',
-}
+const hook = hookFor('claude-code', 'it')
 
 /* ───────── Lesson 1 ───────── */
 

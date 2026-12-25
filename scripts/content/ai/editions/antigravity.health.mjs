@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Google Antigravity, set in healthcare ─────────
    Laid over ../antigravity.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -677,42 +678,7 @@ const scenario = {
 export default edition({
   sector: 'health',
   summary: 'Learn to hand real work to agents in Google Antigravity, through the staff pages of a clinic such as shift swaps, rooms and stock, and stay sure of the result: brief them well, steer them through plans, set safe permissions and check their work through artifacts and the browser agent.',
-  hook: {
-    scenario: `You help look after the staff pages at a clinic. On one of them, staff offer a shift they cannot work and somebody else picks it up. Last month a colleague gave a coding agent, an AI agent that writes and changes software, a one-line request: fix the swap page on phones. Twenty minutes later it replied, "Done, all tests pass." It had changed eleven files. The tests, small automatic checks on the code, did pass. The page was blank on phones, which is where almost everybody uses it. Nobody noticed until Friday evening, when the late shift was one nurse short. The offer to swap had never been sent.
-
-Now the clinic manager wants to try Google Antigravity, a tool built around agents. The team asks a fair question: if agents do more of the work, how do we stay sure it is right without reading every line?`,
-    guess: q(
-      'An agent reports "Done, all tests pass" after changing the swap page. Before learning anything else, what is the most trustworthy next move?',
-      ['Watch a swap being sent at phone width, then glance at the changes', 'Passing tests say little about what staff see. Evidence from the running page, plus a focused look at the changes, is the fastest reliable check.'],
-      [
-        ['Read every changed line in all eleven files before anything else', 'Thorough, but slow, and reading code still will not show you a blank page on a phone.'],
-        ['Ask the agent to confirm that it is sure the page works', 'The agent already said it was done. Asking again gets you more words, not more evidence.'],
-        ['Trust the tests, since they were written to cover the swap page', 'This is exactly what failed last month: the tests passed while the page was blank on phones.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'Where the trust broke',
-      `You | one-line request | person | sand @0,1
-Agent | says done | agent | plum @1,1 {1}
-Code | 11 files changed | code | slate @2,0
-Tests | all pass | test | green @2,1 {2}
-Phone view | blank page | warning | rust @2,2 {3}
-Friday late | one nurse short | calendar | rust @3,2
-You -> Agent : vague task
-Agent -> Code : edits
-Agent -> Tests : runs
-Agent -> Phone view : never opened
-Phone view -> Friday late : swap never sent`,
-      [
-        'The agent reports success in words, with no evidence attached.',
-        'The tests checked the code, not what staff see.',
-        'Nobody, human or agent, opened the page on a phone.',
-      ],
-    ),
-    say: `Picture this with me. An agent did exactly what it was asked, reported success, and the tests agreed with it. Yet staff saw a blank screen, and on Friday the late shift was one short. The problem was not the agent's speed. Nobody asked for proof that a person could actually see. In this module you will learn how Antigravity is built around that proof: plans you comment on, walkthroughs, screenshots and recordings, so you review evidence rather than promises.`,
-  },
+  hook: hookFor('antigravity', 'health'),
   lessons: [l1, l2, l3],
   worked,
   practice,

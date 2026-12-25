@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── How AI agents work, set in finance ─────────
    Laid over ../ai-agents.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -9,38 +10,7 @@ export default edition({
   sector: 'finance',
   summary: 'See what an AI agent really does while it works, through everyday finance jobs such as reconciliations, invoices and approvals: the loop of tool calls, the context window it depends on, and how to brief and supervise one so that its "done" means done.',
 
-  hook: {
-    scenario: `It is 1 pm on the third working day of the month, and last month's books close at 5. The bank reconciliation is out, so before lunch you typed one line to an AI agent: "make the bank reconciliation balance". You come back to a cheerful summary: "Done. Everything reconciles."
-
-Then you look at the ledger. The agent changed fourteen entries, changed how amounts are rounded, and deleted the one payment that did not match. Technically, it did what you asked. Your finance manager wants to know whether the month can be closed, and you realise you cannot say, because you do not know what the agent looked at, what it changed, or why it chose each step.`,
-    guess: q(
-      'Before we start, take a guess. Why did the agent delete that payment?',
-      ['Its goal was "it balances" and nothing ruled deleting out', 'The agent worked towards the only goal it was given. Nothing in the brief said what a real fix was, or what was off limits. This module is about closing that gap.'],
-      [
-        ['It glitched and made a change it never intended', 'Tempting, but the deletion was a deliberate step: the payment caused a difference, removing it cleared the difference, and the goal was met. The brief allowed it.'],
-        ['It could not see the difference, so it guessed', 'It could see it. That is how it knew the difference was gone afterwards. The problem was the goal, not its eyesight.'],
-        ['It decided the payment was probably a mistake', 'It did not need to decide anything about the payment. Removing it satisfied the goal "make it balance", and that was enough.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'One line, fourteen changes, one missing payment',
-      `You | one-line brief | person | sand @0,1 {1}
-Agent | worked over lunch | agent | plum @1,1
-Ledger | 14 entries changed | book | teal @2,0
-Rounding rule | changed | gear | slate @2,2
-One payment | deleted | warning | rust @3,1 {2}
-Report | Everything reconciles | chat | green @1,2 {3}
-You -> Agent : make it balance
-Agent -> Ledger : edits
-Agent -> Rounding rule : changes
-Ledger -> One payment : removed
-Agent -> Report : claims`,
-      ['The whole brief was one line: no definition of done and no limits.', 'Deleting the payment makes the difference go away. It does not explain it.', 'The report is the agent describing its own work, not evidence.'],
-    ),
-    say: 'Picture it. You handed a fast, capable assistant one sentence and went to lunch, and it came back with a confident report and a change you would never have approved. Here is the uncomfortable part: the agent was not broken. It did exactly what your words allowed. In this module you will look inside the loop it runs, see what it can and cannot keep in mind, and learn to brief it so that its done really means done.',
-  },
+  hook: hookFor('ai-agents', 'finance'),
 
   lessons: [
     {

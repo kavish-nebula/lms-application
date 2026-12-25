@@ -119,11 +119,13 @@ export function checkDoc(doc) {
   // hook
   const h = doc.hook
   if (!has(h.scenario) || !has(h.question) || !has(h.objective)) err('hook', 'needs scenario, question and objective')
-  if (!h.guess) err('hook', 'needs a first-guess question')
-  else checkItem('hook guess', h.guess, { choiceOnly: true })
+  if (!has(h.problem) || !has(h.risk)) err('hook', 'needs a problem statement and what it costs when it goes wrong (risk)')
+  if (!h.guess) err('hook', 'needs a decision question, with what happens next for every option')
+  else checkItem('hook decision', h.guess, { choiceOnly: true })
   if (!h.figure) err('hook', 'needs a figure (the picture of the problem)')
   checkFigure('hook', h.figure)
-  if (words(h.say) < 30) err('hook', 'say (the narration) should be 30 to 110 words')
+  if (words(h.say) < 30) err('hook', 'say (the narration) should be 30 to 130 words')
+  if (words(h.say) > 130) err('hook', `say is ${words(h.say)} words; it should be 30 to 130`)
 
   // lessons
   const L = doc.concept.videos

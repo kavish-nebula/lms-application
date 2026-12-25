@@ -5,6 +5,7 @@ import { slidesChannel } from '@/lib/library/audio'
 import { send } from '@/lib/library/client'
 import SETS from '@/lib/library/slides.json'
 import type { ModulePayload, PublicItem, PublicStep } from '@/lib/library/types'
+import { getTheme, onThemeChange } from '@/lib/theme'
 import { Stepper } from './hands'
 import { I, Svg } from './kit'
 
@@ -29,7 +30,7 @@ export function Slides({ set, title, d, steps = [] }: { set: SlideSet; title: st
   // fixed on opening: a new address would start the slides again in the middle of a lesson
   const [src] = useState(() => {
     const done = steps.every((s) => !s.predict || answered(d, s.predict))
-    return `${set.page}?embed${done ? '&answered' : ''}${d.prefs.captions ? '' : '&cc=0'}`
+    return `${set.page}?embed${done ? '&answered' : ''}${d.prefs.captions ? '' : '&cc=0'}${getTheme() === 'dark' ? '&theme=dark' : ''}`
   })
   // the latest progress and steps, for the moment an answer arrives
   const latest = useRef({ d, steps })
@@ -55,9 +56,13 @@ export function Slides({ set, title, d, steps = [] }: { set: SlideSet; title: st
     }
   }, [])
 
+  // the slides wear the course's theme; also sent on load, in case it changed while they were loading
+  const sendTheme = () => frame.current?.contentWindow?.postMessage({ theme: getTheme() }, location.origin)
+  useEffect(() => onThemeChange(sendTheme), [])
+
   return (
     <div className="mx-slides">
-      <iframe ref={frame} src={src} title={title} allow="autoplay; fullscreen" />
+      <iframe ref={frame} src={src} onLoad={sendTheme} title={title} allow="autoplay; fullscreen" />
     </div>
   )
 }

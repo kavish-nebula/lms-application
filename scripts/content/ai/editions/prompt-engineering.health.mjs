@@ -1,4 +1,5 @@
 import { edition, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { hookFor } from '../hooks.mjs'
 
 /* ───────── Prompt engineering, set in healthcare ─────────
    Laid over ../prompt-engineering.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -11,36 +12,7 @@ export default edition({
   summary:
     'Turn vague requests into prompts that give reliable, checkable results, through everyday hospital office jobs such as staff comments, meeting notes and messages: brief the model like a new colleague, structure the prompt with tags and examples, and test it on real inputs before you trust it.',
 
-  hook: {
-    scenario: `It is Monday, 9.10, in the outpatient department. The head of nursing wants the top three problems staff are raising for Thursday's planning meeting, where one of them will get the money to be fixed. You take last week's 214 comments from the end-of-shift form, remove the names, paste them into the AI chat your hospital has approved and type: "summarise these staff comments". Ten seconds later you have five neat bullet points. "Staff are frustrated with communication." "Some teams report issues with rooms." And: "Several staff say equipment checks are being missed." You search the comments. Not one of them mentions equipment. Had you sent it, colleagues would have been asked by lunchtime about something nobody had said.`,
-    guess: q(
-      'Before any teaching: the summary was generic and included a worry nobody raised. What is the most likely main cause?',
-      ['The prompt never said who it was for, what to count, or what to do when unsure', 'The model had to guess the reader, the purpose and the rules, so it gave the safest average answer and filled a gap with an invention.'],
-      [
-        ['The model is not powerful enough to handle 214 comments at once', 'Current models handle far longer inputs than this. The same model gives a sharp summary when it is briefed properly.'],
-        ['The comments were too long, so the model only skimmed them', 'Length was not the issue. Nothing in the prompt said what mattered, so even a careful read had no target.'],
-        ['It needed a stronger opening, such as "Act as a senior nurse manager"', 'A role adds a little focus, but it tells the model nothing about your department, your reader or your deadline.'],
-      ],
-    ),
-    figure: fig(
-      'iso',
-      'blocks',
-      'What reached the model, and what stayed in your head',
-      `Your head | goal, reader, deadline | person | sand @0,1
-Head of nursing | pays for one fix | team | slate @0,0 {3}
-Prompt | four words | chat | rust @1,1 {1}
-Comments | 214, names removed | doc | slate @1,2
-Model | sees only the page | brain | teal @2,1
-Summary | one worry invented | warning | rust @3,1 {2}
-Head of nursing -> Your head : wants top 3 with counts
-Your head -> Prompt : almost nothing gets through
-Comments -> Model : raw text
-Prompt -> Model
-Model -> Summary : gaps filled with guesses`,
-      ['Four words carried the whole request. Everything else stayed in your head.', 'With no reader, purpose or rule about uncertainty, the model guessed, and one guess was a safety worry nobody had raised.', 'The real need, a ranked top three with counts, never reached the prompt.'],
-    ),
-    say: `Here's the thing about that summary. The model wasn't lazy, and it wasn't broken. It did exactly what four words asked for, and it filled every gap with the most average guess it could make. Missed equipment checks sound like something staff might say, so in it went. It had no idea who would read it, or that saying "I'm not sure" was allowed. Almost everything you knew stayed in your head. In this module, you'll learn how to get it onto the page.`,
-  },
+  hook: hookFor('prompt-engineering', 'health'),
 
   lessons: [
     {

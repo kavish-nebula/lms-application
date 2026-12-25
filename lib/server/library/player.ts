@@ -149,6 +149,8 @@ function publicModule(lid: string, src: Src, lm: LearnerModule, goal: string): P
     hook: {
       stepId: s('hook'),
       scenario: slot(doc.hook.scenario, 'The real-world problem that opens the module goes here.'),
+      problem: doc.hook.problem ?? '',
+      risk: doc.hook.risk ?? '',
       question: slot(doc.hook.question, 'The question this module answers goes here.'),
       objective: slot(doc.hook.objective, 'The objective this hook sets up goes here.'),
       guess: doc.hook.guess ? publicItem(lid, s('hook', 'guess'), doc.hook.guess, 'g') : null,
@@ -242,7 +244,7 @@ function publicModule(lid: string, src: Src, lm: LearnerModule, goal: string): P
     transfer: (() => {
       const t = transferOf(src)
       if (!t) return null
-      return { sector: SECTOR_LABEL[t.sector], scenario: slot(t.doc.hook.scenario, 'The story goes here.'), figure: t.doc.hook.figure, question: publicItem(lid, s('transfer', t.sector), t.question, 'tr'), same: finished(lm.progress.items[s('transfer', t.sector)]) ? doc.adapt.same : '' }
+      return { sector: SECTOR_LABEL[t.sector], scenario: slot([t.doc.hook.scenario, t.doc.hook.problem].filter(Boolean).join('\n\n'), 'The story goes here.'), figure: t.doc.hook.figure, question: publicItem(lid, s('transfer', t.sector), t.question, 'tr'), same: finished(lm.progress.items[s('transfer', t.sector)]) ? doc.adapt.same : '' }
     })(),
     own: doc.adapt.own
       ? { stepId: s('own'), prompt: slot(doc.adapt.own.prompt, 'The task goes here.'), starter: doc.adapt.own.starter, criteria: doc.adapt.own.criteria.map((c) => c.label), example: doc.adapt.own.solution, goal }
@@ -648,8 +650,9 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
           st.correct = !!o.correct
           picked = o.key
         }
-        // a first guess, a prediction or a "what next?" is answered once: right or wrong, the explanation follows
-        if (f.kind === 'guess' || f.kind === 'predict' || f.kind === 'think' || f.kind === 'transfer') st.revealed = true
+        // a first guess, a prediction or a "what next?" is answered once: right or wrong, the explanation follows.
+        // a hook's decision stays open after a wrong choice: its consequence is shown, and the learner decides again
+        if ((f.kind === 'guess' && !doc.hook.problem) || f.kind === 'predict' || f.kind === 'think' || f.kind === 'transfer') st.revealed = true
         out.push({ actor: lid, verb: 'answered', object, result: { success: st.correct, tries: st.tries }, context: ctx })
       }
       if ((f.kind === 'check' || f.kind === 'again') && finished(st)) seeVideo(f.videoId!)
