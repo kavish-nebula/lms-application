@@ -88,7 +88,7 @@ const html = {
     q('Which link is written correctly?', ['<a href="https://example.com/help">Get help</a>', 'The address is in href and the visible text is between the tags.'], [['<a src="https://example.com/help">Get help</a>', 'src is for images and scripts. Links use href.'], ['<link>https://example.com/help</link>', 'The link element is for the head (for example to attach a stylesheet). Clickable links are <a> elements.']], { hints: ['Which attribute holds the address of a link?', 'It starts with h.'] }),
   ],
   scenario: {
-    enabled: true,
+    enabled: false,
     title: 'The page that screen readers skip',
     context: 'A colleague built the company news page entirely from <div> elements with large bold text for titles. It looks fine. Then a customer who uses a screen reader writes in: she cannot find the news items, because her software reports no headings on the page at all.',
     decision: 'You have one hour before the next release. What do you change?',
@@ -282,7 +282,7 @@ const css = {
     q('A box has width: 300px and padding: 20px, with box-sizing: border-box. How wide is it on screen?', ['300px', 'With border-box the padding is included in the width you set.'], [['340px', 'That is the result without border-box, when padding is added on top.'], ['260px', 'The box stays 300px; it is the content area inside that becomes 260px.']], { hints: ['What does border-box include in the width?', 'The width you set is the full visible width.'] }),
   ],
   scenario: {
-    enabled: true,
+    enabled: false,
     title: 'Forty pages, one new brand colour',
     context: 'Marketing changes the brand green. Your site has forty pages. An earlier developer wrote the colour directly on elements, like <h2 style="color: #0f5c4d">, in hundreds of places. The new colour must be live by Friday.',
     decision: 'How do you make the change?',
@@ -377,7 +377,7 @@ const js = {
     q('A button should show an alert when clicked, but the alert appears as soon as the page loads. Which line caused it?', ['button.addEventListener("click", showAlert());', 'The parentheses call the function immediately instead of handing it over.'], [['button.addEventListener("click", showAlert);', 'This is the correct form.'], ['function showAlert() { alert("Hi"); }', 'Defining a function does not run it.']], { hints: ['Look for something that runs now rather than later.', 'What do parentheses after a function name do?'] }),
   ],
   scenario: {
-    enabled: true,
+    enabled: false,
     title: 'The button that does nothing',
     context: 'You ship the counter. A colleague reports that on the live site the button does nothing. In the Console there is one red line: "Cannot read properties of null (reading \'addEventListener\')". On your machine it works.',
     decision: 'What do you check first?',

@@ -134,7 +134,7 @@ export const module = (m) => ({
   concept: { videos: m.lessons.map((v) => ({ ...v, check: placed(v.check, m.lessons), again: placed(v.again, m.lessons) })) },
   worked: { problem: m.worked.problem, steps: m.worked.steps, takeaway: m.worked.takeaway ?? '', yourTurn: m.worked.yourTurn ?? '' },
   practice: m.practice.map((it) => placed(it, m.lessons)),
-  scenario: { enabled: true, title: m.scenario.title, context: m.scenario.context, decision: m.scenario.decision, figure: m.scenario.figure ?? null, options: m.scenario.options.map(([text, expert, consequence], i) => ({ key: `c${i + 1}`, text, expert, consequence })), debrief: m.scenario.debrief },
+  scenario: { enabled: false, title: m.scenario.title, context: m.scenario.context, decision: m.scenario.decision, figure: m.scenario.figure ?? null, options: m.scenario.options.map(([text, expert, consequence], i) => ({ key: `c${i + 1}`, text, expert, consequence })), debrief: m.scenario.debrief },
   quiz: { passPct: 80, variants: m.quiz.map((set) => set.map((it) => placed(it, m.lessons))) },
   precheck: m.precheck.map((it) => placed(it, m.lessons)),
   cheatSheet: m.cheatSheet,
