@@ -59,25 +59,25 @@ const deck = {
     ],
   },
   lessons: {
-    '1.6': {
+    '2.6': {
       file: 'weekly-bugs.txt',
       focus: [[1, 1, 3, 'The source, the release and the dates'], [2, 5, 6, 'The decision it feeds'], [3, 8, 9, 'The reader, and why length matters'], [4, 11, 13, 'The exact shape: three, ranked, with counts']],
     },
-    '2.1': {
+    '3.1': {
       notes: [3, 1, 3.5],
     },
-    '2.2': {
+    '3.2': {
       notes: [1, 1, 4],
     },
-    '2.6': {
+    '3.6': {
       nodes: [1, 2, 3, 4],
       notes: [1, 3, 4],
     },
-    '3.4': {
+    '4.4': {
       title: 'The invented bug is back',
       question: 4,
     },
-    '3.7': {
+    '4.8': {
       file: 'tests/weekly-bugs',
     },
   },

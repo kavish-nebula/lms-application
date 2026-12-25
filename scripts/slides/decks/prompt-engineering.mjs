@@ -67,6 +67,24 @@ const deck = {
   },
   lessons: [
     [
+      { title: 'Where this module fits', nodes: [2, 3, 3.4, 3.7, 4], notes: [2, 3.4, 4] },
+      { title: 'Good with words, not a source of facts', notes: [4, 3] },
+      { title: 'Four checks for a first tool', nodes: [2, 3, 4, 5], notes: [2, 3, 4, 5] },
+      { title: 'Which idea would you build first?', notes: [1], question: 5 },
+      { title: 'Software counts, the AI writes, a person decides', nodes: [2, 3, 4], notes: [2, 3, 4] },
+      { title: 'Decide what the AI may see', notes: [3, 4] },
+      {
+        title: 'Your idea on one page',
+        file: 'tool-idea',
+        focus: [
+          [1, 1, 3, 'The tool, the user and the problem'],
+          [2, 4, 5, 'What goes in, what comes out'],
+          [3, 6, 7, 'The decision, and your check'],
+          [4, 8, 8, 'What it must never do'],
+        ],
+      },
+    ],
+    [
       { title: 'A vague request gets a generic answer', notes: [0, 2, 3] },
       { title: 'Would a new colleague understand it?', notes: [1, 5, 7] },
       { title: 'A clear brief has five parts', nodes: [1, 2, 3, 4, 5], notes: [1, 3, 5] },
@@ -91,6 +109,7 @@ const deck = {
       { title: 'Vary everything except the layout', notes: [0, 1] },
       { title: 'Split big jobs into steps you can check', nodes: [1, 2, 3, 3], notes: [1, 4, 3] },
       { title: 'A role helps, but it is not a brief', notes: [3, 1] },
+      { title: 'Turn the prompt into a template', notes: [2, 5, 6] },
     ],
     [
       { title: 'Decide what good looks like first', notes: [0, 1] },
@@ -99,6 +118,7 @@ const deck = {
       { title: 'The invented problem is back', notes: [1, 1], question: 3 },
       { title: 'Ask for evidence, and allow “not enough”', notes: [3, 1] },
       { title: 'Match the fix to the failure', notes: [0, 1, 3] },
+      { title: 'Ask for the evidence first', notes: [1, 3] },
       {
         title: 'Stop when it passes, and keep the tests',
         file: 'weekly-summary',

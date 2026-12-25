@@ -9,6 +9,20 @@
   },
   {
     "page": "/slides/prompt-engineering/lesson-1.html",
+    "seconds": 146,
+    "story": "",
+    "audio": [
+      "/media/narration/6a328bfe2dc36d.mp3",
+      "/media/narration/ce58bb5d4075f8.mp3",
+      "/media/narration/2a077a29119e87.mp3",
+      "/media/narration/49337b82392572.mp3",
+      "/media/narration/b907b2decbf4c4.mp3",
+      "/media/narration/4cedbfada65453.mp3",
+      "/media/narration/884ca664bfc78d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2.html",
     "seconds": 124,
     "story": "",
     "audio": [
@@ -17,12 +31,12 @@
       "/media/narration/25ef11ac9428f9.mp3",
       "/media/narration/c25d3f4d0d6d18.mp3",
       "/media/narration/4038d5f6a48095.mp3",
-      "/media/narration/198e03f584a568.mp3"
+      "/media/narration/3cb6b83bf29a82.mp3"
     ]
   },
   {
-    "page": "/slides/prompt-engineering/lesson-2.html",
-    "seconds": 152,
+    "page": "/slides/prompt-engineering/lesson-3.html",
+    "seconds": 175,
     "story": "",
     "audio": [
       "/media/narration/c5b5ce5d48e72b.mp3",
@@ -31,12 +45,13 @@
       "/media/narration/5db51073f0e85d.mp3",
       "/media/narration/4cadfac58928a7.mp3",
       "/media/narration/2f5f55ee7ef23f.mp3",
-      "/media/narration/ce299f69ef7f69.mp3"
+      "/media/narration/ce299f69ef7f69.mp3",
+      "/media/narration/28b337355adfaa.mp3"
     ]
   },
   {
-    "page": "/slides/prompt-engineering/lesson-3.html",
-    "seconds": 147,
+    "page": "/slides/prompt-engineering/lesson-4.html",
+    "seconds": 170,
     "story": "",
     "audio": [
       "/media/narration/1c00f42f186ab3.mp3",
@@ -45,6 +60,7 @@
       "/media/narration/61df1afd62dcc8.mp3",
       "/media/narration/a8d1d46825e118.mp3",
       "/media/narration/d645eff106b581.mp3",
+      "/media/narration/1f2d878d1ac88d.mp3",
       "/media/narration/fe2f23be9359cd.mp3"
     ]
   },
@@ -58,7 +74,21 @@
   },
   {
     "page": "/slides/prompt-engineering/lesson-1-health.html",
-    "seconds": 124,
+    "seconds": 147,
+    "story": "",
+    "audio": [
+      "/media/narration/804f68ac6ce477.mp3",
+      "/media/narration/ce58bb5d4075f8.mp3",
+      "/media/narration/2a077a29119e87.mp3",
+      "/media/narration/49337b82392572.mp3",
+      "/media/narration/96c0a2d194c8e3.mp3",
+      "/media/narration/332f748d8ba231.mp3",
+      "/media/narration/884ca664bfc78d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2-health.html",
+    "seconds": 125,
     "story": "",
     "audio": [
       "/media/narration/c98ef701740898.mp3",
@@ -66,12 +96,12 @@
       "/media/narration/f0413380dcad54.mp3",
       "/media/narration/c25d3f4d0d6d18.mp3",
       "/media/narration/43e293f2f74053.mp3",
-      "/media/narration/b5e8cb36a03878.mp3"
+      "/media/narration/fd1dc94a1a6157.mp3"
     ]
   },
   {
-    "page": "/slides/prompt-engineering/lesson-2-health.html",
-    "seconds": 158,
+    "page": "/slides/prompt-engineering/lesson-3-health.html",
+    "seconds": 181,
     "story": "",
     "audio": [
       "/media/narration/db0f4728276f77.mp3",
@@ -80,12 +110,13 @@
       "/media/narration/5db51073f0e85d.mp3",
       "/media/narration/e979fa8c807582.mp3",
       "/media/narration/02218e9b402e1b.mp3",
-      "/media/narration/692467ad6500a7.mp3"
+      "/media/narration/692467ad6500a7.mp3",
+      "/media/narration/28b337355adfaa.mp3"
     ]
   },
   {
-    "page": "/slides/prompt-engineering/lesson-3-health.html",
-    "seconds": 157,
+    "page": "/slides/prompt-engineering/lesson-4-health.html",
+    "seconds": 180,
     "story": "",
     "audio": [
       "/media/narration/9814352bc8c8b0.mp3",
@@ -94,6 +125,7 @@
       "/media/narration/36fe0e41962a91.mp3",
       "/media/narration/2bb70f7d54c65e.mp3",
       "/media/narration/d645eff106b581.mp3",
+      "/media/narration/bf2e9007be1541.mp3",
       "/media/narration/db9ac3a3fd2369.mp3"
     ]
   },
@@ -107,6 +139,20 @@
   },
   {
     "page": "/slides/prompt-engineering/lesson-1-finance.html",
+    "seconds": 147,
+    "story": "",
+    "audio": [
+      "/media/narration/0d3f2c72e2dd57.mp3",
+      "/media/narration/ce58bb5d4075f8.mp3",
+      "/media/narration/2a077a29119e87.mp3",
+      "/media/narration/49337b82392572.mp3",
+      "/media/narration/83ff02f289091c.mp3",
+      "/media/narration/dd471303c18b1d.mp3",
+      "/media/narration/884ca664bfc78d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2-finance.html",
     "seconds": 132,
     "story": "",
     "audio": [
@@ -115,12 +161,12 @@
       "/media/narration/dccc35273e358a.mp3",
       "/media/narration/c25d3f4d0d6d18.mp3",
       "/media/narration/c8b5a81c9dc330.mp3",
-      "/media/narration/492d2bc73ed393.mp3"
+      "/media/narration/dec7867ae920dc.mp3"
     ]
   },
   {
-    "page": "/slides/prompt-engineering/lesson-2-finance.html",
-    "seconds": 160,
+    "page": "/slides/prompt-engineering/lesson-3-finance.html",
+    "seconds": 183,
     "story": "",
     "audio": [
       "/media/narration/f165101469e853.mp3",
@@ -129,12 +175,13 @@
       "/media/narration/5db51073f0e85d.mp3",
       "/media/narration/f352479f44a527.mp3",
       "/media/narration/ac84202dfb6536.mp3",
-      "/media/narration/926fbad43b8f67.mp3"
+      "/media/narration/926fbad43b8f67.mp3",
+      "/media/narration/62a358782ee1c7.mp3"
     ]
   },
   {
-    "page": "/slides/prompt-engineering/lesson-3-finance.html",
-    "seconds": 162,
+    "page": "/slides/prompt-engineering/lesson-4-finance.html",
+    "seconds": 185,
     "story": "",
     "audio": [
       "/media/narration/66d8d20ae0a726.mp3",
@@ -143,6 +190,7 @@
       "/media/narration/f1a79afb5962e9.mp3",
       "/media/narration/d6cc00c48093ad.mp3",
       "/media/narration/5c0eed5c9b1051.mp3",
+      "/media/narration/d492f876d3cb33.mp3",
       "/media/narration/a7b30c38061c19.mp3"
     ]
   },
@@ -156,6 +204,20 @@
   },
   {
     "page": "/slides/prompt-engineering/lesson-1-it.html",
+    "seconds": 147,
+    "story": "",
+    "audio": [
+      "/media/narration/aa1da05c90eef7.mp3",
+      "/media/narration/ce58bb5d4075f8.mp3",
+      "/media/narration/2a077a29119e87.mp3",
+      "/media/narration/49337b82392572.mp3",
+      "/media/narration/2c4cc0479f251a.mp3",
+      "/media/narration/ffd0d425076504.mp3",
+      "/media/narration/884ca664bfc78d.mp3"
+    ]
+  },
+  {
+    "page": "/slides/prompt-engineering/lesson-2-it.html",
     "seconds": 129,
     "story": "",
     "audio": [
@@ -164,12 +226,12 @@
       "/media/narration/330fa5088bcd53.mp3",
       "/media/narration/c25d3f4d0d6d18.mp3",
       "/media/narration/50a5fea92de578.mp3",
-      "/media/narration/2faaf852956683.mp3"
+      "/media/narration/114b1a2baac1f3.mp3"
     ]
   },
   {
-    "page": "/slides/prompt-engineering/lesson-2-it.html",
-    "seconds": 162,
+    "page": "/slides/prompt-engineering/lesson-3-it.html",
+    "seconds": 185,
     "story": "",
     "audio": [
       "/media/narration/197f9efc52ef19.mp3",
@@ -178,12 +240,13 @@
       "/media/narration/5db51073f0e85d.mp3",
       "/media/narration/c4855257567aa7.mp3",
       "/media/narration/586d8f1ec76bdf.mp3",
-      "/media/narration/949f376c54aa88.mp3"
+      "/media/narration/949f376c54aa88.mp3",
+      "/media/narration/28b337355adfaa.mp3"
     ]
   },
   {
-    "page": "/slides/prompt-engineering/lesson-3-it.html",
-    "seconds": 155,
+    "page": "/slides/prompt-engineering/lesson-4-it.html",
+    "seconds": 178,
     "story": "",
     "audio": [
       "/media/narration/26ed9062956ffc.mp3",
@@ -192,6 +255,7 @@
       "/media/narration/93b13e635f6fcb.mp3",
       "/media/narration/a391174c9c8cf3.mp3",
       "/media/narration/d645eff106b581.mp3",
+      "/media/narration/a10e032c2fddc4.mp3",
       "/media/narration/46b36022057b86.mp3"
     ]
   },

@@ -59,17 +59,17 @@ const deck = {
     ],
   },
   lessons: {
-    '1.5': {
+    '2.5': {
       notes: [2, 2.4],
     },
-    '1.6': {
+    '2.6': {
       file: 'weekly-summary',
       focus: [[1, 1, 3, 'The source and the dates'], [2, 5, 6, 'The decision it feeds'], [3, 8, 9, 'The reader, and why length matters'], [4, 11, 13, 'The exact shape: three, ranked, with counts']],
     },
-    '3.2': {
+    '4.2': {
       notes: [1, 3, 2],
     },
-    '3.4': {
+    '4.4': {
       title: 'The invented worry is back',
       question: 4,
     },

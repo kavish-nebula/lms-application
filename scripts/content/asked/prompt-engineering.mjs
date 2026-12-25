@@ -2,6 +2,10 @@
 export default {
   core: [
     ['what is a prompt', 'What is a prompt'],
+    ['what should I build first', 'What should I build first'],
+    ['what makes a good first tool', 'What should I build first'],
+    ['what is a language model', 'How does a language model work'],
+    ['what is an llm', 'How does a language model work'],
     ['why is the answer so generic', 'Why are the answers so generic'],
     ['how do I write a better prompt?', 'How do I write a good prompt'],
     ['how long should it be', 'How long should a prompt be'],

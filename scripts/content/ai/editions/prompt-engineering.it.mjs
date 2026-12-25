@@ -15,6 +15,99 @@ export default edition({
 
   lessons: [
     {
+      transcript: `By the end of this course you will have built a small AI tool for your own work. This module gives you its most important part: the prompt, the words that tell the AI what to do. The example here is a week of bug reports, turned into a short ranked summary for the head of engineering.
+
+It helps to know what a language model does. It has learned patterns from a huge amount of text, and it writes its answer piece by piece, each piece a likely one. That makes it good at reading, sorting and writing. But likely is not the same as true, so it can state something false with confidence, and it can miscount a long list.
+
+A good first tool passes four checks. The job comes round often. It is small, with one input and one result. You can check the result. And a mistake does little harm, because a person reads it before anyone acts on it.
+
+Then share out the work. Counting is exact work, so code should do it. The AI reads and explains. A person checks and decides. While you practise in a chat, the AI does the numbers too, so check them by hand.
+
+Decide what the AI may see. Use a tool your workplace has approved for this kind of data, and leave out every private detail the job does not need. To rank bug reports, the AI needs the words, the date and the version. It does not need a customer's email, and logs often hide a password or a key, so take those out first.
+
+Last, describe the tool on one page: what it is, who uses it, the problem, what goes in, what comes out, the decision it helps with, how you will check it, and what it must never do. That page becomes your prompt in the next lesson, and later the brief for your agent.`,
+      steps: [
+        step(
+          "This module is the first step towards a small AI tool of your own. It starts with one job and one good prompt.",
+          `Here is where the course is going. By the end, you will have built a small tool for your own work, with AI doing the reading and writing. This module gives you the prompt, the words that tell the AI what to do. Then you direct an agent, build the tool, and prove that it works. Last, you connect it to real data, safely. We follow one example here: a week of bug reports, turned into a short ranked summary for the head of engineering.`,
+          { figure: fig("flow", "line", "From a prompt to your own tool", `Prompt | what you ask for | chat | teal {1}
+Brief | direct an agent | agent | plum
+Build | a working tool | tool | slate {2}
+Check | proof that it works | test | sand
+Connect | real data, safely | database | green {3}`, ["You are here. Every later part depends on it.", "An AI agent writes the code, and you direct it.", "Only once the tool has proved itself."]) },
+        ),
+        step(
+          "A language model writes by choosing what is likely to come next. That makes it strong with language, and weak as a source of facts.",
+          `It helps to know what you are working with. A language model has learned patterns from a huge amount of text. It writes its answer piece by piece, and each piece is a likely one. That is why it is so good at reading, sorting and writing. But likely is not the same as true. It can state something false in a confident voice, and it can miscount a long list.`,
+          { figure: fig("compare", "cards", "What to trust it with, and what to check", `bad: Check it every time {1}
+Facts it was not given
+Counting and adding up
+! Sounds just as sure when it is wrong
+---
+good: Give it language work {2}
+Read, sort and compare text
+Summarise, explain and draft
+= You supply the facts, it does the wording`, ["Likely words can still be wrong.", "This is what it learned from: text."]) },
+        ),
+        step(
+          "A good first tool passes four checks: the job comes round often, it is small, you can check the result, and a mistake does little harm.",
+          `How do you pick a first tool? Use four checks. The job comes round often, so the time you save adds up. It is small: one thing goes in, and one thing comes out. You can check the result, because you know what a right answer looks like. And a mistake does little harm, because a person reads the result before anyone acts on it.`,
+          { figure: fig("flow", "line", "Four checks for a first tool", `Often | the job keeps coming back | calendar | teal {1}
+Small | one input, one result | doc | plum {2}
+Checkable | you know a right answer | check | sand {3}
+Low harm | a person reads it first | lock | slate {4}`, ["Saving time once is not worth a tool.", "You can explain it in one sentence.", "If you cannot check it, you cannot trust it.", "A mistake is caught before it matters."]) },
+        ),
+        step(
+          "Here are three ideas for a first tool. Only one of them passes all four checks.",
+          `Here are three ideas somebody might bring to a team meeting. All three sound useful. Hold each one against the four checks. How often does the job come round? Could you check the result this week? And what happens if it is wrong? Then choose the one to build first.`,
+          { figure: fig("window", "editor", "Ideas for a first tool", `1. Rank the week's bug reports for the head of engineering
+
+2. Fix bugs and release them, with nobody checking
+
+3. Predict which customers will leave next year {1}`, ["All three sound useful. Use the four checks."]),
+            predict: q(
+              'Which idea should come first?',
+              ["Rank the week's bug reports for the head of engineering", "It passes all four checks: it comes round every Monday, it is small, you can compare it with the bug reports, and a person reads it before anything happens."],
+              [
+                ["Fix bugs and release them, with nobody checking", "A wrong fix reaches live users before anyone has seen it. That is too much harm for a first tool."],
+                ["Predict which customers will leave next year", "You would wait a year to find out whether it was right, so you could not check it or improve it."],
+              ],
+            ) },
+        ),
+        step(
+          "Now share out the work. Software does the exact part, the AI does the reading and writing, and a person decides.",
+          `The summary for the head of engineering is the one to build. Now share out the work. Counting is exact work, so code should do it. The AI does what software cannot: it reads what people wrote, and explains it in plain words. And a person checks the result and decides. While you practise in a chat, the AI does the numbers too, so you check them by hand. When you build the tool, you hand that part to software.`,
+          { figure: fig("flow", "line", "Who does what", `Software | counts every report | gear | slate {1}
+AI model | reads and explains | brain | teal {2}
+Person | checks and decides | person | plum {3}`, ["The same answer every time.", "Useful, but it can be wrong.", "Never handed over to the tool."]) },
+        ),
+        step(
+          "Decide what the AI may see. Use a tool your workplace has approved, and leave out every private detail the job does not need.",
+          `Before you paste anything, ask two questions. Has your workplace approved this AI tool for this kind of data? And does the job need every detail? To rank bug reports, the AI needs the words, the date and the version. It does not need a customer's email, and logs often hide a password or a key, so take those out first. What you never paste can never leak.`,
+          { figure: fig("window", "editor", "What goes in, and what stays out", `# Goes in: the job needs it
+= the text of each report
+= its date and version {1}
+
+# Stays out: the job does not need it
+! passwords, keys and tokens
+! customer names and emails {2}`, ["Enough to do the job.", "Take these out before you paste."]) },
+        ),
+        step(
+          "Describe the tool on one page before you write the prompt. If you cannot fill in a line, the idea is not ready yet.",
+          `One page is enough. Start with the tool, who uses it, and the problem it takes away. Then say what goes in and what comes out. Name the decision it helps with, and how you will check the result. And write down what it must never do. Keep this page. The next lesson turns it into a prompt, and later it becomes the brief for your agent.`,
+          { code: `Tool:       Weekly bug report summary
+Who for:    the product team, every Monday
+Problem:    reading 214 reports takes all morning
+Goes in:    one week of reports, secrets removed
+Comes out:  the top three problems, with counts and quotes
+Decision:   the head of engineering picks one problem to staff
+Check:      every count matches the tracker
+Never:      close a report, or change any code` },
+        ),
+      ],
+    },
+
+    {
       transcript: `A language model starts every conversation knowing a great deal about the world and nothing about your situation. It does not know your product, your roadmap or who will read its answer. When a prompt leaves a gap, the model fills it with the most likely, most average guess. That is why vague prompts give generic answers.
 
 A useful test, from Anthropic's guidance, is to picture a brilliant colleague on their first day. If they would need to ask questions before starting, your prompt is missing something. The model may not ask. It will often just guess.
@@ -130,7 +223,7 @@ the JSON object, even when the list is empty.
         ),
         step(
           'Say what to do, not what to avoid, and describe the exact shape you want. Here is the prompt after this lesson.',
-          `Notice what is new. The source, the release and the dates. The decision. The reader, and why length matters. And a format written as a target: three problems, ranked, with counts. "Don't be vague" only names something to avoid. "Give the count for each" tells the model exactly what good looks like. This is already far better, but it still has no guard against an invented bug. We'll fix that in lesson three.`,
+          `Notice what is new. The source, the release and the dates. The decision. The reader, and why length matters. And a format written as a target: three problems, ranked, with counts. "Don't be vague" only names something to avoid. "Give the count for each" tells the model exactly what good looks like. This is already far better, but it still has no guard against an invented bug. We'll fix that in lesson four.`,
           {
             code: `Last week's 214 bug reports are pasted below.
 They come from our issue tracker, 7 to 13 December,
@@ -175,7 +268,9 @@ Order matters with long inputs. Put long documents at the top, then background a
 
 Examples, known as few-shot prompting, are one of the most reliable ways to steer format, tone and length. Wrap them in example tags. Make them relevant to the real task and varied in topic and size, but identical in layout, because models copy everything the examples have in common. Three to five is a good starting point; too many can make the model copy them rather than generalise.
 
-For big jobs, chain prompts: extract, then group, then write, with each stage a separate prompt whose output you can check in code. Finally, a short role in the system prompt, the standing instructions for a conversation, sets focus and tone. It never replaces the brief.`,
+For big jobs, chain prompts: extract, then group, then write, with each stage a separate prompt whose output you can check in code. Finally, a short role in the system prompt, the standing instructions for a conversation, sets focus and tone. It never replaces the brief.
+
+To use a prompt in a tool, turn it into a template. Leave a marked gap for the new data, name the fields you want back in a fixed order, and say what to return when there is nothing to report.`,
       steps: [
         step(
           'Separate instructions from data. Wrap pasted material in clearly named tags so the model knows where it starts and ends.',
@@ -316,6 +411,18 @@ Then: data in tags, goal, reader, format.
             ),
           },
         ),
+        step(
+          "To use a prompt in a tool, turn it into a template: a gap for the new data, and a result with the same named fields every time.",
+          `So far you have typed into a chat. A tool needs two more things. First, a gap it can fill, so the rest of the prompt never changes. Here the gap is marked with double brackets. Second, a result that software can read. Name the fields, and ask for them in the same order every time. Then say what to return when there is nothing to report, so an empty week does not break the tool.`,
+          { figure: fig("window", "editor", "Your prompt, as a template", `<bug_reports>
+{{THIS_WEEK}} {1}
+</bug_reports>
+
+Return one line for each problem, with these fields: {2}
+problem | count | quote
+
+If there is nothing to report, return only: none {3}`, ["The tool puts the new data here. Nothing else changes.", "The same fields in the same order, so software can read them.", "An empty input has a planned answer too."]) },
+        ),
       ],
       check: q(
         'You paste a 60-page design document and want answers to three questions about it. How should you lay out the prompt?',
@@ -345,6 +452,8 @@ Then build a small test set. Five to ten real inputs are enough to start, as lon
 Now loop. Run every test, score the outputs against your criteria, look for the pattern behind the failures, and change one thing. Then rerun every test, not just the one you were fixing, because prompts regress like code does.
 
 Most failures have a usual first fix. Generic answers need more context. Ignored formats need an example and an instruction that says what to do. Answers that run long need a limit with a reason. Made-up facts need two things: permission to say "not enough evidence", and a request for a word-for-word quote behind each claim, dropping anything it cannot quote. You can check a quote with a plain text search. These steps reduce errors; they do not remove them, so check anything that matters.
+
+For a hard judgement, ask for the evidence first and the answer last. You can then follow each step and check it against the data.
 
 Stop when the criteria pass at the level the job needs, and keep the tests for when the model or the data changes.`,
       steps: [
@@ -440,6 +549,20 @@ $ grep -ic "memory" busy-week.txt
           },
         ),
         null,
+        step(
+          "For a hard judgement, ask for the evidence first and the answer last. Then you can follow how it got there.",
+          `Some questions need a few steps of thought, such as which bug hurts users most. If the model gives its verdict first, the reasons that follow may be written to fit it. So turn the order round. Ask it to list the evidence, compare it, and only then give the answer. Now a weak step is easy to see. It is still the model's own account, though, so check the evidence against the data.`,
+          { figure: fig("compare", "cards", "Answer first, or evidence first", `bad: Answer first {1}
+Which bug is worst for users?
+Explain why.
+! The reasons may be written to fit
+---
+good: Evidence first {2}
+List the quotes for each problem.
+Compare how badly users are hit.
+Then name the worst one.
+= Each step can be checked`, ["The verdict comes before any evidence.", "The verdict has to follow from the list."]) },
+        ),
         step(
           'Stop when it passes your tests at the level the job needs. Keep the tests: you will need them when the model or the data changes.',
           `Prompt work has diminishing returns. Once your criteria pass on ordinary and awkward cases, ship it and move on. Keep the test set next to the prompt in the repository, because a new model version or a new kind of input can change behaviour overnight. And not every problem is a prompt problem: if you need lower cost or latency, choosing a different model may be the simpler fix.`,
@@ -855,10 +978,10 @@ Category: Praise {2}
     { explain: 'Each line fills a gap the model would otherwise fill with a guess. The last one gives it an honest way out.' },
   ),
   ask: [
-    answer('Where should prompts and tests live?', 'Next to each other, in the repository. A change to the prompt then gets reviewed like any other change, and the test inputs are there to rerun. If your build can run them, run the whole set after every change to the prompt or the model.', ['git', 'repo', 'repository', 'version control', 'keep prompts', 'store prompts', 'commit', 'ci', 'pipeline', 'run tests ci', 'automate tests', 'review prompts'], [3, 7]),
-    answer('How do I get JSON I can parse?', 'Say that a script parses the reply and that you want only the object, name the exact keys, and show one finished example that parses. Say what to return when there is nothing to report. Then validate every reply in your own code, because a prompt is not a guarantee.', ['json', 'parse', 'structured output', 'structured data', 'schema', 'machine readable', 'get json back'], [1, 5]),
-    answer('Can I paste logs or code into it?', 'Only into a tool your organisation has approved for that. Take out secrets, tokens and customer details first, and paste only the part the task needs. Logs often hold more than you expect, so look before you paste.', ['paste logs', 'logs', 'log file', 'paste code', 'source code', 'secrets', 'api key', 'api keys', 'tokens', 'customer details', 'proprietary'], [2, 1]),
-    answer('Can it find the root cause of an incident?', 'It can suggest one, and a suggestion can sound just like a finding. Ask it to quote the message or log line behind any cause, and to write "not stated" when nobody confirmed one. Treat anything without a quote as a theory to test.', ['root cause', 'incident', 'incidents', 'outage', 'postmortem', 'post mortem', 'cause of bug', 'debug'], [3, 5]),
-    answer('Do tags stop prompt injection?', 'No. Tags make it clearer which text is data, so accidental mix-ups are rarer. They are not a security boundary: someone who controls the pasted text can still try to steer the model. Do not let the reply trigger anything risky without a check outside the model.', ['prompt injection', 'injection', 'malicious', 'attack', 'untrusted input', 'user input', 'security boundary', 'jailbreak'], [2, 1]),
+    answer('Where should prompts and tests live?', 'Next to each other, in the repository. A change to the prompt then gets reviewed like any other change, and the test inputs are there to rerun. If your build can run them, run the whole set after every change to the prompt or the model.', ['git', 'repo', 'repository', 'version control', 'keep prompts', 'store prompts', 'commit', 'ci', 'pipeline', 'run tests ci', 'automate tests', 'review prompts'], [4, 8]),
+    answer('How do I get JSON I can parse?', 'Say that a script parses the reply and that you want only the object, name the exact keys, and show one finished example that parses. Say what to return when there is nothing to report. Then validate every reply in your own code, because a prompt is not a guarantee.', ['json', 'parse', 'structured output', 'structured data', 'schema', 'machine readable', 'get json back'], [2, 5]),
+    answer('Can I paste logs or code into it?', 'Only into a tool your organisation has approved for that. Take out secrets, tokens and customer details first, and paste only the part the task needs. Logs often hold more than you expect, so look before you paste.', ['paste logs', 'logs', 'log file', 'paste code', 'source code', 'secrets', 'api key', 'api keys', 'tokens', 'customer details', 'proprietary'], [3, 1]),
+    answer('Can it find the root cause of an incident?', 'It can suggest one, and a suggestion can sound just like a finding. Ask it to quote the message or log line behind any cause, and to write "not stated" when nobody confirmed one. Treat anything without a quote as a theory to test.', ['root cause', 'incident', 'incidents', 'outage', 'postmortem', 'post mortem', 'cause of bug', 'debug'], [4, 5]),
+    answer('Do tags stop prompt injection?', 'No. Tags make it clearer which text is data, so accidental mix-ups are rarer. They are not a security boundary: someone who controls the pasted text can still try to steer the model. Do not let the reply trigger anything risky without a check outside the model.', ['prompt injection', 'injection', 'malicious', 'attack', 'untrusted input', 'user input', 'security boundary', 'jailbreak'], [3, 1]),
   ],
 })

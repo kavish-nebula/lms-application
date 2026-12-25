@@ -59,25 +59,25 @@ const deck = {
     ],
   },
   lessons: {
-    '1.6': {
+    '2.6': {
       file: 'monthly-summary',
       focus: [[1, 1, 3, 'The month and the total'], [2, 5, 6, 'The decision it feeds'], [3, 8, 10, 'The reader, and why length matters'], [4, 12, 14, 'The exact shape: three, ranked, with amounts']],
     },
-    '2.6': {
+    '3.6': {
       nodes: [1, 2, 3, 4],
       notes: [1, 3, 4],
     },
-    '3.2': {
+    '4.2': {
       notes: [1, 3, 2],
     },
-    '3.4': {
+    '4.4': {
       title: 'The invented figure is back',
       question: 4,
     },
-    '3.6': {
+    '4.6': {
       width: 400,
     },
-    '3.7': {
+    '4.8': {
       file: 'monthly-summary',
     },
   },
