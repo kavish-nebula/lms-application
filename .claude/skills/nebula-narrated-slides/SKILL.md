@@ -24,7 +24,7 @@ You write a short deck file: the words and, for each slide, a scene. The builder
 
 ### 1. Find the words
 
-The words of a lesson live in `scripts/content/ai/<module>.mjs`, in each step's `say` (field versions in `scripts/content/ai/editions/`), and a hook's in `scripts/slides/decks/<module>.mjs`. If the narration already exists, do not copy it: read it from there, as `scripts/slides/decks/prompt-engineering/words.mjs` does. A recorded line is reused, and a line with one changed letter is recorded again. For a new topic, write the narration first and the pictures second. Animation cannot rescue a story that does not work with eyes closed.
+The words of a lesson live in `scripts/content/ai/<module>.mjs`, in each step's `say` (field versions in `scripts/content/ai/editions/`), and a hook's in `scripts/slides/decks/<module>.mjs`. If the narration already exists, do not copy it: read it from there, as `scripts/slides/decks/words.mjs` does for any module (`wordsFor('ai-agents')`). A recorded line is reused, and a line with one changed letter is recorded again. For a new topic, write the narration first and the pictures second. Animation cannot rescue a story that does not work with eyes closed.
 
 Writing for the voice:
 - One idea a slide, 3 to 6 sentences, 10 to 25 seconds. Eight slides at most for one topic; split the topic if it needs more.
@@ -137,7 +137,7 @@ These were real faults in the slides this skill grew out of, or in building it:
 
 Save the deck as `scripts/slides/decks/<module>/<page>.mjs`, named after the page it replaces (`hook`, `lesson-1`, ..., or `lesson-1-health` for a field version), and run `node scripts/slides/build.mjs <module>`. The page keeps its address, so the course shows the new design at once. The build stops if the deck does not use exactly the lesson's recordings, in order, because that is how the app finds a lesson's slides (`lib/library/slides.json`). Pages without such a file keep the older design. Work on a branch, not on `main`.
 
-See `scripts/slides/decks/prompt-engineering/` for a whole module made this way: a hook that ends on the learner's decision (`end`, `close`) and four lessons.
+See `scripts/slides/decks/prompt-engineering/` and `ai-agents/` for whole modules made this way: a hook that ends on the learner's decision (`end`, `close`) and its lessons. A new module starts with a two-line `words.mjs` like theirs.
 
 **Field versions** (healthcare, finance, IT) share the general scenes. In the general deck, put the words that belong to the example in each slide's `data`; then `lesson-1-health.mjs` is `inField('health', general, { 4: { data: { … } } })` from `words.mjs`, listing only what differs. Narration, questions and recap come from the field's own version of the module. Compare the sentences first: a field's narration can have a sentence more or less than the general one, and then its times (`at`) differ too. Where the story itself differs (in finance the travel costs are looked up, not counted), give the slide its own `scene`.
 
