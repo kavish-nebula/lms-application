@@ -45,15 +45,16 @@ export async function wordsFor(name) {
     return { n: 0, kicker: kicker('Problem hook', 'general'), end: ['Your', 'decision'], close: general.hook.guess.prompt, ...deck, slides: tell(slides, plan) }
   }
 
-  /** A deck set in one field. `changes`: what differs, by slide number: `data` (word by word), or a `head`, `ask` place or whole `scene`. */
+  /** A deck set in one field. `changes`: what differs, by slide number: `data` (word by word), or a `head`, `ask` place or whole `scene`. A field whose story is longer adds whole slides after the last number. */
   async function inField(field, deck, changes, more = {}) {
-    const slides = deck.slides.map((s, i) => {
+    const extra = Object.keys(changes).filter((k) => !deck.slides[k - 1])
+    for (const k of extra) if (!changes[k].scene) throw new Error(`There is no slide ${k}`)
+    const slides = [...deck.slides, ...extra.map(() => ({}))].map((s, i) => {
       const { data, ...own } = changes[i + 1] ?? {}
       // a misspelt name would quietly leave the general words on the slide
       if (!own.scene) for (const k of Object.keys(data ?? {})) if (!(k in (s.data ?? {}))) throw new Error(`Slide ${i + 1} for ${field}: the general slide has no "${k}"`)
       return { ...s, ...own, data: own.scene ? data : { ...s.data, ...data } }
     })
-    for (const k of Object.keys(changes)) if (!deck.slides[k - 1]) throw new Error(`There is no slide ${k}`)
     const mod = moduleFor(field)
     const words = deck.n
       ? { kicker: kicker(`Lesson ${deck.n}`, field), recap: mod.concept.videos[deck.n - 1].recap, slides: speak(deck.n, slides, field) }
