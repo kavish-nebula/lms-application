@@ -5,7 +5,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lesson 3: Going further: hard rules, helpers and automation · Claude Code · Healthcare · Nebula KnowLab</title>
-<link rel="icon" href="../../logo.png">
 <script>if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'</script>
 <style>
 /* ───────── Fonts: the app's own, stored next to the slides ───────── */
@@ -37,7 +36,6 @@ ol, ul { list-style: none; }
   radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .1), transparent 70%); }
 .slide { position: absolute; inset: 0; padding: 72px 96px 0; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity .45s ease, visibility 0s .45s; }
 .slide.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity .45s ease; }
-.logo { position: absolute; right: 96px; top: 64px; width: 60px; height: 60px; object-fit: contain; }
 
 .kick { font-size: 26px; font-weight: 500; color: var(--rust); }
 h1, h2, h3 { font-family: 'Ubuntu', 'DM Sans', sans-serif; }
@@ -253,7 +251,6 @@ h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: bala
     radial-gradient(48vw 58vh at 4% -6%, rgba(64, 112, 124, .34), transparent 70%),
     radial-gradient(43vw 52vh at 102% 104%, rgba(110, 55, 108, .32), transparent 70%),
     radial-gradient(32vw 39vh at 99% -8%, rgba(166, 56, 38, .16), transparent 70%); }
-  [data-theme="dark"] .logo { filter: brightness(1.3) saturate(1.1); }
   [data-theme="dark"] .t-teal { --t: #bdd1cf; } [data-theme="dark"] .t-plum { --t: #c9a3c8; } [data-theme="dark"] .t-rust { --t: #e0846c; }
   [data-theme="dark"] .t-sand { --t: #d6a881; } [data-theme="dark"] .t-slate { --t: #b6b4c8; } [data-theme="dark"] .t-green { --t: #84c5a2; }
   [data-theme="dark"] .mk.now { box-shadow: 0 0 0 9px rgba(224, 132, 108, .22); }
@@ -285,7 +282,7 @@ h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: bala
   .cover, .end { display: grid; align-items: center; }
   .cover { grid-template-columns: 860px 1fr; gap: 88px; }
   .r, .arrow { opacity: 1; transform: none; }
-  .ctl, .cap, .logo, .big, .sky { display: none !important; }
+  .ctl, .cap, .big, .sky { display: none !important; }
 }
 </style>
 </head>
@@ -301,7 +298,6 @@ h1.long { font-size: 88px; line-height: 1.06; margin-left: -3px; text-wrap: bala
 <section class="slide " data-i="6" aria-label="Connect other systems, if you trust them"><header><p class="kick">Lesson 3 · Going further: hard rules, helpers and automation</p><h2>Connect other systems, if you trust them</h2></header><div class="pic"><div class="side"><div class="win terminal wraps" style="--fs:26px"><div class="bar"><i></i><i></i><i></i><span>Terminal</span></div><div class="body"><div class="ln cmd" data-at="6.78"><i>$</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">claude mcp add --transport http notion https://mcp.notion.com/mcp</span><span class="mk" data-at="6.78">1</span></div><div class="ln cmd" data-at="11.09"><i>$</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">claude mcp add --transport http handbook --scope project https://mcp.example.com/mcp</span><span class="mk" data-at="11.09">2</span></div><div class="ln cmd"><i>$</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">claude mcp list</span></div><div class="ln cmd"><i>$</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">claude</span></div><div class="ln user"><i>›</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">/mcp</span></div><div class="ln dim" data-at="20.85"><i>#</i><span class="tx" style="padding-left:2ch;text-indent:-2ch">lists servers and their status; sign in to any that need it</span><span class="mk" data-at="20.85">3</span></div></div></div><ol class="notes col"><li class="note r" data-at="6.78"><b>1</b><span>A remote server over HTTP, available to you in this project.</span></li><li class="note r" data-at="11.09"><b>2</b><span>Project scope writes .mcp.json so your colleagues share it.</span></li><li class="note r" data-at="20.85"><b>3</b><span>Look down this list: is there anything here that should not be?</span></li></ol></div></div></section>
 <section class="slide " data-i="7" aria-label="When nobody is watching, decide in advance"><header><p class="kick">Lesson 3 · Going further: hard rules, helpers and automation</p><h2>When nobody is watching, decide in advance</h2></header><div class="pic"><div class="side"><div class="win terminal" style="--fs:25.9px"><div class="bar"><i></i><i></i><i></i><span>A job with nobody watching</span></div><div class="body"><div class="ln cmd" data-at="0.1"><i>$</i><span class="tx">git diff main | claude -p &quot;list typos in this diff as file:line&quot;</span><span class="mk" data-at="0.1">1</span></div><div class="ln dim"><i>#</i><span class="tx">lint: an automatic check for untidy or risky code</span></div><div class="ln cmd"><i>$</i><span class="tx">claude -p --bare &quot;fix the lint errors in server/&quot; \</span></div><div class="ln out" data-at="6.42"><span class="tx">    --allowedTools &quot;Read,Edit,Bash(npm run lint)&quot; \</span><span class="mk" data-at="6.42">2</span></div><div class="ln out"><span class="tx">    --permission-mode dontAsk --max-turns 20 \</span></div><div class="ln out" data-at="10.22"><span class="tx">    --output-format json</span><span class="mk" data-at="10.22">3</span></div></div></div><ol class="notes col"><li class="note r" data-at="0.1"><b>1</b><span>Pipe input in; the answer comes out as text.</span></li><li class="note r" data-at="6.42"><b>2</b><span>Pre-approve exactly what the job needs.</span></li><li class="note r" data-at="10.22"><b>3</b><span>Refuse everything else, cap the turns, return JSON.</span></li></ol></div></div></section>
 <section class="slide end" data-i="8" aria-label="What to remember"><div><p class="kick">Lesson 3 · What to remember</p><h2>Going further: hard rules, helpers and automation</h2><ul class="recap"><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Prompts, CLAUDE.md and skills are guidelines Claude weighs. Permission rules, hooks and managed settings are guarantees Claude Code enforces.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Rules live in .claude/settings.json. Deny is checked first, then ask, then allow, and deny holds in every mode.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>Subagents give you parallel work and fresh eyes, skills hold procedures that load when needed, and MCP connects other systems.</span></li><li><svg class="ic" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /> <path d="M8.25 12.25l2.6 2.6 4.9-5.1" /></svg><span>claude -p runs one task with nobody there, so decide the allowed tools, the mode and the turn limit in advance.</span></li></ul><div class="acts"><a class="big" href="../antigravity/hook-health.html">Next module: Google Antigravity</a><button type="button" class="big quiet" id="again">Watch again</button><a class="big quiet" href="../index.html">All slides</a></div><p class="after">The quick check below finishes the lesson.</p></div></section>
-<img class="logo" src="../../logo.png" alt="Nebula KnowLab">
 <p class="cap" id="cap" hidden></p>
 </div></main>
 <nav class="ctl" aria-label="Player">
