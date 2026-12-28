@@ -116,7 +116,8 @@ export default function Header() {
               const st = store.get()
               if (st.step > -1 && st.step < LAST) {
                 store.update((x) => { x.returnTo = null })
-                const b = before(st.step)
+                // a change started from the dashboard goes back to where it was started
+                const b = st.returnTo ?? before(st.step)
                 if (b != null) go(b)
               }
             }}

@@ -36,7 +36,8 @@ export default function MeetOrbi() {
           e.preventDefault()
           const v = (nameInput.current?.value ?? '').trim()
           store.update((s) => {
-            s.name = cap(v)
+            // an empty box never wipes a name they gave before
+            if (v) s.name = cap(v)
           })
           next(0)
         }}

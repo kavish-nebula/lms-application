@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { ask, openSee, send, toggleAsk, usePlayer } from '@/lib/library/client'
+import { ask, draftKey, openSee, send, toggleAsk, useKept, usePlayer } from '@/lib/library/client'
 import type { ModulePayload, PublicModule, SectorId, SeeRef } from '@/lib/library/types'
 import { Btn, I, P, Rise, Svg, T, pop } from './kit'
 import { Figure } from './figure'
@@ -160,7 +160,7 @@ export function OwnWorkTask({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const o = m.own
   const saved = d.state.own
   const { busy } = usePlayer()
-  const [text, setText] = useState(saved?.text ?? o?.starter ?? '')
+  const [text, setText] = useKept(draftKey(d, 'own'), () => saved?.text ?? o?.starter ?? '')
   const [copied, setCopied] = useState(false)
   if (!o) return null
   const words = text.trim() ? text.trim().split(/\s+/).length : 0

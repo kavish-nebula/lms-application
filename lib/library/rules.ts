@@ -111,6 +111,7 @@ function checkItem(out: Issue[], section: DocSection, label: string, it: ItemDoc
   if (it.kind !== 'choice') {
     if (it.kind === 'sort') {
       if (it.buckets.filter((b) => b.trim()).length < 2) err('needs at least two groups.')
+      if (it.buckets.some((b) => !b.trim())) err('has a group with no name. Name it or remove it.')
       if (it.lines.filter((l) => l.trim()).length < 3) err('needs at least three cards to sort.')
       if (it.sortKey.length !== it.lines.length || it.sortKey.some((b) => !(b >= 0 && b < it.buckets.length))) err('every card needs the group it belongs in.')
     }
@@ -130,6 +131,7 @@ function checkItem(out: Issue[], section: DocSection, label: string, it: ItemDoc
         if (!m.sampleRough.trim() || !m.sampleBetter.trim()) err('needs both sample replies, for learners with no AI tool.')
       }
     }
+    if ((it.kind === 'sort' || it.kind === 'order') && it.lines.some((l) => !l.trim())) err(`has an empty ${it.kind === 'sort' ? 'card' : 'line'}. Fill it in or remove it.`)
     if (it.kind === 'order' && it.lines.filter((l) => l.trim()).length < 3) err('needs at least three lines to put in order.')
     if (it.kind === 'order' && new Set(it.lines.map((l) => l.trim())).size !== it.lines.length) err('has two identical lines, so more than one order would be right.')
     if (it.kind === 'spot' && it.lines.filter((l) => l.trim()).length < 2) err('needs at least two lines to choose from.')

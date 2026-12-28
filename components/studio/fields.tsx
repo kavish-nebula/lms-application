@@ -7,6 +7,7 @@ import { Figure } from '@/components/module/figure'
 import { criteriaMet, emptyItem, newKey } from '@/lib/library/rules'
 import { FIGURE_KINDS, FIGURE_KIND_LABEL, FIGURE_VARIANTS, emptyFigure, figureIssues, type FigureDoc, type FigureKind } from '@/lib/library/figure'
 import { ITEM_KINDS, ITEM_KIND_LABEL, type ItemDoc } from '@/lib/library/types'
+import { Dialog } from '@/components/shell/ui'
 import { currentVoice, speak, stopVoice, useAudio } from '@/lib/library/audio'
 
 /** A key that is never handed out twice, so work saved against a deleted block cannot attach itself to a new one. */
@@ -576,6 +577,44 @@ function ListenButton({ text, audio }: { text: string; audio: string }) {
   )
 }
 
+/** A choice that clears what was written for the old one: asks first while there is something to lose. */
+export function SafePick<T extends string>({ loses, onChange, ...pick }: Parameters<typeof Pick<T>>[0] & { loses: boolean }) {
+  const [to, setTo] = useState<T | null>(null)
+  return (
+    <>
+      <Pick {...pick} onChange={(v) => (loses ? setTo(v) : onChange(v))} />
+      {to ? (
+        <Dialog
+          title="Change it and lose what is written?"
+          onClose={() => setTo(null)}
+          actions={
+            <>
+              <button type="button" className="cx-btn ghost sm" onClick={() => setTo(null)}>
+                Keep it as it is
+              </button>
+              <button
+                type="button"
+                className="cx-btn sm"
+                onClick={() => {
+                  onChange(to)
+                  setTo(null)
+                }}
+              >
+                Change it
+              </button>
+            </>
+          }
+        >
+          <p>What you wrote for “{pick.options.find(([k]) => k === pick.value)?.[1] ?? pick.value}” does not fit “{pick.options.find(([k]) => k === to)?.[1] ?? to}”, so it will be cleared.</p>
+        </Dialog>
+      ) : null}
+    </>
+  )
+}
+
+/** Something was written that only this kind of task uses. */
+const hasTaskWork = (it: ItemDoc) => it.kind !== 'choice' && !!(it.lines.some((l) => l.trim()) || it.gapText.trim() || it.starter.trim() || it.solution.trim() || it.explain.trim() || it.checks.length || it.criteria.length || it.mission)
+
 /** What the narrator says over a step, and its recording. */
 export function NarrationFields({ say, audio, onSay, onAudio, hint }: { say: string; audio: string; onSay: (v: string) => void; onAudio: (v: string) => void; hint?: string }) {
   return (
@@ -727,7 +766,15 @@ function HandsOnFields({ item, change }: { item: ItemDoc; change: (fn: (it: Item
             value={item.lines}
             max={12}
             maxLen={300}
-            onChange={(v) => change((it) => void (it.lines = v))}
+            onChange={(v, how) =>
+              change((it) => {
+                it.lines = v
+                // the answer stays on the line it was on when lines move or go
+                if (how && 'swap' in how) it.target = how.swap[0] === it.target ? how.swap[1] : how.swap[1] === it.target ? how.swap[0] : it.target
+                else if (how && how.removed < it.target) it.target--
+                it.target = Math.min(it.target, Math.max(0, v.length - 1))
+              })
+            }
           />
           <Num label="The answer is line number" value={item.target + 1} min={1} max={Math.max(1, item.lines.length)} onChange={(v) => change((it) => void (it.target = v - 1))} />
         </>
@@ -821,7 +868,8 @@ export function ItemEditor({ item, change, hints, review, handsOn }: { item: Ite
   return (
     <div className="ax-fields">
       {handsOn ? (
-        <Pick
+        <SafePick
+          loses={hasTaskWork(item)}
           label="How the learner answers"
           hint="Hands-on kinds make the learner build the answer instead of recognising it."
           value={item.kind}

@@ -108,7 +108,8 @@ export function next(from: number) {
 export function edit(n: number) {
   closeDrawer()
   if (n === 2 && !store.get().field) n = 1
-  if (n === 6) store.update((s) => { s.styles = {}; s.idx = 0; s.deckDone = false })
+  // the cards start again, but each old answer stands until its card is answered again
+  if (n === 6) store.update((s) => { s.idx = 0; s.deckDone = false })
   if (n === store.get().step) return
   store.update((s) => {
     s.snap = { 2: !!s.role }
@@ -122,6 +123,8 @@ export function edit(n: number) {
 const ENTER: Record<number, (prev: number) => void> = {
   '-1': () => {},
   0: () => {
+    const inp = $('#nameInput') as HTMLInputElement | null
+    if (inp) inp.value = store.get().name
     setTimeout(() => orbi.bigWave(), 450)
     setTimeout(() => $('#nameInput')?.focus({ preventScroll: true }), 800)
   },

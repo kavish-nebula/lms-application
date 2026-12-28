@@ -1,7 +1,7 @@
 'use client'
 
 import { store, useStore } from '@/lib/store'
-import { goalDate, fmtDate, paceOf } from '@/lib/actions'
+import { goalDate, fmtDate, minsPerDay, paceOf } from '@/lib/actions'
 import { esc } from '@/lib/env'
 import { css } from '@/components/Ic'
 import { NextButton } from '@/components/NextButton'
@@ -115,7 +115,7 @@ export default function RhythmStep() {
           <div className={`pace${hot ? ' hot' : ''}`} id="pace">
             <i />
             <span>
-              {paceOf(S.hours)} pace · {Math.round((S.hours / 7) * 60)} min/day
+              {paceOf(S.hours)} pace · {minsPerDay()} min/day
             </span>
           </div>
           <div className="warn" id="warn">

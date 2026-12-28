@@ -56,7 +56,7 @@ function cleanFigure(raw: unknown): FigureDoc | null {
 }
 
 const cleanParts = (raw: unknown): PromptPart[] =>
-  arr(raw, 8).map((p) => {
+  arr(raw, 10).map((p) => {
     const x = obj(p)
     return { label: line(x.label, 30), text: str(x.text, 400) }
   })
@@ -85,6 +85,7 @@ function cleanScene(raw: unknown): SceneDoc | null {
   return {
     lead: line(s.lead, 60),
     punch: line(s.punch, 60),
+    app: line(s.app, 40),
     file: line(s.file, 60),
     parts,
     fresh: num(s.fresh, 0, parts.length, parts.length),
@@ -127,7 +128,7 @@ function cleanItem(raw: unknown, key: string, handsOn = false): ItemDoc {
       kind === 'write'
         ? arr(r.criteria, 6).map((c) => {
             const x = obj(c)
-            return { label: line(x.label, 160), any: tags(x.any, 12, 80) }
+            return { label: line(x.label, 160), any: tags(x.any, 40, 80) }
           })
         : [],
     mission: kind === 'try' ? cleanMission(r.mission) : null,
@@ -151,7 +152,7 @@ function cleanAsk(raw: unknown): AskDoc[] {
   const k = keyer('a')
   return arr(raw, 40).map((x) => {
     const r = obj(x)
-    return { key: k(r.key), q: line(r.q, 200).trim(), a: str(r.a, 1200).trim(), words: tags(r.words, 16, 60), see: place(r.see) }
+    return { key: k(r.key), q: line(r.q, 200).trim(), a: str(r.a, 1200).trim(), words: tags(r.words, 40, 60), see: place(r.see) }
   })
 }
 
@@ -171,7 +172,7 @@ function cleanSteps(raw: unknown): StepDoc[] {
       kind,
       code: kind === 'code' || kind === 'compare' ? str(x.code, 2500) : '',
       codeB: kind === 'compare' ? str(x.codeB, 2500) : '',
-      labelA: kind === 'compare' ? line(x.labelA, 40) : '',
+      labelA: kind === 'compare' || kind === 'code' ? line(x.labelA, 40) : '',
       labelB: kind === 'compare' ? line(x.labelB, 40) : '',
       highlight: [...new Set(arr(x.highlight, 20).filter((n): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 200))],
       preview: kind === 'code' && x.preview === true,

@@ -146,6 +146,7 @@ function Review({ id, title, sector, close }: { id: string; title: string; secto
       router.push(`/studio/modules/${id}/preview`)
     } catch (x) {
       oops(x)
+    } finally {
       setBusy(false)
     }
   }

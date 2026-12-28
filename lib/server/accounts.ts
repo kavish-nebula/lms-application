@@ -2,7 +2,7 @@ import 'server-only'
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { cookies, headers } from 'next/headers'
 import { ApiError } from './errors'
-import { validLearnerId } from './store'
+import { learners, validLearnerId } from './store'
 import { Collection, serverSecret } from './library/files'
 
 /* ───────── Accounts and sign-in ─────────
@@ -163,7 +163,7 @@ export class FormError extends Error {
 
 export async function signUp(raw: { name: unknown; email: unknown; password: unknown; code: unknown }): Promise<Session> {
   const email = normal(raw.email)
-  const name = (typeof raw.name === 'string' ? raw.name : '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 40)
+  const name = (typeof raw.name === 'string' ? raw.name : '').replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').trim().slice(0, 40)
   const password = typeof raw.password === 'string' ? raw.password : ''
   const wantsAdmin = typeof raw.code === 'string' && raw.code.length > 0
   const code = typeof raw.code === 'string' ? raw.code.trim() : ''
@@ -189,7 +189,8 @@ export async function signUp(raw: { name: unknown; email: unknown; password: unk
   if (await accounts.get(idOf(email))) throw new FormError({ email: 'There is already an account with this email. Sign in instead.' })
 
   // someone who looked around before signing up keeps what they did
-  const anon = (await cookies()).get(ANON_COOKIE)?.value
+  const cookie = (await cookies()).get(ANON_COOKIE)?.value
+  const anon = validLearnerId(cookie) && !(await learners.get(cookie))?.owned ? cookie : null
   const salt = randomBytes(16).toString('hex')
   const account: Account = {
     id: idOf(email),
@@ -198,7 +199,7 @@ export async function signUp(raw: { name: unknown; email: unknown; password: unk
     role,
     salt,
     hash: (await hashPassword(password, salt)).toString('hex'),
-    learnerId: validLearnerId(anon) ? anon : crypto.randomUUID(),
+    learnerId: anon ?? crypto.randomUUID(),
     createdAt: new Date().toISOString(),
   }
   try {
@@ -206,6 +207,7 @@ export async function signUp(raw: { name: unknown; email: unknown; password: unk
   } catch {
     throw new FormError({ email: 'There is already an account with this email. Sign in instead.' })
   }
+  if (anon) await learners.update(anon, (r) => void (r.owned = true))
   await startSession(account)
   return { accountId: account.id, learnerId: account.learnerId, role, name, email }
 }

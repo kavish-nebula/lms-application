@@ -51,11 +51,26 @@ function follow(el: HTMLElement | null, instant: boolean) {
   if (by > 0) main.scrollBy({ top: by, behavior: instant ? 'auto' : 'smooth' })
 }
 
+/** How a line of a reply starts, and what that makes it. An agent's actions and questions look like that at once; good and weak lines wait for the marks. */
+const TONES: Record<string, string> = { '!': 'bad', '=': 'good', '~': 'did', '?': 'asks' }
+
 const linesOf = (reply: string) =>
   reply
     .split('\n')
     .filter((l) => l.trim())
-    .map((l) => ({ tone: l.startsWith('! ') ? 'bad' : l.startsWith('= ') ? 'good' : '', text: l.replace(/^[!=] /, '') }))
+    .map((l) => {
+      const m = /^([!=~?]) (.*)$/.exec(l)
+      return m ? { tone: TONES[m[1]], text: m[2] } : { tone: '', text: l }
+    })
+
+const judged = (tone: string) => tone === 'bad' || tone === 'good'
+
+const Line = ({ l }: { l: { tone: string; text: string } }) => (
+  <>
+    {l.tone === 'did' ? <Svg d={P.arrowR} /> : l.tone === 'asks' ? <Svg d={I.lock} /> : null}
+    {l.text}
+  </>
+)
 
 /** One piece of a prompt: its label in its own colour, then its words. */
 export const Piece = ({ part, tone }: { part: PromptPart; tone: number }) => (
@@ -84,9 +99,9 @@ function Typed({ text, on, still }: { text: string; on: boolean; still: boolean 
 
 function sceneAsText(s: SceneDoc) {
   const marks = s.marks.map((m) => `${m.ok ? 'Good' : 'Problem'}: ${m.text}.`).join(' ')
-  const said = (r: string) => linesOf(r).map((l) => l.text).join(' ')
+  const said = (r: string) => linesOf(r).map((l) => (l.tone === 'asks' ? `It asks: ${l.text}` : l.text)).join(' ')
   if (s.before) return `Before, the prompt was “${s.before.prompt}” and the reply was: ${said(s.before.reply)} After, the reply is: ${said(s.reply)} ${marks}`
-  return `${s.file ? `Attached: ${s.file}. ` : ''}The prompt: ${s.parts.map((p) => `${p.label ? `${p.label}: ` : ''}${p.text}`).join(' ')} The reply: ${said(s.reply)} ${marks}`
+  return `${s.app ? `${s.app}. ` : ''}${s.file ? `Attached: ${s.file}. ` : ''}The prompt: ${s.parts.map((p) => `${p.label ? `${p.label}: ` : ''}${p.text}`).join(' ')} The reply: ${said(s.reply)} ${marks}`
 }
 
 const Mark = ({ m, i, on, still }: { m: SceneDoc['marks'][number]; i: number; on: boolean; still: boolean }) => (
@@ -110,7 +125,7 @@ function Chat({ s, act, still }: { s: SceneDoc; act: number; still: boolean }) {
     <div className="sc-demo">
       <div className="sc-win">
         <div className="sc-bar">
-          <Svg d={I.comment} /> AI chat
+          <Svg d={I.comment} /> {s.app || 'AI chat'}
           {s.file ? (
             <span className="sc-file">
               <Svg d={I.sheet} /> {s.file}
@@ -156,12 +171,12 @@ function Chat({ s, act, still }: { s: SceneDoc; act: number; still: boolean }) {
             {linesOf(s.reply).map((l, i) => (
               <motion.p
                 key={i}
-                className={act >= MARKS ? l.tone : ''}
+                className={act >= MARKS || !judged(l.tone) ? l.tone : ''}
                 initial={still ? false : { opacity: 0, y: 8 }}
                 animate={act >= REPLY ? { opacity: 1, y: 0 } : undefined}
                 transition={{ duration: 0.35, ease: EASE, delay: act === REPLY ? (i * LINE_MS) / 1000 : 0 }}
               >
-                {l.text}
+                <Line l={l} />
               </motion.p>
             ))}
           </div>
@@ -187,7 +202,7 @@ function Wipe({ s, act, still, skip }: { s: SceneDoc; act: number; still: boolea
   }, [on, still, skip])
   const before = s.before!
   const words = [wordCount(before.prompt), wordCount(s.parts.map((p) => p.text).join(' '))]
-  const page = (reply: string) => linesOf(reply).map((l, i) => <p key={i} className={l.tone}>{l.text}</p>)
+  const page = (reply: string) => linesOf(reply).map((l, i) => <p key={i} className={l.tone}><Line l={l} /></p>)
   return (
     <div className="sc-wipe" style={{ ['--cut' as string]: `${cut}%` }}>
       <div className="sc-counts">
@@ -327,6 +342,7 @@ export function WorkedScenes({ m, d }: { m: PublicModule; d: ModulePayload }) {
     setAt(to)
     setRun(0)
     setEnded('')
+    setSkipped('')
     // the page above may be scrolled past; bring the new scene into view and to the keyboard
     requestAnimationFrame(() => {
       const el = stage.current
@@ -352,6 +368,7 @@ export function WorkedScenes({ m, d }: { m: PublicModule; d: ModulePayload }) {
             <span>Don’t read it.</span> <span>Watch it happen.</span>
           </h3>
           <T s={m.worked.problem} />
+          {d.prefs.tryFirst ? <p className="cx-tryfirst">Have a go at the problem yourself first. A rough attempt is enough: it makes the steps stick.</p> : null}
           <Btn disabled={busy} onClick={() => send({ type: 'worked-step' })}>
             <Svg d={P.play} /> Play the first of {steps.length} scenes
           </Btn>

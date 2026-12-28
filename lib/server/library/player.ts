@@ -383,6 +383,11 @@ function moduleFor(rec: LearnerRecord, src: Src, bucket: Bucket, out: Omit<LogEv
     lm.version = src.version
     lm.lastStage = null
     lm.restartedFrom = midway ? from : null
+    // a failed pre-check was about the old version, so the new one can be tried again
+    if (lm.precheck && !lm.precheck.passed) {
+      lm.precheck = null
+      delete lm.known
+    }
     out.push({ actor: rec.id, verb: 'restarted', object: { type: 'module', id: src.id }, context: { moduleId: src.id, version: src.version } })
   }
   return lm

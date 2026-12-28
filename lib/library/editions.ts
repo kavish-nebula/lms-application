@@ -149,7 +149,7 @@ const partsText = (parts: PromptPart[]) => parts.map((p) => `${p.label}: ${p.tex
 const missionText = (m: MissionDoc | null) =>
   m ? `Rough prompt: ${m.rough}\n${m.dataLabel}:\n${m.data}\nPieces to add:\n${partsText(m.parts)}\nLook for: ${m.looks.join(' / ')}\nSample reply, rough: ${m.sampleRough}\nSample reply, upgraded: ${m.sampleBetter}` : ''
 const sceneText = (s: SceneDoc | null | undefined) =>
-  s ? `[Scene: ${s.lead} ${s.punch}]\n${s.file}\n${partsText(s.parts)}\nReply:\n${s.reply}\n${s.marks.map((m) => `${m.ok ? '✓' : '✗'} ${m.text}`).join('\n')}${s.before ? `\nCompared with: ${s.before.prompt}\n${s.before.reply}` : ''}` : ''
+  s ? `[Scene: ${s.lead} ${s.punch}]\n${[s.app, s.file].filter(Boolean).join(': ')}\n${partsText(s.parts)}\nReply:\n${s.reply}\n${s.marks.map((m) => `${m.ok ? '✓' : '✗'} ${m.text}`).join('\n')}${s.before ? `\nCompared with: ${s.before.prompt}\n${s.before.reply}` : ''}` : ''
 
 function itemText(it: ItemDoc | null): string {
   if (!it) return ''

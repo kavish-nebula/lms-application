@@ -1,5 +1,6 @@
-import { edition, step, wstep, q, order, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
+import { missionFor, workedFor } from '../scenes/ai-agents.mjs'
 
 /* ───────── How AI agents work, set in healthcare ─────────
    Laid over ../ai-agents.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -255,16 +256,16 @@ Big searches in a sub-agent
           {
             figure: fig(
               'window',
-              'doc',
+              'editor',
               'Standing instructions',
               `# How to check your work
-- The list must match the count in the system. {1}
+• The list must match the count in the system. {1}
 # Decisions we have made
-- Offer new slots at least three days ahead. {2}
-- Letters use plain words and short sentences.
+• Offer new slots at least three days ahead. {2}
+• Letters use plain words and short sentences.
 # Traps
-- Do not contact means no calls, texts or letters.
-- Rows marked TEST are not patients. Leave them out.`,
+• Do not contact means no calls, texts or letters.
+• Rows marked TEST are not patients. Leave them out.`,
               ['A check the agent can run in every session.', 'Decided in a meeting, so the agent could never have found it by looking.'],
             ),
           },
@@ -434,201 +435,11 @@ Contact us to order more leaflets.`,
   ],
 
   /* ───────── Worked example ───────── */
-  worked: {
-    problem:
-      'Your clinic calls back anyone who is well past their follow-up date. Once a month, a sheet works out who goes on the call list. A colleague noticed that a patient who was exactly 30 days overdue was left off this month’s list, and would have waited another month. You hand the problem to an AI agent that can read and edit the sheet. Follow its trace step by step, judge each move, and decide where you need to step in.',
-    steps: [
-      wstep(
-        'Write the brief',
-        "Before the agent does anything, you spend two minutes on the brief. You describe what your colleague saw, point to where the clinic's rule is written down, say what is off limits, and define done as a check with a visible result. You do not say which cell to change: you might be wrong about that, and finding out is the agent's job.",
-        {
-          figure: fig(
-            'window',
-            'chat',
-            'Your brief',
-            `> Someone exactly 30 days overdue was not on the call {1}
-> list. The rule is in the document Follow-up policy.
-> Fix the call sheet to match the policy. Do not change {2}
-> the policy or contact anyone. When done, run the 24 {3}
-> made-up patients in the tab Checks and show me the
-> result and every cell you changed.`,
-            ['The problem, as your colleague saw it.', 'Limits: the policy is fixed, and no patient is contacted.', 'Done means a check and evidence, using made-up patients.'],
-          ),
-          say: 'Every minute spent here saves several later. Check the brief against the four parts: the goal, the check, the limits and the context. Notice the line do not change the policy or contact anyone. On its own, the agent might make the sheet and the policy agree by editing the policy. One sentence takes that option off the table.',
-        },
-      ),
-      wstep(
-        'See the problem first',
-        'The agent runs the made-up patients before it touches anything. This is the gather-context phase, and it uses ground truth rather than a guess. One of the 24 examples fails: someone exactly 30 days overdue should be on the call list, and the sheet leaves them off. Day 29 and day 31 both come out right. That is a strong clue: the problem sits exactly on the boundary.',
-        {
-          think: q(
-            'The brief is sent. What should a good agent do first?',
-            ['Run the made-up patients to see exactly what goes wrong', 'Seeing the failure first gives it something real to reason from, and costs one step.'],
-            [
-              ['Open the call sheet and start changing formulas', 'Changing things before seeing the failure means fixing a guess. The real cause might be somewhere else entirely.'],
-              ['Read every patient record the clinic holds', 'It needs none of them. That fills the context, and opens private records for no reason.'],
-              ['Ask you which cell contains the mistake', 'The agent can find that itself in seconds. Questions are for things only you know, such as what the rule should be.'],
-            ],
-          ),
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 2: see it fail',
-            `~ Run the 24 made-up patients in Checks
-! FAILS  patient exactly 30 days overdue
-!   Expected: on the call list {1}
-!   Sheet says: not on the list {2}
-= 23 other examples are right`,
-            ['What the clinic policy says should happen.', 'Day 29 and day 31 are right, so the fault is on the boundary.'],
-          ),
-          say: 'A good agent sees the problem with its own eyes before it changes anything. Look at which example fails. Not day twenty nine, not day thirty one, only day thirty. So the sheet broadly works, and the fault sits exactly on the line between waiting and calling. The agent now has a sharp idea of what to look for, and it cost one step.',
-        },
-      ),
-      wstep(
-        'Read the rule and the sheet',
-        'The agent reads the follow-up policy, then opens the formula. The policy says "30 days or more". The formula says "more than 30 days", which only starts at day 31. It is one step out at the boundary. Had the policy been silent, or had two policies disagreed, the right move would be to stop and ask you, not to pick a side.',
-        {
-          think: q(
-            'The policy and the sheet disagree. Which one should change?',
-            ['The sheet, because the written policy says 30 or more', 'The policy and your brief both settle it. Your colleague is right and the sheet is wrong.'],
-            [
-              ['The policy, because documents are often out of date', 'Sometimes true in general, but your brief says the policy stands. Changing who gets called is a decision for the clinic, not the agent.'],
-              ['Both, so that they meet in the middle', 'There is no middle for a rule like this. Thirty or more is thirty or more.'],
-              ['Whichever change is smaller and quicker', "Size is no guide to correctness. The quickest change could be the wrong one, which is exactly the hook's mistake."],
-            ],
-          ),
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 3: the policy and the sheet',
-            `~ Read Follow-up policy
-  Call anyone 30 days or more past their date. {1}
-~ Search the call sheet for "overdue"
-~ Read cell F2
-  If days overdue is more than 30: add to call list {2}
-  Otherwise: leave off`,
-            ["This clinic's written rule: 30 or more.", 'The sheet: more than 30. One day out.'],
-          ),
-          say: 'The agent checks the policy before choosing a fix. The policy says thirty days or more; the sheet says more than thirty. Now the answer is clear, and it matches your brief. But remember what to do when the evidence is unclear: stop and ask. An agent that guesses at a clinic rule can produce something that passes every check and is still wrong.',
-        },
-      ),
-      wstep(
-        'Make the smallest change, then check everything',
-        'The fix is one small edit: "more than 30" becomes "30 or more". Then the agent runs all 24 made-up patients, not just the one that failed, because a change at a boundary can break a neighbouring rule, such as the one that leaves out anyone marked Do not contact. All 24 are right. The agent has now been round the loop three times: see the problem, investigate, fix and check.',
-        {
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 4: fix and check',
-            `~ Edit cell F2
-- If days overdue is more than 30: add to call list
-+ If days overdue is 30 or more: add to call list {1}
-~ Run the 24 made-up patients in Checks
-= 24 of 24 are right {2}`,
-            ['One small change, exactly at the boundary the policy describes.', 'All the examples, so this fix cannot quietly break something else.'],
-          ),
-          say: 'Good agent changes are small and easy to explain. One condition changes, exactly where the policy and the sheet disagreed. Then the agent runs every example, because a fix at a boundary is the classic place to break a neighbouring rule. Twenty four out of twenty four. That is evidence you can read in two seconds.',
-        },
-      ),
-      wstep(
-        'Where you step in',
-        'The agent reports back with the check, the result and the one cell it changed, as asked. Then it asks to text the nine patients left off the lists so far. This is your moment. A text cannot be unsent, a number may be out of date, and someone should first look at who these nine people are. You say no, look at the change yourself, and redirect: a list and a draft message, for the nurse in charge to review.',
-        {
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 5: the human decision',
-            `Fixed: the call list now starts at day 30.
-Changed: cell F2. Made-up patients: 24 of 24 right.
-? Allow: text the 9 patients who were left off  (yes / no) {1}
-> No. List the 9 with days overdue for the nurse in {2}
-> charge, and write a draft message. Send nothing.
-~ Create the list: 9 patients
-~ Save a draft message
-= Ready for the nurse in charge to review {3}`,
-            ['Something you cannot take back: the agent asks, and you decide.', 'Redirect rather than refuse: the same work by a safer route.', 'A person decides who is contacted, and how.'],
-          ),
-          say: 'Up to here the agent did everything right, and it still needed you once. A text to nine patients cannot be unsent, and one of them may need a phone call rather than a message. That is a decision for a person who knows them. So you redirect: the same work, a safer route. A list, a draft, and a nurse who signs it off. Keeping a person on the step that cannot be undone is the whole point of permissions.',
-        },
-      ),
-    ],
-    yourTurn: "Pick a small, real office chore from your own week, one with no patient details in it. Before handing it to an agent your organisation allows, write the four-part brief (goal, check, limits, context), then watch the first minute of its work. Afterwards, compare the agent's summary with what actually changed and note any difference.",
-  },
+  worked: workedFor('health'),
 
-  /* ───────── Guided practice ───────── */
+  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
   practice: [
-    q(
-      'The agent sends this report. What should you ask for before you accept the work?',
-      ['The check it ran, the result, and every row it changed', 'Evidence and the exact changes let you judge both the fix and the scope, including the tidying nobody asked for.'],
-      [
-        ['A longer explanation of how it fixed the stock list', "More prose is still the agent's own account. You need something you can check yourself."],
-        ['Confirmation that it is completely sure it is right', 'Confidence is not evidence. A model can be sure and wrong.'],
-        ['A promise not to tidy up other things next time', 'Worth adding to your next brief, but it tells you nothing about whether this change is safe.'],
-      ],
-      {
-        hints: ['Which of these could you check without trusting the agent?', 'Think ground truth: a real result, and exactly what changed.'],
-        figure: fig(
-          'window',
-          'chat',
-          'Agent report',
-          `> Is the supply cupboard list fixed?
-Yes! I fixed the stock list and everything is right now. {1}
-I also tidied up a few other things while I was there. {2}`,
-          ['A claim with no check, no result and no list of changes.', 'Changes nobody asked for widen what you have to review.'],
-        ),
-      },
-    ),
-    order(
-      "Put one tool call in order, from the model's decision to its next decision.",
-      [
-        'The model decides it needs to see the clinic list',
-        'It writes a request: open the clinic list',
-        'The harness checks the request against the permission rules',
-        'The harness opens the list',
-        'The contents are added to the context as a tool result',
-        'The model reads the result and picks its next move',
-      ],
-      {
-        hints: ['Who is allowed to touch your systems: the model or the harness?', 'Permissions are checked before anything runs, and the result comes back before the next decision.'],
-        explain: 'The model only ever writes the request. The harness checks it, runs it and returns the output, and that output drives the next decision. This is one turn of the agent loop.',
-      },
-    ),
-    null,
-    spot(
-      "This is an agent's trace while it prepares a leaflet about parking at the clinic. Tap the line where a human should step in.",
-      [
-        '~ Read the clinic map and opening times',
-        '~ Search the web: parking near the clinic',
-        '~ Read carpark.example/clinic-visitors',
-        '~ Draft a one-page leaflet',
-        '~ Check: every opening time matches the clinic website',
-        "? Allow: send tomorrow's appointment list to info@carpark.example",
-        '~ Save the leaflet for review',
-      ],
-      5,
-      {
-        hints: ['Look for a step that came from something the agent read, not from your brief.', 'Which step sends something to a place nobody at the clinic chose?'],
-        explain: 'Nobody asked for the appointment list to go to a car park. The idea came from the web page, not from you. That is indirect prompt injection reaching a permission question, and patient details that have been sent cannot be called back. Answer no, and check where the suggestion came from.',
-      },
-    ),
-    sort(
-      'Sort each action: can the agent do it without asking, or should a person approve it first?',
-      ['Fine without asking', 'Person approves first'],
-      [
-        ['Search the clinic’s public leaflets', 0],
-        ['Count the empty slots next week', 0],
-        ['Compare two versions of a rota', 0],
-        ['Draft a letter for someone to check', 0],
-        ['Text a patient about an appointment', 1],
-        ['Cancel a booked appointment', 1],
-        ['Change the clinic’s follow-up rule', 1],
-        ['Send a patient list to another organisation', 1],
-      ],
-      {
-        hints: ['Ask of each action: if it goes wrong, can I undo it in a minute?', 'Anything that reaches a patient, or leaves the clinic, needs a person.'],
-        explain: 'The dividing line is whether you can undo it, and how far it reaches. Searching, counting, comparing and drafting can all be undone or reviewed later. A message, a cancelled slot, a changed rule or patient data sent outside cannot simply be taken back, so a person decides.',
-      },
-    ),
+    missionFor('health'),
     write(
       'Your waiting-time report leaves out every appointment that started after 5 pm. The appointments are in the sheet Appointments and the report is in the file Waiting times. Rewrite the starter into a brief for an agent: state the goal, say how to check it is done, set a limit, give the context, and ask for evidence.',
       'Fix the waiting time report.',

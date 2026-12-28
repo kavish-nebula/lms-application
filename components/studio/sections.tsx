@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { I, P, STAGE_ICON, Svg } from '@/components/module/kit'
 import { emptyItem, newKey, overviewLines } from '@/lib/library/rules'
 import { LEVELS, LEVEL_LABEL, type DocSection, type ItemDoc, type ModuleDoc, type StepDoc, type VideoDoc, type WorkedStepDoc } from '@/lib/library/types'
-import { Area, Blocks, FigureField, ItemEditor, Items, Lines, More, NarrationFields, Num, Pick, Tags, Text, Toggle, TypedText, filledCount } from './fields'
+import { Area, Blocks, FigureField, ItemEditor, Items, Lines, More, NarrationFields, Num, Pick, SafePick, Tags, Text, Toggle, TypedText, filledCount } from './fields'
 
 /* ───────── The ten parts of a module, as forms ─────────
    Each form edits the working draft through `edit`, which the editor saves
@@ -306,7 +306,7 @@ function Concept({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
                 return (
                   <div className="ax-fields">
                     <Area label="Caption" hint="One idea, in a sentence or two." value={s.caption} max={600} rows={2} onChange={(x) => st((o) => void (o.caption = x))} />
-                    <Pick label="What the step shows" value={s.kind} options={STEP_OPTIONS} onChange={(x) => st((o) => void (o.kind = x))} />
+                    <SafePick loses={s.kind === 'figure' ? !!s.figure : !!(s.code.trim() || s.codeB.trim())} label="What the step shows" value={s.kind} options={STEP_OPTIONS} onChange={(x) => st((o) => void (o.kind = x))} />
                     {s.kind === 'figure' ? (
                       <FigureField label="The picture" hint="Draw what this step explains: a terminal session, a flow, an isometric diagram, a weak-versus-strong comparison." value={s.figure} onChange={(f) => st((o) => void (o.figure = f))} />
                     ) : null}

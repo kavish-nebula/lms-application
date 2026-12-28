@@ -2,6 +2,8 @@
 
 Date: 2026-12-25. Pilot on one module, "Prompt engineering", in all four field versions.
 
+Update, 2026-12-28: the pilot was accepted, and the other four modules now work the same way, in all four versions. Two things were added for agents that act: a scene can name the program it shows (`app`, for example "Claude Code"), and a reply line can start with `~ ` for something the agent did or `? ` for a permission it asks for.
+
 ## Why
 
 The worked example was about 670 words of reading, and guided practice was six quiz-style tasks. Learners never saw a prompt run and never ran one. They should watch it happen, then do it.
@@ -12,7 +14,7 @@ The worked example was about 670 words of reading, and guided practice was six q
 2. **Guided practice: do it for real.** Learners run a rough prompt in their own AI tool, upgrade it, run it again and compare the two replies.
 3. Scenes turn like pages, with depth, in light and dark, on a phone, and as still pictures for people who switch motion off.
 
-Not goals: live AI replies inside the app, scenes for other modules, a scene editor in the Studio.
+Not goals: live AI replies inside the app, a scene editor in the Studio.
 
 ## Approaches considered
 
@@ -35,4 +37,4 @@ Not goals: live AI replies inside the app, scenes for other modules, a scene edi
 | Format | `lib/library/types.ts`, cleaned in `lib/server/library/clean.ts`, checked in `rules.ts` and `scripts/content/check.mjs` |
 | Building a prompt, checking quotes | `lib/library/mission.ts` |
 | Screens | `components/module/scenes.tsx`, `components/module/mission.tsx`, `app/styles/scenes.css` |
-| Content | `scripts/content/ai/scenes/prompt-engineering.mjs` |
+| Content | `scripts/content/ai/scenes/<module>.mjs`, one file for each module, with all four versions |

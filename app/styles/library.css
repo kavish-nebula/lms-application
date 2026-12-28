@@ -464,6 +464,8 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 
 /* Orbi: only his body (and his bubble while it shows) takes clicks. The box that holds the hidden bubble
    is about 400px wide and used to swallow clicks on buttons beside him. */
+/* Orbi sits over the start of the quiz bar until the screen is wide: leave the count of answers in view */
+@media (max-width: 1500px) { .cx:has(~ .nova) .cx-submit { padding-left: 84px; } }
 .cx ~ .nova.in { pointer-events: none; }
 .cx ~ .nova.in .bot-btn { pointer-events: auto; }
 .cx ~ .nova.in .bubble.show { pointer-events: auto; }

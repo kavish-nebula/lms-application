@@ -228,6 +228,7 @@ export function marksOf(p: ParsedFigure): number[] {
 export function figureIssues(f: FigureDoc): string[] {
   const out: string[] = []
   if (!(FIGURE_KINDS as readonly string[]).includes(f.kind)) return ['Pick what kind of picture this is.']
+  if (!FIGURE_VARIANTS[f.kind].includes(f.variant)) return [`There is no "${f.variant}" kind of ${f.kind} picture. Use ${FIGURE_VARIANTS[f.kind].join(', ')}.`]
   if (f.kind === 'image') {
     if (!f.src.trim()) out.push('The picture needs a file address.')
     if (!f.alt.trim()) out.push('The picture needs a description for people who cannot see it.')

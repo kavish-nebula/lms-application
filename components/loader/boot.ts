@@ -57,6 +57,15 @@ export const loaderBoot = `(function () {
     var kit = document.createElement('script');
     kit.src = KIT;
     kit.onload = mount;
+    // no games (a blocked or failed download): go straight on to what they were the wait for
+    kit.onerror = function () {
+      host.remove();
+      kit.remove();
+      done = true;
+      var cb = onDone;
+      onDone = null;
+      if (cb) cb();
+    };
     document.head.appendChild(kit);
   }
 

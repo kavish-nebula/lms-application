@@ -56,8 +56,19 @@ export async function signInOrOut() {
   else location.replace(`${location.origin}/login`)
 }
 
+/** What this browser keeps for one person (pasted AI replies, the Lab's progress) must not greet the next one. */
+function forgetWork() {
+  try {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith('nkl-mission-')) sessionStorage.removeItem(k)
+    localStorage.removeItem('nkl-lab')
+  } catch {
+    // storage is blocked, so nothing was kept
+  }
+}
+
 export async function signOut() {
   await api('/api/auth', { method: 'DELETE' }).catch(() => {})
+  forgetWork()
   // a full page load, so nothing from the signed-in session stays in memory
   location.replace(`${location.origin}/login`)
 }

@@ -256,9 +256,9 @@ function Work({ capId, part, open, work, rubric, hint, lockedText, onDone }: { c
       {review && work?.status !== 'submitted' ? (
         <div className={`cx-fb ${review.status === 'meets' ? 'ok' : 'shown'}`} role="status">
           <b>{review.status === 'meets' ? 'Accepted.' : 'Changes requested.'}</b> {review.feedback}
-          {rubric?.length ? (
+          {rubric?.some((r) => r.key in review.rubric) ? (
             <ul className="lx-marks">
-              {rubric.map((r) => (
+              {rubric.filter((r) => r.key in review.rubric).map((r) => (
                 <li key={r.key} className={review.rubric[r.key] ? 'ok' : 'no'}>
                   <Svg d={review.rubric[r.key] ? P.check : I.refresh} />
                   <span>{r.criterion}</span>

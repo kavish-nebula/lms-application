@@ -171,7 +171,7 @@ export function Stepper({ steps, d, question, end, start }: { steps: PublicStep[
           {s.kind === 'figure' && s.figure ? <Figure f={s.figure} /> : null}
           {s.kind === 'code' ? (
             <div className={s.preview ? 'mx-split' : ''}>
-              <CodeBlock code={s.code} highlight={s.highlight} />
+              <CodeBlock code={s.code} highlight={s.highlight} label={s.labelA || undefined} />
               {s.preview ? <PagePreview html={s.code} /> : null}
             </div>
           ) : null}

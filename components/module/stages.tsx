@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { orbi } from '@/lib/orbi'
-import { clearQuizResult, goBack, openStage, openTopic, openView, send, toggleSheet, usePlayer } from '@/lib/library/client'
+import { clearQuizResult, draftKey, goBack, openStage, openTopic, openView, send, toggleSheet, useKept, usePlayer } from '@/lib/library/client'
 import type { ItemResult, ModulePayload, PublicItem, PublicModule, Slot } from '@/lib/library/types'
 import { Bar, Btn, I, P, Ring, Rise, STAGE_ICON, Svg, T, pop, rise } from './kit'
 import { CodeInput, GapInput, NarrateButton, OrderInput, SortInput, SpotInput, WriteInput, runChecks } from './hands'
@@ -193,7 +193,7 @@ export function Concept({ m, d }: { m: PublicModule; d: ModulePayload }) {
                       <>
                         <LessonSteps key={at?.n ?? 0} title={v.title.text} start={at?.step} steps={v.steps} d={d} end={v.check ? 'That is every step. The quick check below finishes the lesson.' : 'That is every step.'} question={(q) => <ItemCard d={d} it={q} label="What do you think?" note="One go, then you see the answer." />} />
                         {visible(v.transcript, d) ? (
-                          <details className="cx-transcript">
+                          <details className="cx-transcript" open={d.prefs.transcript}>
                             <summary>
                               <Svg d={P.chevron} /> Read this lesson as text
                             </summary>
@@ -391,7 +391,7 @@ export function Practice({ m, d }: { m: PublicModule; d: ModulePayload }) {
       </Rise>
       {m.practice.items.map((it, i) => (
         // "Practise again" clears a task on the server; the new key gives it a clean card here too
-        <Rise key={`${it.stepId}-${runs}-${it.mission?.dataLabel ?? ''}`}>
+        <Rise key={`${it.stepId}-${runs}-${d.edition?.sector ?? ''}`}>
           {it.mission ? <Mission d={d} it={it} n={i + 1} /> : <ItemCard d={d} it={it} n={i + 1} label={`Task ${i + 1}`} />}
         </Rise>
       ))}
@@ -431,19 +431,20 @@ export function ItemCard({ d, it, n, label, note, outcome }: { d: ModulePayload;
   const busy = usePlayer().busy
   const st = d.progress.items[it.stepId]
   const rv = d.reveals
-  const [lastTry, setLastTry] = useState<ItemResult | null>(null)
+  const kept = (what: string) => draftKey(d, `${it.stepId}/${what}`)
+  const [lastTry, setLastTry] = useKept<ItemResult | null>(kept('result'), () => null)
   // finished items get their feedback from the server on every load; a wrong try's feedback is kept here
   const res = rv.items[it.stepId] ?? lastTry
   const hints = rv.hints[it.stepId] ?? []
   const finished = !!(st?.correct || st?.revealed)
   const kind = it.kind
   // what the learner has built so far, per kind
-  const [pick, setPick] = useState<string | null>(null)
-  const [order, setOrder] = useState<string[]>(() => it.lines.map((l) => l.id))
-  const [gaps, setGaps] = useState<string[]>(() => Array.from({ length: Math.max(0, (it.gap?.parts.length ?? 1) - 1) }, () => ''))
-  const [code, setCode] = useState(it.code?.starter ?? '')
-  const [placed, setPlaced] = useState<Record<string, number>>({})
-  const [text, setText] = useState(it.write?.starter ?? '')
+  const [pick, setPick] = useKept<string | null>(kept('pick'), () => null)
+  const [order, setOrder] = useKept<string[]>(kept('order'), () => it.lines.map((l) => l.id))
+  const [gaps, setGaps] = useKept<string[]>(kept('gaps'), () => Array.from({ length: Math.max(0, (it.gap?.parts.length ?? 1) - 1) }, () => ''))
+  const [code, setCode] = useKept(kept('code'), () => it.code?.starter ?? '')
+  const [placed, setPlaced] = useKept<Record<string, number>>(kept('placed'), () => ({}))
+  const [text, setText] = useKept(kept('text'), () => it.write?.starter ?? '')
   const sortValue = it.lines.filter((l) => placed[l.id] !== undefined).map((l) => `${l.id}:${placed[l.id]}`)
   // the answer as one string, so "nothing changed since the last try" can be told for every kind
   const now =
@@ -460,7 +461,7 @@ export function ItemCard({ d, it, n, label, note, outcome }: { d: ModulePayload;
             : kind === 'write'
               ? text.trim().split(/\s+/).length >= 6
               : true
-  const [tried, setTried] = useState<string | null>(null)
+  const [tried, setTried] = useKept<string | null>(kept('tried'), () => null)
   const check = async () => {
     if (!ready) return
     const before = tried
@@ -644,7 +645,7 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const s = usePlayer()
   const mp = d.progress
   const fresh = s.quizResult
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [answers, setAnswers] = useKept<Record<string, string>>(draftKey(d, `quiz/${mp.quiz.length}`), () => ({}))
   const passed = !!mp.done.quiz
   const attempts = mp.quiz.length
   const best = mp.quiz.reduce((b, a) => Math.max(b, Math.round((a.score / a.total) * 100)), 0)

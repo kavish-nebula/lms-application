@@ -62,6 +62,20 @@ function restore(p: LearnerProfile) {
 }
 
 let started = false
+/** Read once from the address and then taken out of it, so refreshing the page does not restart onboarding again. */
+let restart: boolean | null = null
+
+function wantsRestart() {
+  if (restart !== null) return restart
+  const url = new URL(location.href)
+  restart = url.searchParams.has('restart')
+  if (restart) {
+    url.searchParams.delete('restart')
+    url.searchParams.delete('theme')
+    history.replaceState(history.state, '', url)
+  }
+  return restart
+}
 
 /** Restore saved answers, then keep saving. Returns a stop function. */
 export function startProfileSync(): () => void {
@@ -70,6 +84,7 @@ export function startProfileSync(): () => void {
   let stopped = false
   let last = ''
   let timer: ReturnType<typeof setTimeout> | undefined
+  let retry: ReturnType<typeof setTimeout> | undefined
   let unsub = () => {}
 
   const save = () => {
@@ -82,36 +97,48 @@ export function startProfileSync(): () => void {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ profile: p }),
       keepalive: true,
-    }).catch(() => {
-      last = '' // try again on the next change
     })
+      .then((r) => {
+        if (!r.ok) throw new Error('not saved')
+      })
+      .catch(() => {
+        last = '' // try again on the next change
+      })
   }
 
-  const listen = () => {
+  const listen = (saved = true) => {
     if (stopped) return
-    last = JSON.stringify(profileOf(store.get()))
+    last = saved ? JSON.stringify(profileOf(store.get())) : ''
     unsub = store.subscribe(() => {
       clearTimeout(timer)
       timer = setTimeout(save, 600)
     })
   }
 
-  const restart = new URLSearchParams(location.search).has('restart')
-  if (restart) listen()
-  else {
+  const load = () => {
     fetch('/api/learner', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { profile: LearnerProfile | null } | null) => {
+      .then((r) => {
+        if (!r.ok) throw new Error('not loaded')
+        return r.json()
+      })
+      .then((d: { profile: LearnerProfile | null }) => {
+        if (stopped) return
         // only restore if the learner hasn't started answering in the meantime
-        if (!stopped && d?.profile && !hasAnything(profileOf(store.get()))) {
+        const answering = hasAnything(profileOf(store.get()))
+        if (d.profile && !answering) {
           restore(d.profile)
           // someone who finished onboarding comes back to their dashboard, not to the welcome screen
           if (d.profile.max >= 7 && store.get().step === -1) go(7)
         }
+        listen(!answering)
       })
-      .catch(() => {})
-      .finally(listen)
+      .catch(() => {
+        // nothing is saved until the old answers are known, so a failed load can never overwrite them
+        if (!stopped) retry = setTimeout(load, 4000)
+      })
   }
+  if (wantsRestart()) listen()
+  else load()
 
   // leaving the page flushes a pending save
   const flush = () => {
@@ -125,6 +152,7 @@ export function startProfileSync(): () => void {
   return () => {
     stopped = true
     started = false
+    clearTimeout(retry)
     flush()
     unsub()
     removeEventListener('pagehide', flush)

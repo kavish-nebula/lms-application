@@ -133,7 +133,8 @@ export function Mission({ d, it, n }: { d: ModulePayload; it: PublicItem; n: num
   const busy = usePlayer().busy
   const st = d.progress.items[it.stepId]
   const finished = !!(st?.correct || st?.revealed)
-  const store = `nkl-mission-${it.stepId}-${m.dataLabel}`
+  // one draft for each field’s version: their data differ even where the title above it is the same
+  const store = `nkl-mission-${it.stepId}-${d.edition?.sector ?? ''}`
   const [w, setW] = useState<Draft>(() => load(store, m, finished))
   const [dir, setDir] = useState(1)
   const id = useId()

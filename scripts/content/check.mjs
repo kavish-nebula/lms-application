@@ -15,6 +15,7 @@ import { bindEdition } from './helpers.mjs'
 const { criteriaMet } = await import('../../lib/library/match.ts')
 const { quotesIn } = await import('../../lib/library/mission.ts')
 const { figureIssues } = await import('../../lib/library/figure.ts')
+const { cleanModuleDoc } = await import('../../lib/server/library/clean.ts')
 const { editionIssues, mergeEdition } = await import('../../lib/library/editions.ts')
 
 /** The field versions written for a module file, as [field, edition]. */
@@ -24,6 +25,17 @@ export async function editionsFor(file) {
   if (!existsSync(dir)) return []
   const names = readdirSync(dir).filter((f) => f.startsWith(`${slug}.`) && f.endsWith('.mjs'))
   return Promise.all(names.map(async (f) => [f.slice(slug.length + 1, -4), (await import(pathToFileURL(join(dir, f)).href)).default]))
+}
+
+/** What the app would cut when the file is loaded: its limits drop extra entries and long text without a word. */
+function cutBy(was, now, at, out) {
+  if (Array.isArray(was) && Array.isArray(now)) {
+    if (now.length < was.length) out.push(`${at}: ${was.length - now.length} of its ${was.length} entries would be dropped when it is loaded`)
+    else was.forEach((x, i) => cutBy(x, now[i], `${at}[${i}]`, out))
+  } else if (typeof was === 'string' && typeof now === 'string') {
+    if (now.trim().length < was.trim().length) out.push(`${at}: its text would be cut from ${was.trim().length} to ${now.trim().length} characters when it is loaded`)
+  } else if (was && now && typeof was === 'object' && typeof now === 'object') for (const k of Object.keys(was)) cutBy(was[k], now[k], at ? `${at}.${k}` : k, out)
+  return out
 }
 
 export function checkDoc(doc) {
@@ -122,6 +134,8 @@ export function checkDoc(doc) {
     }
     if (it.kind !== 'choice' && !has(it.explain)) err(where, 'hands-on tasks need an explanation (explain)')
   }
+
+  for (const t of cutBy(doc, cleanModuleDoc(doc), '', [])) errors.push(t)
 
   // basics
   for (const k of ['title', 'summary']) if (!has(doc[k])) err('basics', `no ${k}`)

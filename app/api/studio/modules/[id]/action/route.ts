@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { requireAdmin } from '@/lib/server/admin'
 import { actOnModule, duplicateModule, issuesOf, type ModuleAction } from '@/lib/server/library/modules'
+import { liveCapstones } from '@/lib/server/library/capstones'
 import { ApiError } from '@/lib/server/errors'
 import { errorResponse, jsonBody, noStore } from '@/lib/server/http'
 
@@ -17,6 +18,11 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/studio/modu
       return Response.json({ id: copy.id }, { status: 201, headers: noStore })
     }
     if (typeof body.type !== 'string' || !TYPES.has(body.type)) throw new ApiError('Unknown action.')
+    if (body.type === 'archive') {
+      // a milestone that loses its only module can never open, so learners on that project would be stuck
+      const uses = (await liveCapstones()).find((c) => c.doc.milestones.some((m) => m.moduleIds.includes(id)))
+      if (uses) throw new ApiError(`The goal project “${uses.doc.title}” uses this module. Take it out of the project and publish the project first.`, 409)
+    }
     const rec = await actOnModule(admin.name, id, body as unknown as ModuleAction)
     return Response.json({ module: rec, issues: issuesOf(rec) }, { headers: noStore })
   } catch (e) {

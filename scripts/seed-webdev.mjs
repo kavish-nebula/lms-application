@@ -490,6 +490,8 @@ async function publishModule(doc) {
   const saved = must(await call('PUT', `/api/studio/modules/${id}`, { draft: doc, base: cur.module.updatedAt }), 'Save module')
   const errors = saved.issues.filter((i) => i.level === 'error')
   if (errors.length) throw new Error(`"${doc.title}" has problems:\n  ${errors.map((e) => e.text).join('\n  ')}`)
+  // the same words as the live version: publishing them again would only restart the module for its learners
+  if (saved.module.status === 'published') return console.log(`  no changes: ${doc.title}`), id
   const sent = must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'submit', note: 'First content: web development basics.' }), 'Send for review')
   must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'publish', base: sent.module.updatedAt }), 'Publish')
   console.log(`  published: ${doc.title}`)
@@ -505,6 +507,7 @@ async function publishCapstone(doc) {
   const saved = must(await call('PUT', `/api/studio/capstones/${id}`, { draft: doc, base: cur.capstone.updatedAt }), 'Save capstone')
   const errors = saved.issues.filter((i) => i.level === 'error')
   if (errors.length) throw new Error(`"${doc.title}" has problems:\n  ${errors.map((e) => e.text).join('\n  ')}`)
+  if (saved.capstone.status === 'published') return console.log(`  no changes: ${doc.title}`)
   must(await call('POST', `/api/studio/capstones/${id}/action`, { type: 'publish' }), 'Publish capstone')
   console.log(`  published: ${doc.title}`)
 }

@@ -2,13 +2,15 @@ import 'server-only'
 import { cookies } from 'next/headers'
 import { FIELDS, STYLE_META, STYLE_N } from '@/lib/data'
 import type { LearnerProfile } from '@/lib/learner-types'
-import { validLearnerId } from './store'
-import { currentSession } from './accounts'
+import { ApiError } from './errors'
+import { learners, validLearnerId } from './store'
+import { currentSession, inDemo } from './accounts'
 
 /* ───────── Who is this learner? ─────────
-   There is no sign-in yet, so each browser gets an anonymous learner id in an
-   httpOnly cookie, and everything is stored against that id. When real
-   accounts arrive, map the account to this id (or replace this function). */
+   Someone who is signed in learns under their account's id. A visitor on the
+   free demo gets an anonymous id in an httpOnly cookie, and keeps what they did
+   if they sign up. Nobody else has anywhere to save to: they are told to sign
+   in, rather than working on into a record they will never see again. */
 
 const COOKIE = 'nkl_lid'
 
@@ -21,8 +23,10 @@ export async function learnerId(create = false): Promise<string | null> {
   if (session) return session.learnerId
   const jar = await cookies()
   const id = jar.get(COOKIE)?.value
-  if (validLearnerId(id)) return id
+  // an id that became someone's account opens only with their sign-in
+  if (validLearnerId(id) && !(await learners.get(id))?.owned) return id
   if (!create) return null
+  if (!(await inDemo())) throw new ApiError('Your session has ended. Sign in again to carry on. What you did before is saved.', 401)
   const fresh = crypto.randomUUID()
   jar.set(COOKIE, fresh, {
     httpOnly: true,

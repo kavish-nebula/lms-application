@@ -101,11 +101,11 @@ body[data-step="-1"] .brand-mini { opacity: 0; transform: translateY(-6px); poin
 #themeBtn:hover svg { transform: rotate(25deg); }
 #themeBtn svg { transition: transform .4s; }
 [data-theme="dark"] .i-moon, [data-theme="light"] .i-sun { display: none; }
-#backBtn { transition: opacity .3s, transform .3s, border-color .25s; }
-body[data-step="-1"] #backBtn, body[data-step="7"] #backBtn, body[data-step="8"] #backBtn { opacity: 0; pointer-events: none; transform: translateX(-6px); }
+#backBtn { transition: opacity .3s, transform .3s, border-color .25s, visibility .3s; }
+body[data-step="-1"] #backBtn, body[data-step="7"] #backBtn, body[data-step="8"] #backBtn { opacity: 0; visibility: hidden; pointer-events: none; transform: translateX(-6px); }
 
-.progress { display: flex; gap: 8px; transition: opacity .5s; }
-body[data-step="-1"] .progress, body[data-step="0"] .progress, body[data-step="7"] .progress, body[data-step="8"] .progress { opacity: 0; pointer-events: none; }
+.progress { display: flex; gap: 8px; transition: opacity .5s, visibility .5s; }
+body[data-step="-1"] .progress, body[data-step="0"] .progress, body[data-step="7"] .progress, body[data-step="8"] .progress { opacity: 0; visibility: hidden; pointer-events: none; }
 .progress button { background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; cursor: default; padding: 4px; }
 .progress button.can { cursor: pointer; }
 .progress i { position: relative; display: block; width: 64px; height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
@@ -793,9 +793,9 @@ body[data-step="8"] .screen.active { max-width: 1080px; }
   border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(10px);
   cursor: pointer; font-size: 14px; color: var(--ink); font-family: inherit;
   transition: border-color .25s, transform .25s, opacity .3s, background-color .5s;
-  opacity: 0; pointer-events: none; transform: translateY(-4px);
+  opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(-4px);
 }
-body[data-step="8"] #profileBtn { opacity: 1; pointer-events: auto; transform: none; }
+body[data-step="8"] #profileBtn { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
 #profileBtn:hover { border-color: var(--primary); transform: translateY(-1px); }
 body[data-step="8"] #profileBtn:hover { transform: translateY(-1px); }
 #profileBtn .av { width: 30px; height: 30px; padding: 2px; }
@@ -849,7 +849,7 @@ a.btn, a.slink, a.ppop-btn { text-decoration: none; }
   transition: border-color .25s, transform .25s, opacity .3s, background-color .5s;
 }
 .dash-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
-body[data-step="-1"] .dash-btn, body[data-step="7"] .dash-btn, body[data-step="8"] .dash-btn { opacity: 0; pointer-events: none; }
+body[data-step="-1"] .dash-btn, body[data-step="7"] .dash-btn, body[data-step="8"] .dash-btn { opacity: 0; visibility: hidden; pointer-events: none; }
 .av { --pct: 0; width: 32px; height: 32px; border-radius: 50%; padding: 2.5px; flex: none; background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--line) 0); transition: --pct .8s cubic-bezier(.2,.8,.2,1); }
 .av > span { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--primary-ink); font-size: 13px; font-weight: 600; }
 .av svg { width: 15px; height: 15px; }
@@ -865,11 +865,13 @@ body[data-step="-1"] .dash-btn, body[data-step="7"] .dash-btn, body[data-step="8
   position: absolute; top: 10px; right: 10px; bottom: 10px; width: min(440px, calc(100% - 20px));
   display: flex; flex-direction: column; border-radius: 24px; overflow: hidden;
   background: var(--bg); border: 1px solid var(--line); box-shadow: var(--shadow);
-  transform: translateX(calc(100% + 24px)); transition: transform .5s cubic-bezier(.2,.8,.2,1), background-color .5s;
+  /* hidden while closed, so the keyboard cannot reach what is off the screen */
+  visibility: hidden;
+  transform: translateX(calc(100% + 24px)); transition: transform .5s cubic-bezier(.2,.8,.2,1), background-color .5s, visibility .5s;
 }
 .drawer.open { pointer-events: auto; }
 .drawer.open .drawer-scrim { opacity: 1; }
-.drawer.open .drawer-panel { transform: none; }
+.drawer.open .drawer-panel { visibility: visible; transform: none; }
 .dw-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 22px 22px 12px; }
 .dw-head .eyebrow { margin-bottom: 6px; }
 .dw-head h3 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; }

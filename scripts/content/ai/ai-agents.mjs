@@ -1,5 +1,6 @@
-import { module, lesson, step, wstep, q, order, gap, spot, sort, write, fig, answer } from '../helpers.mjs'
+import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
+import { missionFor, workedFor } from './scenes/ai-agents.mjs'
 
 /* ───────── How AI agents work: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. It is
@@ -324,16 +325,16 @@ Big searches in a sub-agent
           {
             figure: fig(
               'window',
-              'doc',
+              'editor',
               'Standing instructions',
               `# How to check your work
-- The sheet total must match the order system. {1}
+• The sheet total must match the order system. {1}
 # Decisions we have made
-- Dates are written day, month, year. {2}
-- A customer counts as active after one order.
+• Dates are written day, month, year. {2}
+• A customer counts as active after one order.
 # Traps
-- The sheet Final feeds the website. Never edit it.
-- Orders marked TEST are not real. Leave them out.`,
+• The sheet Final feeds the website. Never edit it.
+• Orders marked TEST are not real. Leave them out.`,
               ['A check the agent can run in every session.', 'Decided in a meeting, so the agent could never have found it by looking.'],
             ),
           },
@@ -535,215 +536,11 @@ Permission rules -> Human approval : ask`,
   ],
 
   /* ───────── Worked example ───────── */
-  worked: {
-    problem:
-      'Your team sells to businesses and gives a discount on larger orders. The price sheet works it out. A customer who ordered exactly ten items has complained that they got no discount. You hand the problem to an AI agent that can read and edit your sheets. Follow its trace step by step, judge each move, and decide where you need to step in.',
-    steps: [
-      wstep(
-        'Write the brief',
-        "Before the agent does anything, you spend two minutes on the brief. You describe the problem in the customer's terms, point to where the rule is written down, say what is off limits, and define done as a check with a visible result. You do not say which cell to change: you might be wrong about that, and finding out is the agent's job.",
-        {
-          figure: fig(
-            'window',
-            'chat',
-            'Your brief',
-            `> A customer who ordered exactly 10 items got no {1}
-> discount. The rule is in the document Pricing rules.
-> Fix the price sheet to match the rule. Do not change {2}
-> the rule or any other price. When done, run the 24 {3}
-> example orders in the tab Checks and show me the
-> result and every cell you changed.`,
-            ["The problem, in the customer's words.", 'Limits: the rule is fixed, and the scope stays narrow.', 'Done means a check and evidence, not a feeling.'],
-          ),
-          say: 'Every minute spent here saves several later. Check the brief against the four parts: the goal, the check, the limits and the context. Notice the line do not change the rule. On its own, the agent might make the sheet and the rule agree by editing the rule. One sentence takes that option off the table.',
-        },
-      ),
-      wstep(
-        'See the problem first',
-        'The agent runs the example orders before it touches anything. This is the gather-context phase, and it uses ground truth rather than a guess. One of the 24 examples fails: ten items at 12 each should cost 108 with the discount, and the sheet says 120. That number is a strong clue. 120 is exactly the full price, so the discount was not applied at all. This is not a rounding slip.',
-        {
-          think: q(
-            'The brief is sent. What should a good agent do first?',
-            ['Run the example orders to see exactly what goes wrong', 'Seeing the failure first gives it something real to reason from, and costs one step.'],
-            [
-              ['Open the price sheet and start changing formulas', 'Changing things before seeing the failure means fixing a guess. The real cause might be somewhere else entirely.'],
-              ['Read every document your team has ever saved', 'That fills the context with mostly irrelevant text. The failing example tells it where to look.'],
-              ['Ask you which cell contains the mistake', 'The agent can find that itself in seconds. Questions are for things only you know, such as what the rule should be.'],
-            ],
-          ),
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 2: see it fail',
-            `~ Run the 24 example orders in Checks
-! FAILS  order of exactly 10 items at 12 each
-!   Expected: 108 {1}
-!   Sheet says: 120 {2}
-= 23 other examples are right`,
-            ['Ten items at 12, less 10 percent.', 'Exactly full price: the discount was never applied.'],
-          ),
-          say: 'A good agent sees the problem with its own eyes before it changes anything. Look at the two numbers. Expected one hundred and eight, got one hundred and twenty. One hundred and twenty is the full price, so this is not rounding; the discount never happened at all. The agent now has a sharp idea of what to look for, and it cost one step.',
-        },
-      ),
-      wstep(
-        'Read the rule and the sheet',
-        'The agent reads the pricing document, then opens the formula. The rule says "orders of 10 or more items". The formula says "more than 10", which only starts the discount at eleven. It is one step out at the boundary. Had the document been silent, or had two documents disagreed, the right move would be to stop and ask you, not to pick a side.',
-        {
-          think: q(
-            'The rule and the sheet disagree. Which one should change?',
-            ['The sheet, because the written rule says ten or more', 'The pricing document and your brief both settle it. The customer is right and the sheet is wrong.'],
-            [
-              ['The rule, because documents are often out of date', 'Sometimes true in general, but your brief says the rule stands. Changing it would hide the mistake.'],
-              ['Both, so that they meet in the middle', 'There is no middle for a rule like this. Ten or more is ten or more.'],
-              ['Whichever change is smaller and quicker', "Size is no guide to correctness. The quickest change could be the wrong one, which is exactly the hook's mistake."],
-            ],
-          ),
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 3: the rule and the sheet',
-            `~ Read Pricing rules
-  Orders of 10 or more items get 10% off. {1}
-~ Search the price sheet for "discount"
-~ Read cell F2
-  If quantity is more than 10: price less 10% {2}
-  Otherwise: full price`,
-            ['The written rule: ten or more.', 'The sheet: more than ten. One step out.'],
-          ),
-          say: 'The agent checks the rule before choosing a fix. The pricing document says ten or more; the sheet says more than ten. Now the answer is clear, and it matches your brief. But remember what to do when the evidence is unclear: stop and ask. An agent that guesses at a business rule can produce something that passes every check and is still wrong.',
-        },
-      ),
-      wstep(
-        'Make the smallest change, then check everything',
-        'The fix is one small edit: "more than 10" becomes "10 or more". Then the agent runs all 24 example orders, not just the one that failed, because a change at a boundary can break a neighbouring rule, such as one about delivery on large orders. All 24 are right. The agent has now been round the loop three times: see the problem, investigate, fix and check.',
-        {
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 4: fix and check',
-            `~ Edit cell F2
-- If quantity is more than 10: price less 10%
-+ If quantity is 10 or more: price less 10% {1}
-~ Run the 24 example orders in Checks
-= 24 of 24 are right {2}`,
-            ['One small change, exactly at the boundary the rule describes.', 'All the examples, so this fix cannot quietly break something else.'],
-          ),
-          say: 'Good agent changes are small and easy to explain. One condition changes, exactly where the rule and the sheet disagreed. Then the agent runs every example, because a fix at a boundary is the classic place to break a neighbouring rule. Twenty four out of twenty four. That is evidence you can read in two seconds.',
-        },
-      ),
-      wstep(
-        'Where you step in',
-        'The agent reports back with the check, the result and the one cell it changed, as asked. Then it asks to email every customer who was overcharged. This is your moment. A message to customers cannot be unsent, and it makes a promise about money. You say no, look at the change yourself, and redirect: a list of the affected orders and a draft message, for your manager to approve.',
-        {
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 5: the human decision',
-            `Fixed: the discount now starts at 10 items.
-Changed: cell F2. Examples: 24 of 24 right.
-? Allow: email a refund offer to 9 customers  (yes / no) {1}
-> No. List the 9 orders with the amount each was {2}
-> overcharged, and write a draft message. Send nothing.
-~ Create the list: 9 orders
-~ Save a draft message
-= Ready for your manager to review {3}`,
-            ['Something you cannot take back: the agent asks, and you decide.', 'Redirect rather than refuse: the same work by a safer route.', 'A person approves the message, not the agent.'],
-          ),
-          say: 'Up to here the agent did everything right, and it still needed you once. An email to nine customers cannot be unsent, and it commits your company to paying money back. So you redirect: the same work, a safer route. A list, a draft, and a person who signs it off. Keeping a person on the step that cannot be undone is the whole point of permissions.',
-        },
-      ),
-    ],
-    takeaway: 'An agent is only as reliable as its loop: a clear goal, real checks on every turn, and a person on the steps that cannot be undone. Write the brief so that "done" is something the agent can prove.',
-    yourTurn: "Pick a small, real chore from your own week. Before handing it to an agent, write the four-part brief (goal, check, limits, context), then watch the first minute of its work. Afterwards, compare the agent's summary with what actually changed and note any difference.",
-  },
+  worked: workedFor('general'),
 
-  /* ───────── Guided practice ───────── */
+  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
   practice: [
-    q(
-      'The agent sends this report. What should you ask for before you accept the work?',
-      ['The check it ran, the result, and every row it changed', 'Evidence and the exact changes let you judge both the fix and the scope, including the tidying nobody asked for.'],
-      [
-        ['A longer explanation of how it fixed the list', "More prose is still the agent's own account. You need something you can check yourself."],
-        ['Confirmation that it is completely sure it is right', 'Confidence is not evidence. A model can be sure and wrong.'],
-        ['A promise not to tidy up other things next time', 'Worth adding to your next brief, but it tells you nothing about whether this change is safe.'],
-      ],
-      {
-        see: [3, 6],
-        hints: ['Which of these could you check without trusting the agent?', 'Think ground truth: a real result, and exactly what changed.'],
-        figure: fig(
-          'window',
-          'chat',
-          'Agent report',
-          `> Is the supplier list fixed?
-Yes! I fixed the supplier list and everything is right now. {1}
-I also tidied up a few other things while I was there. {2}`,
-          ['A claim with no check, no result and no list of changes.', 'Changes nobody asked for widen what you have to review.'],
-        ),
-      },
-    ),
-    order(
-      "Put one tool call in order, from the model's decision to its next decision.",
-      [
-        'The model decides it needs to see the order sheet',
-        'It writes a request: open the order sheet',
-        'The harness checks the request against the permission rules',
-        'The harness opens the file',
-        'The contents are added to the context as a tool result',
-        'The model reads the result and picks its next move',
-      ],
-      {
-        see: [1, 3],
-        hints: ['Who is allowed to touch your files: the model or the harness?', 'Permissions are checked before anything runs, and the result comes back before the next decision.'],
-        explain: 'The model only ever writes the request. The harness checks it, runs it and returns the output, and that output drives the next decision. This is one turn of the agent loop.',
-      },
-    ),
-    gap(
-      'Fill the gaps about the context window.',
-      'Everything the agent can see sits in its context [[window]]. Near the limit, the harness [[compacts|summarises|summarizes]] older turns into a summary, and early details can be lost. Rules that must always hold belong in the standing [[instructions]] file. Instead of pasting whole documents, tell the agent which [[files]] to look in and let it search. Between unrelated tasks, start a fresh [[session]].',
-      ['cache', 'deletes', 'screenshots', 'password'],
-      {
-        see: [2, 6],
-        hints: ['Think of the window as a desk with limited space.', 'What happens when the desk is full, and where do you keep the rules that must never be lost?'],
-        explain: 'The window is finite, so it gets compacted as it fills. Lasting rules go in the standing instructions, pointing to files lets the agent fetch only what it needs, and a fresh session stops old tasks crowding the new one.',
-      },
-    ),
-    spot(
-      "This is an agent's trace while it plans a team trip. Tap the line where a human should step in.",
-      [
-        '~ Read the trip budget',
-        '~ Search the web: group hotels near the station',
-        '~ Read hotel.example/groups',
-        '~ Add three hotels to the comparison sheet',
-        '~ Check: all three are inside the budget',
-        '? Allow: send the staff list to rates@hotel.example',
-        '~ Write a one-page summary',
-      ],
-      5,
-      {
-        see: [3, 5],
-        hints: ['Look for a step that came from something the agent read, not from your brief.', 'Which step sends something to a place nobody on your team chose?'],
-        explain: 'Nobody asked for the staff list to go to a hotel. The idea came from the web page, not from you. That is indirect prompt injection reaching a permission question, and what it sends cannot be called back. Answer no, and check where the suggestion came from.',
-      },
-    ),
-    sort(
-      'Sort each action: can the agent do it without asking, or should a person approve it first?',
-      ['Fine without asking', 'Person approves first'],
-      [
-        ['Read the files for this task', 0],
-        ['Search a folder for a document', 0],
-        ['Compare two totals', 0],
-        ['Edit its own working copy of a sheet', 0],
-        ['Email a customer', 1],
-        ['Change a price on the live website', 1],
-        ['Permanently delete old records', 1],
-        ['Upload staff details to an outside service', 1],
-      ],
-      {
-        see: [3, 3],
-        hints: ['Ask of each action: if it goes wrong, can I undo it in a minute?', 'Anything that leaves your computer or touches something other people rely on needs a person.'],
-        explain: 'The dividing line is whether you can undo it, and how far it reaches. Reading, searching, comparing and editing a copy can all be undone or reviewed later. Messages, live changes, permanent deletions and data sent outside cannot be taken back, so a person decides.',
-      },
-    ),
+    missionFor('general'),
     write(
       'Your weekly sales report leaves out every order placed on a Sunday. The orders are in the sheet Orders and the report is in the file Weekly report. Rewrite the starter into a brief for an agent: state the goal, say how to check it is done, set a limit, give the context, and ask for evidence.',
       'Fix the weekly report.',

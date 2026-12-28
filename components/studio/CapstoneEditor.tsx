@@ -183,7 +183,7 @@ export default function CapstoneEditor({ id }: { id: string }) {
         </p>
       )}
 
-      <fieldset className="sx-form" disabled={locked}>
+      <fieldset className="sx-form" disabled={locked || busy}>
         <legend className="sr-only">Capstone</legend>
 
         <Part title="The project" blurb="What the learner is working towards, and who it suits.">

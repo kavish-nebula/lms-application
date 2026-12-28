@@ -324,7 +324,10 @@ const TASKS: Record<DocSection, Task> = {
 Every task: "prompt" says exactly what to do; "hints": two hints, the first points to the idea, the second narrows it down, neither gives the answer away; "explain": for every kind except choice, two or three sentences on why the answer is the answer (for choice, an empty string); "figure": a picture the task is about where it helps, otherwise kind "none". Fields a kind does not use are empty strings or empty lists. ${FIGURE_RULES}`,
     tokens: 4200,
     apply: (doc, o) => {
-      doc.practice = working(doc, (o.tasks as Json[]).map(toTask).filter(Boolean) as Json[])
+      const tasks = working(doc, (o.tasks as Json[]).map(toTask).filter(Boolean) as Json[])
+      // nothing usable came back: keep the tasks that are there
+      if (!tasks.length) throw new ApiError('The draft had no task that works, so nothing was changed. Try again, or add a note about what you want.', 502)
+      doc.practice = tasks
     },
   },
   scenario: {

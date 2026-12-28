@@ -4,6 +4,8 @@
 
 let n = 0
 const next = (p) => `${p}${++n}`
+/** Call before loading a module's file: its parts then get the same names whichever modules were loaded before it, so an unchanged module is seen as unchanged. */
+export const freshNames = () => void (n = 0)
 
 const blankItem = () => ({
   key: next('i'),
@@ -78,9 +80,9 @@ export const tryIt = (prompt, m, extra = {}) => hands('try', prompt, { mission: 
 
 /**
  * A worked step acted out in a mock chat. head: ['Four words in.', 'Vague out.'].
- * o: { file, parts: [['Reader', 'text'], ...], fresh (how many of the last parts are new), reply, marks: [['✗', 'text']], before: { prompt, reply } }
+ * o: { app (the name on the window), file, parts: [['Reader', 'text'], ...], fresh (how many of the last parts are new), reply, marks: [['✗', 'text']], before: { prompt, reply } }
  */
-export const scene = (head, o) => ({ lead: head[0], punch: head[1], file: o.file, parts: pieces(o.parts), fresh: o.fresh ?? o.parts.length, reply: o.reply, marks: (o.marks ?? []).map(([m, text]) => ({ ok: m === '✓', text })), before: o.before ?? null })
+export const scene = (head, o) => ({ lead: head[0], punch: head[1], app: o.app ?? '', file: o.file, parts: pieces(o.parts), fresh: o.fresh ?? o.parts.length, reply: o.reply, marks: (o.marks ?? []).map(([m, text]) => ({ ok: m === '✓', text })), before: o.before ?? null })
 
 /**
  * One step of a lesson. caption: what is on screen (one or two short sentences).

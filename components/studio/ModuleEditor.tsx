@@ -152,7 +152,8 @@ export default function ModuleEditor({ id }: { id: string }) {
   const errors = issues.filter((i) => i.level === 'error')
   const openComments = rec?.comments.filter((c) => !c.resolved) ?? []
   const locked = rec?.status === 'in_review' || rec?.status === 'archived'
-  const frozen = locked || save === 'conflict' || drafting
+  // also while an action runs: what comes back replaces the page, so anything typed meanwhile would be lost
+  const frozen = locked || save === 'conflict' || drafting || busy
 
   /** Run a review-flow action. Anything typed is saved first. */
   const act = async (body: Record<string, unknown>, done?: string): Promise<boolean> => {

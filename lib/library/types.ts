@@ -192,12 +192,14 @@ export interface SceneDoc {
   /** the headline, in two short lines */
   lead: string
   punch: string
+  /** the name on the window ("Claude Code"); empty means a plain AI chat */
+  app: string
   /** the data attached to the prompt ("214 complaints") */
   file: string
   parts: PromptPart[]
   /** how many of the last parts are new in this scene (the others show as labels) */
   fresh: number
-  /** one line each; "! " marks a weak line and "= " a strong one */
+  /** one line each; "! " marks a weak line, "= " a strong one, "~ " something an agent did and "? " a permission it asks for */
   reply: string
   marks: { ok: boolean; text: string }[]
   /** an earlier prompt and reply to compare with */

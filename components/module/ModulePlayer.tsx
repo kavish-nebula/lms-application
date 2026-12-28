@@ -267,7 +267,7 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
                       ) : (
                         // a new field's version gets clean cards and steps; what the server has saved comes back with it
                         // (the quiz is the same in every version, so answers not sent yet stay)
-                        <Fragment key={s.stage === 'quiz' ? 'quiz' : sector}>
+                        <Fragment key={`${s.stage === 'quiz' ? 'quiz' : sector}-${s.resets}`}>
                           <StageHead d={d} stage={s.stage} headRef={headRef} />
                           {s.stage === 'hook' ? <Hook m={m} d={d} /> : null}
                           {s.stage === 'concept' ? <Concept m={m} d={d} /> : null}
@@ -494,7 +494,8 @@ function Footer({ d, stage, go }: { d: ModulePayload; stage: StageId; go: (st: S
   const prev = stages[i - 1]
   const next = stages[i + 1]
   const done = !!d.progress.done[stage]
-  const all = stages.every((st) => d.progress.done[st])
+  const todo = stages.find((st) => !d.progress.done[st])
+  const all = !todo
   return (
     <footer className="cx-foot">
       <div className="cx-foot-in">
@@ -522,6 +523,14 @@ function Footer({ d, stage, go }: { d: ModulePayload; stage: StageId; go: (st: S
             <span>
               <small>Finished</small>
               Wrap up the module
+            </span>
+            <Svg d={P.arrowR} />
+          </Btn>
+        ) : done && todo ? (
+          <Btn className="cx-btn next" onClick={() => go(todo)}>
+            <span>
+              <small>Still to do</small>
+              {STAGE_LABEL[todo]}
             </span>
             <Svg d={P.arrowR} />
           </Btn>

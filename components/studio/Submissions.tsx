@@ -98,7 +98,7 @@ export function SubmissionQueue() {
 export function SubmissionReview({ id }: { id: string }) {
   const { data, error, missing, reload, setData } = useLoad<SubmissionDetail>(`/api/studio/submissions/${id}`, sapi)
   const [feedback, setFeedback] = useState('')
-  const [rubric, setRubric] = useState<Record<string, boolean>>({})
+  const [marks, setMarks] = useState<{ attempt: number; rows: Record<string, boolean> }>({ attempt: 0, rows: {} })
   const [busy, setBusy] = useState(false)
 
   if (missing)
@@ -112,6 +112,9 @@ export function SubmissionReview({ id }: { id: string }) {
   const s = data.submission
   const final = s.part === 'final'
   const latest = s.attempts.length
+  // the decisions belong to the attempt they were made on: a new one starts blank
+  const rubric = marks.attempt === latest ? marks.rows : {}
+  const mark = (key: string, meets: boolean) => setMarks({ attempt: latest, rows: { ...rubric, [key]: meets } })
   const allMeet = data.rubric.every((r) => rubric[r.key])
   const judged = data.rubric.every((r) => r.key in rubric)
 
@@ -142,7 +145,7 @@ export function SubmissionReview({ id }: { id: string }) {
           <div className="ax-flags">
             <WorkStatus status={s.status} />
             <span className="sx-note">
-              {s.learnerName} · {s.capstoneTitle} · handed in {ago(s.updatedAt)}
+              {s.learnerName} · {s.capstoneTitle} · handed in {ago(s.attempts[latest - 1].at)}
             </span>
           </div>
         </div>
@@ -173,10 +176,10 @@ export function SubmissionReview({ id }: { id: string }) {
                         <p>{r.meets}</p>
                       </div>
                       <div className="ax-tabs" role="group" aria-label={`Decision for: ${r.criterion}`}>
-                        <button aria-pressed={rubric[r.key] === true} onClick={() => setRubric((x) => ({ ...x, [r.key]: true }))}>
+                        <button aria-pressed={rubric[r.key] === true} onClick={() => mark(r.key, true)}>
                           <Svg d={P.check} /> Meets
                         </button>
-                        <button aria-pressed={rubric[r.key] === false} onClick={() => setRubric((x) => ({ ...x, [r.key]: false }))}>
+                        <button aria-pressed={rubric[r.key] === false} onClick={() => mark(r.key, false)}>
                           Needs changes
                         </button>
                       </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { Store, useStore } from '@/lib/store'
 import { nextStage } from './rules'
 import type { AskReply, EventResult, ModuleEvent, ModulePayload, PlayerPrefs, QuizResult, SeeRef, StageId } from './types'
@@ -39,6 +40,8 @@ export interface PlayerUI {
   askOpen: boolean
   asking: boolean
   chat: { id: number; q: string; reply: AskReply | null; error?: string }[]
+  /** goes up when the learner starts the module over, so every card on the page starts over too */
+  resets: number
 }
 
 export const player = new Store<PlayerUI>({
@@ -60,9 +63,25 @@ export const player = new Store<PlayerUI>({
   askOpen: false,
   asking: false,
   chat: [],
+  resets: 0,
 })
 
 export const usePlayer = () => useStore(player)
+
+// what a learner has typed or picked but not finished: a card forgets it when they open another stage or a lesson, this does not
+const drafts = new Map<string, unknown>()
+
+/** State that is still there when the learner comes back to the card, until the page closes or the module is started over. */
+export function useKept<T>(key: string, first: () => T) {
+  const [v, setV] = useState<T>(() => (drafts.has(key) ? (drafts.get(key) as T) : first()))
+  useEffect(() => {
+    drafts.set(key, v)
+  }, [key, v])
+  return [v, setV] as const
+}
+
+/** One card's drafts belong to one module, one version of it and one field. */
+export const draftKey = (d: ModulePayload, what: string) => `${d.module.id}@${d.module.version}/${d.edition?.sector ?? ''}/${what}`
 
 class HttpError extends Error {
   constructor(
@@ -286,8 +305,10 @@ export async function resetPlayer() {
   try {
     const data = await inTurn(() => api<ModulePayload>('', { method: 'DELETE' }, base))
     if (mine !== opened) return
+    drafts.clear()
     player.update((s) => {
       s.data = data
+      s.resets++
       s.view = 'stage'
       s.stage = data.module.stages[0]
       s.topic = 0

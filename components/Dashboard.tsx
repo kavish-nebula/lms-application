@@ -9,6 +9,7 @@ import { orbi } from '@/lib/orbi'
 import { esc } from '@/lib/env'
 import { openBrainGames } from '@/components/loader/boot'
 import { api } from '@/lib/library/http'
+import { useLoad } from '@/lib/library/use-load'
 import type { PathPayload } from '@/lib/library/types'
 import { Ic, css } from './Ic'
 
@@ -79,6 +80,17 @@ async function sessionStart(): Promise<{ href: string; say: string }> {
   return { href: '/path', say: p && !p.capstone ? 'Choose a goal project and I’ll line up your modules.' : 'Here’s your path.' }
 }
 
+/** The goal project they chose and how far they are, or what a goal project is for. */
+function PathLine() {
+  const { data } = useLoad<PathPayload>('/api/path')
+  if (!data?.capstone) return <span>Pick a goal project and get the modules that lead to it, in order, fitted to your week.</span>
+  return (
+    <span>
+      {data.capstone.title}: {data.stats.done} of {data.stats.total} modules done.
+    </span>
+  )
+}
+
 /** One renderer for the full dashboard page and the compact drawer. */
 export default function Dashboard({ compact }: { compact: boolean }) {
   const S = useStore(store)
@@ -92,7 +104,7 @@ export default function Dashboard({ compact }: { compact: boolean }) {
       <span className="logo wm" aria-hidden="true" />
       <div>
         <div className="k">Focused session</div>
-        <h3>Help with {S.goalText}</h3>
+        <h3>Help with {S.goalText || S.chips.map((c) => c.label.toLowerCase()).join(', ')}</h3>
         <div className="chips">
           {S.chips.map((c) => (
             <span key={c.label} className="chip sm">
@@ -214,7 +226,7 @@ export default function Dashboard({ compact }: { compact: boolean }) {
         </Link>
       </div>
       <div className="wk-foot" style={{ marginTop: 0, alignItems: 'center', gap: 16 }}>
-        <span>Pick a goal project and get the modules that lead to it, in order, fitted to your week.</span>
+        <PathLine />
         <Link href="/path" className="btn" style={{ flex: 'none', textDecoration: 'none' }}>
           Open my path <Ic paths={ARROW_P} strokeWidth={2} />
         </Link>

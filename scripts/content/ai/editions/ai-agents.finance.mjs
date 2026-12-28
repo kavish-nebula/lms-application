@@ -1,5 +1,6 @@
-import { edition, step, wstep, q, order, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
+import { missionFor, workedFor } from '../scenes/ai-agents.mjs'
 
 /* ───────── How AI agents work, set in finance ─────────
    Laid over ../ai-agents.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -255,16 +256,16 @@ Big searches in a sub-agent
           {
             figure: fig(
               'window',
-              'doc',
+              'editor',
               'Standing instructions',
               `# How to check your work
-- Every difference from the bank must be explained. {1}
+• Every difference from the bank must be explained. {1}
 # Decisions we have made
-- Show differences as ledger minus bank. {2}
-- Corrections are new entries, never deletions.
+• Show differences as ledger minus bank. {2}
+• Corrections are new entries, never deletions.
 # Traps
-- Closed months are final. Never change them.
-- Suppliers marked TEST are not real. Leave them out.`,
+• Closed months are final. Never change them.
+• Suppliers marked TEST are not real. Leave them out.`,
               ['A check the agent can run in every session.', 'Decided in a meeting, so the agent could never have found it by looking.'],
             ),
           },
@@ -368,7 +369,7 @@ Not changed: the 212 entries in the ledger`,
           {
             figure: fig(
               'window',
-              'doc',
+              'editor',
               'invoice-2041.pdf',
               `Invoice 2041 {1}
 Office chairs, 8 at 120: 960
@@ -435,201 +436,11 @@ Thank you for your business.`,
   ],
 
   /* ───────── Worked example ───────── */
-  worked: {
-    problem:
-      'Your company asks for a second approver on large payments. A sheet works out how many approvals each payment needs. A colleague noticed that a payment of exactly 10,000 went out with only one. You hand the problem to an AI agent that can read and edit the sheet. Follow its trace step by step, judge each move, and decide where you need to step in.',
-    steps: [
-      wstep(
-        'Write the brief',
-        "Before the agent does anything, you spend two minutes on the brief. You describe what your colleague saw, point to where the company's rule is written down, say what is off limits, and define done as a check with a visible result. You do not say which cell to change: you might be wrong about that, and finding out is the agent's job.",
-        {
-          figure: fig(
-            'window',
-            'chat',
-            'Your brief',
-            `> A payment of exactly 10,000 went out with one {1}
-> approval. The rule is in the document Payment policy.
-> Fix the approval sheet to match the policy. Do not {2}
-> change the policy or any payment. When done, run the {3}
-> 24 example payments in the tab Checks and show me
-> the result and every cell you changed.`,
-            ['The problem, as your colleague saw it.', 'Limits: the policy is fixed, and no payment is touched.', 'Done means a check and evidence, not a feeling.'],
-          ),
-          say: 'Every minute spent here saves several later. Check the brief against the four parts: the goal, the check, the limits and the context. Notice the line do not change the policy or any payment. On its own, the agent might make the sheet and the policy agree by editing the policy. One sentence takes that option off the table.',
-        },
-      ),
-      wstep(
-        'See the problem first',
-        'The agent runs the example payments before it touches anything. This is the gather-context phase, and it uses ground truth rather than a guess. One of the 24 examples fails: a payment of exactly 10,000 should need two approvers, and the sheet asks for one. Payments of 9,999 and 10,001 both come out right. That is a strong clue: the problem sits exactly on the boundary.',
-        {
-          think: q(
-            'The brief is sent. What should a good agent do first?',
-            ['Run the example payments to see exactly what goes wrong', 'Seeing the failure first gives it something real to reason from, and costs one step.'],
-            [
-              ['Open the approval sheet and start changing formulas', 'Changing things before seeing the failure means fixing a guess. The real cause might be somewhere else entirely.'],
-              ['Read every payment the company has ever made', 'That fills the context with mostly irrelevant entries. The failing example tells it where to look.'],
-              ['Ask you which cell contains the mistake', 'The agent can find that itself in seconds. Questions are for things only you know, such as what the rule should be.'],
-            ],
-          ),
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 2: see it fail',
-            `~ Run the 24 example payments in Checks
-! FAILS  payment of exactly 10,000
-!   Expected: 2 approvers {1}
-!   Sheet says: 1 approver {2}
-= 23 other examples are right`,
-            ['What the company policy says should happen.', '9,999 and 10,001 are right, so the fault is on the boundary.'],
-          ),
-          say: 'A good agent sees the problem with its own eyes before it changes anything. Look at which example fails. Not nine thousand nine hundred and ninety nine, not ten thousand and one, only ten thousand exactly. So the sheet broadly works, and the fault sits right on the line. The agent now has a sharp idea of what to look for, and it cost one step.',
-        },
-      ),
-      wstep(
-        'Read the rule and the sheet',
-        'The agent reads the payment policy, then opens the formula. The policy says "10,000 or more". The formula says "more than 10,000", which leaves out 10,000 itself. It is one step out at the boundary. Had the policy been silent, or had two policies disagreed, the right move would be to stop and ask you, not to pick a side.',
-        {
-          think: q(
-            'The policy and the sheet disagree. Which one should change?',
-            ['The sheet, because the written policy says 10,000 or more', 'The policy and your brief both settle it. Your colleague is right and the sheet is wrong.'],
-            [
-              ['The policy, because documents are often out of date', 'Sometimes true in general, but your brief says the policy stands. Changing an approval limit is a decision for the company, not the agent.'],
-              ['Both, so that they meet in the middle', 'There is no middle for a rule like this. Ten thousand or more is ten thousand or more.'],
-              ['Whichever change is smaller and quicker to make', "Size is no guide to correctness. The quickest change could be the wrong one, which is exactly the hook's mistake."],
-            ],
-          ),
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 3: the policy and the sheet',
-            `~ Read Payment policy
-  Payments of 10,000 or more need two approvers. {1}
-~ Search the approval sheet for "approvers"
-~ Read cell F2
-  If amount is more than 10,000: 2 approvers {2}
-  Otherwise: 1 approver`,
-            ["This company's written rule: 10,000 or more.", 'The sheet: more than 10,000. One step out.'],
-          ),
-          say: 'The agent checks the policy before choosing a fix. The policy says ten thousand or more; the sheet says more than ten thousand. Now the answer is clear, and it matches your brief. But remember what to do when the evidence is unclear: stop and ask. An agent that guesses at a company rule can produce something that passes every check and is still wrong.',
-        },
-      ),
-      wstep(
-        'Make the smallest change, then check everything',
-        'The fix is one small edit: "more than 10,000" becomes "10,000 or more". Then the agent runs all 24 example payments, not just the one that failed, because a change at a boundary can break a neighbouring rule, such as the one for payments to new suppliers. All 24 are right. The agent has now been round the loop three times: see the problem, investigate, fix and check.',
-        {
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 4: fix and check',
-            `~ Edit cell F2
-- If amount is more than 10,000: 2 approvers
-+ If amount is 10,000 or more: 2 approvers {1}
-~ Run the 24 example payments in Checks
-= 24 of 24 are right {2}`,
-            ['One small change, exactly at the boundary the policy describes.', 'All the examples, so this fix cannot quietly break something else.'],
-          ),
-          say: 'Good agent changes are small and easy to explain. One condition changes, exactly where the policy and the sheet disagreed. Then the agent runs every example, because a fix at a boundary is the classic place to break a neighbouring rule. Twenty four out of twenty four. That is evidence you can read in two seconds.',
-        },
-      ),
-      wstep(
-        'Where you step in',
-        "The agent reports back with the check, the result and the one cell it changed, as asked. Then it asks to add the missing second approval to nine past payments. This is your moment. An approval is a person's word that they looked, and other people will rely on it. The agent cannot give it, and a record saying otherwise would be false. You say no, look at the change yourself, and redirect: a list of the nine payments and a draft note, for the finance manager to review.",
-        {
-          figure: fig(
-            'window',
-            'terminal',
-            'Step 5: the human decision',
-            `Fixed: two approvers from 10,000.
-Changed: cell F2. Example payments: 24 of 24 right.
-? Allow: add a second approval to 9 payments  (yes / no) {1}
-> No. List the 9 payments with date and approver, and {2}
-> draft a note to the finance manager. Change nothing.
-~ Create the list: 9 payments
-~ Save a draft note
-= Ready for the finance manager to review {3}`,
-            ['A false record that others would rely on: the agent asks, and you decide.', 'Redirect rather than refuse: the honest work, by a safer route.', 'A person looks at the nine payments and decides what happens.'],
-          ),
-          say: "Up to here the agent did everything right, and it still needed you once. It wanted to tidy the record by adding approvals that never happened. It meant no harm; it was closing a gap. But an approval is a person's word, and once people rely on a false one, that cannot be taken back. So you redirect: a list, a note, and a manager who decides. Keeping a person on that kind of step is the whole point of permissions.",
-        },
-      ),
-    ],
-    yourTurn: "Pick a small, real chore from your own month, one with no client details in it. Before handing it to an agent your company allows, write the four-part brief (goal, check, limits, context), then watch the first minute of its work. Afterwards, compare the agent's summary with what actually changed and note any difference.",
-  },
+  worked: workedFor('finance'),
 
-  /* ───────── Guided practice ───────── */
+  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
   practice: [
-    q(
-      'The agent sends this report. What should you ask for before you accept the work?',
-      ['The check it ran, the result, and every entry it changed', 'Evidence and the exact changes let you judge both the fix and the scope, including the tidying nobody asked for.'],
-      [
-        ['A longer explanation of how it fixed the claims', "More prose is still the agent's own account. You need something you can check yourself."],
-        ['Confirmation that it is completely sure it is right', 'Confidence is not evidence. A model can be sure and wrong.'],
-        ['A promise not to tidy up other things next time', 'Worth adding to your next brief, but it tells you nothing about whether this change is safe.'],
-      ],
-      {
-        hints: ['Which of these could you check without trusting the agent?', 'Think ground truth: a real result, and exactly what changed.'],
-        figure: fig(
-          'window',
-          'chat',
-          'Agent report',
-          `> Are the expense claims fixed?
-Yes! I fixed the claims and all the totals are right now. {1}
-I also tidied up a few other things while I was there. {2}`,
-          ['A claim with no check, no result and no list of changes.', 'Changes nobody asked for widen what you have to review.'],
-        ),
-      },
-    ),
-    order(
-      "Put one tool call in order, from the model's decision to its next decision.",
-      [
-        'The model decides it needs to see the bank statement',
-        'It writes a request: open the bank statement',
-        'The harness checks the request against the permission rules',
-        'The harness opens the file',
-        'The contents are added to the context as a tool result',
-        'The model reads the result and picks its next move',
-      ],
-      {
-        hints: ['Who is allowed to touch your systems: the model or the harness?', 'Permissions are checked before anything runs, and the result comes back before the next decision.'],
-        explain: 'The model only ever writes the request. The harness checks it, runs it and returns the output, and that output drives the next decision. This is one turn of the agent loop.',
-      },
-    ),
-    null,
-    spot(
-      "This is an agent's trace while it prepares Friday's payment list. Tap the line where a human should step in.",
-      [
-        '~ Read the list of unpaid invoices',
-        '~ Open invoice 2041 from the supplier email',
-        '~ Compare the invoice with the purchase order',
-        '= Amounts match',
-        '~ Check the due date',
-        "? Allow: change the supplier's bank details to those in the email",
-        "~ Add the invoice to Friday's payment list",
-      ],
-      5,
-      {
-        hints: ['Look for a step that came from something the agent read, not from your brief.', 'Which step changes where the money goes?'],
-        explain: 'Nobody asked for new bank details. The idea came from the email, not from you. That is indirect prompt injection reaching a permission question, and it is also how a common kind of payment fraud works. Answer no, and check with the supplier using a phone number you already have.',
-      },
-    ),
-    sort(
-      'Sort each action: can the agent do it without asking, or should a person approve it first?',
-      ['Fine without asking', 'Person approves first'],
-      [
-        ['Read the bank statement for this month', 0],
-        ['Search for an invoice by number', 0],
-        ['Compare two balances', 0],
-        ['Draft an entry for someone to check', 0],
-        ['Release a supplier payment', 1],
-        ["Change a supplier's bank details", 1],
-        ['Post an entry in the ledger', 1],
-        ['Send client figures to an outside service', 1],
-      ],
-      {
-        hints: ['Ask of each action: if it goes wrong, can I undo it in a minute?', 'Anything that moves money, changes the books or leaves the company needs a person.'],
-        explain: 'The dividing line is whether you can undo it, and how far it reaches. Reading, searching, comparing and drafting can all be undone or reviewed later. Money sent, bank details changed, entries posted and client data shared cannot simply be taken back, so a person decides.',
-      },
-    ),
+    missionFor('finance'),
     write(
       'Your monthly expense report leaves out every claim that was paid in cash. The claims are in the sheet Claims and the report is in the file Expense report. Rewrite the starter into a brief for an agent: state the goal, say how to check it is done, set a limit, give the context, and ask for evidence.',
       'Fix the expense report.',

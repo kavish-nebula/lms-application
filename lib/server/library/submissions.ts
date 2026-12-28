@@ -7,7 +7,7 @@ import { learners } from '@/lib/server/store'
 import { Collection } from './files'
 import { cleanText } from './clean'
 import { liveCapstone } from './capstones'
-import { liveModules } from './modules'
+import { liveModules, selfReviewAllowed } from './modules'
 import { buildPath } from '@/lib/library/path'
 import { logEvent } from './log'
 
@@ -119,7 +119,7 @@ export async function submissionDetail(id: string): Promise<SubmissionDetail> {
 }
 
 /** Accept a submission or ask for changes. Accepting the final project issues the certificate. */
-export async function reviewSubmission(by: string, id: string, raw: { status?: unknown; feedback?: unknown; rubric?: unknown; attempt?: unknown }): Promise<SubmissionDetail> {
+export async function reviewSubmission(by: string, reviewer: string, id: string, raw: { status?: unknown; feedback?: unknown; rubric?: unknown; attempt?: unknown }): Promise<SubmissionDetail> {
   const status = raw.status === 'meets' || raw.status === 'needs_changes' ? raw.status : null
   if (!status) throw new ApiError('Choose “meets the bar” or “needs changes”.')
   const feedback = cleanText(raw.feedback, 3000)
@@ -127,11 +127,13 @@ export async function reviewSubmission(by: string, id: string, raw: { status?: u
 
   const before = await submissions.get(id)
   if (!before) throw new ApiError('There is no such submission.', 404)
+  if (before.learnerId === reviewer && !selfReviewAllowed()) throw new ApiError('Your own work is reviewed by someone else.', 403)
   const cap = await liveCapstone(before.capstoneId)
   const rows = before.part === 'final' ? (cap?.doc.rubric ?? []) : []
   const given = raw.rubric && typeof raw.rubric === 'object' && !Array.isArray(raw.rubric) ? (raw.rubric as Record<string, unknown>) : {}
   const rubric: Record<string, boolean> = {}
-  for (const r of rows) rubric[r.key] = given[r.key] === true
+  // only the rows the reviewer decided on: the learner is not told that a row nobody judged needs changes
+  for (const r of rows) if (typeof given[r.key] === 'boolean') rubric[r.key] = given[r.key] as boolean
   if (status === 'meets' && rows.some((r) => !rubric[r.key])) throw new ApiError('Every rubric row has to meet the bar before the project can be accepted. Otherwise, ask for changes.')
 
   // an accepted final whose certificate did not get written (a crash at the wrong moment) is finished here

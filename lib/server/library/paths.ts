@@ -113,10 +113,11 @@ async function journey(lid: string | null): Promise<Journey | null> {
   if (!cap) return null
   const lib = await library()
 
-  // the capstone was republished, a module on the plan was unpublished, or one now needs a module that is not on it: rebuild the plan (progress is per module, so nothing is lost)
+  // the capstone was republished, or a module was archived, restored or given other prerequisites: rebuild the plan (progress is per module, so nothing is lost)
   let plan = rec.path
-  if (plan.capstoneVersion !== cap.version || plan.moduleIds.some((id) => !lib.byId.get(id)?.doc.labels.prerequisites.every((p) => !lib.ids.has(p) || plan.moduleIds.includes(p)))) {
-    const fresh = { ...planFor(cap, lib.mods), createdAt: plan.createdAt }
+  const now = planFor(cap, lib.mods)
+  if (plan.capstoneVersion !== cap.version || plan.moduleIds.join() !== now.moduleIds.join()) {
+    const fresh = { ...now, createdAt: plan.createdAt }
     rec = (
       await learners.update(lid, (r) => {
         if (r.path?.capstoneId === cap.id) r.path = fresh
@@ -190,7 +191,9 @@ export async function capstoneFor(lid: string | null, capstoneId: string): Promi
   if (!cap) throw new ApiError('There is no such goal project.', 404)
   const j = await journey(lid)
   const mine = j?.cap.id === cap.id ? j : null
-  if (cap.archived && !mine) throw new ApiError('That goal project is not available.', 404)
+  // someone who finished it, then chose another goal, can still open it
+  const kept = cap.archived && !mine && lid ? await getCertificate(certificateId(lid, cap.id)) : null
+  if (cap.archived && !mine && !kept) throw new ApiError('That goal project is not available.', 404)
 
   const lib = await library()
   const rec = mine?.rec ?? (lid ? await learners.get(lid) : null)
@@ -203,11 +206,13 @@ export async function capstoneFor(lid: string | null, capstoneId: string): Promi
   // `fields` is how the Studio targets a project; learners do not need it
   const doc = { title: c.title, summary: c.summary, brief: c.brief, topic: c.topic, level: c.level, estimateHours: c.estimateHours, milestones: c.milestones, deliverables: c.deliverables, rubric: c.rubric, submission: c.submission }
   const cert = rec ? certificateId(rec.id, cap.id) : ''
+  // the learner id stays on the server
+  const shown = (w: Submission | null) => w && { ...w, learnerId: '' }
   return {
     capstone: { id: cap.id, version: cap.version, doc },
     onPath: !!mine,
-    milestones: mine ? mine.milestones : cap.doc.milestones.map((m) => ({ key: m.key, title: m.title, detail: m.detail, moduleIds: m.moduleIds.filter((id) => lib.ids.has(id)), open: false, submission: null, work: null })),
-    final: { open: !!mine?.finalOpen, work: mine?.finalWork ?? null, certificateId: cert && (await getCertificate(cert)) ? cert : null },
+    milestones: mine ? mine.milestones.map((m) => ({ ...m, work: shown(m.work) })) : cap.doc.milestones.map((m) => ({ key: m.key, title: m.title, detail: m.detail, moduleIds: m.moduleIds.filter((id) => lib.ids.has(id)), open: false, submission: null, work: null })),
+    final: { open: !!mine?.finalOpen, work: shown(mine?.finalWork ?? null), certificateId: cert && (await getCertificate(cert)) ? cert : null },
     modules,
   }
 }
