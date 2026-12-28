@@ -1,5 +1,6 @@
 import { checkModule, gapsOf } from './rules'
-import type { EditionDoc, EditionRow, FigureDoc, Issue, ItemDoc, MissionDoc, ModuleDoc, PromptPart, SceneDoc } from './types'
+import { paneText } from './screen'
+import type { EditionDoc, EditionRow, FigureDoc, GuideDoc, Issue, ItemDoc, MissionDoc, ModuleDoc, PromptPart, SceneDoc } from './types'
 
 /* ───────── Laying a field's edition over the core module ─────────
    Pure functions, shared by the server, the Studio and the content checker.
@@ -23,6 +24,8 @@ function itemShape(it: ItemDoc | null): string {
       return `write:${it.criteria.length}`
     case 'try':
       return `try:${it.mission?.parts.length ?? 0}:${it.mission?.looks.length ?? 0}`
+    case 'do':
+      return `do:${it.guide?.steps.length ?? 0}`
     case 'code':
       return `code:${it.checks.length}`
     default:
@@ -148,8 +151,17 @@ const figText = (f: FigureDoc | null) => (f ? `[Picture: ${f.title}]\n${f.body.r
 const partsText = (parts: PromptPart[]) => parts.map((p) => `${p.label}: ${p.text}`).join('\n')
 const missionText = (m: MissionDoc | null) =>
   m ? `Rough prompt: ${m.rough}\n${m.dataLabel}:\n${m.data}\nPieces to add:\n${partsText(m.parts)}\nLook for: ${m.looks.join(' / ')}\nSample reply, rough: ${m.sampleRough}\nSample reply, upgraded: ${m.sampleBetter}` : ''
+const guideText = (g: GuideDoc | null) =>
+  g
+    ? [
+        `Done in: ${g.tool}, about ${g.minutes} minutes\nYou need: ${g.need.join(' / ')}\n${g.links.map((l) => `${l.label}: ${l.url}`).join('\n')}`,
+        ...g.steps.map((s, i) => [`${i + 1}. ${s.title}`, s.body, s.copy && `Copies: ${s.copy}`, s.file && `File ${s.file.name}:\n${s.file.text}`, s.pane && `${s.recorded ? 'Recorded run' : 'Shown'}: ${paneText(s.pane)}`, s.stuck && `If it looks different: ${s.stuck}`].filter(Boolean).join('\n')),
+        `Without the tool: ${g.sample}`,
+        `Closing question: ${g.ask}\nRight: ${g.accept.join(', ')}\n${g.near.map((n) => `Near miss ${n.any.join(', ')}: ${n.say}`).join('\n')}`,
+      ].join('\n')
+    : ''
 const sceneText = (s: SceneDoc | null | undefined) =>
-  s ? `[Scene: ${s.lead} ${s.punch}]\n${[s.app, s.file].filter(Boolean).join(': ')}\n${partsText(s.parts)}\nReply:\n${s.reply}\n${s.marks.map((m) => `${m.ok ? '✓' : '✗'} ${m.text}`).join('\n')}${s.before ? `\nCompared with: ${s.before.prompt}\n${s.before.reply}` : ''}` : ''
+  s ? `[Scene: ${s.lead} ${s.punch}]\n${[s.app, s.file].filter(Boolean).join(': ')}\n${partsText(s.parts)}\nReply:\n${s.reply}\n${(s.panes ?? []).map((p) => `${paneText(p)}\n`).join('')}${s.marks.map((m) => `${m.ok ? '✓' : '✗'} ${m.text}`).join('\n')}${s.before ? `\nCompared with: ${s.before.prompt}\n${s.before.reply}` : ''}` : ''
 
 function itemText(it: ItemDoc | null): string {
   if (!it) return ''
@@ -164,6 +176,8 @@ function itemText(it: ItemDoc | null): string {
             ? it.lines.map((l, i) => `${it.buckets[it.sortKey[i]]}: ${l}`).join('\n')
             : it.kind === 'try'
               ? missionText(it.mission)
+              : it.kind === 'do'
+              ? guideText(it.guide)
               : it.kind === 'code'
               ? `Starts with:\n${it.starter}\nChecks: ${JSON.stringify(it.checks)}\nA solution:\n${it.solution}`
               : it.lines.map((l, i) => `${i + 1}. ${l}${it.kind === 'spot' && i === it.target ? '  ← the answer' : ''}`).join('\n')

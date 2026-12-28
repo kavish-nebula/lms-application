@@ -79,6 +79,8 @@
 .cx-btn.sm { min-height: 40px; padding: 0 18px; font-size: 14px; }
 .cx-btn.ghost { background: var(--panel-solid); color: var(--ink) !important; border-color: var(--line); box-shadow: none; }
 .cx-btn.ghost:hover:not(:disabled) { border-color: var(--primary); box-shadow: 0 8px 20px -14px var(--glow); }
+/* a button's own shadow would hide the keyboard ring, and the ring's corners would square a round button */
+.cx .cx-btn:focus-visible:not(:disabled) { box-shadow: var(--focus); border-radius: 99px; }
 .cx-link { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2) !important; font-size: 14px; font-weight: 500; transition: background-color .2s, color .2s; }
 .cx-link svg { width: 16px; height: 16px; }
 .cx-link:hover:not(:disabled) { background: var(--panel-2); color: var(--ink) !important; }
@@ -433,7 +435,7 @@
   .cx-pct.cx-only-m { display: inline !important; }
   .cx-only-d { display: none !important; }
   .cx ~ .nova, .cx.collapsed ~ .nova { left: 12px; bottom: 84px; }
-  .cx.side-open ~ .nova { opacity: 0; pointer-events: none; }
+  .cx.side-open ~ .nova { opacity: 0; --hit: none; }
 }
 @media (max-width: 640px) {
   .cx-draft { display: none; }

@@ -361,7 +361,7 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 
 /* ───────── Fixes from the end-to-end review ───────── */
 /* Orbi steps back while a dialog or the cheat sheet is open, and never sits on a toast */
-.cx:has(.ax-dialog-scrim, .mx-sheet, .sx-panel) ~ .nova { opacity: 0; pointer-events: none; }
+.cx:has(.ax-dialog-scrim, .mx-sheet, .sx-panel) ~ .nova { opacity: 0; --hit: none; }
 @media (max-width: 1023px) { .ax:has(~ .nova) .ax-toasts { bottom: 100px; } }
 /* the player's settings panel fits a phone */
 @media (max-width: 480px) {
@@ -462,13 +462,8 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 /* a button brought into view (by Tab, or by the browser) stops above the sticky stage bar, not under it */
 .mx .cx-main { scroll-padding-top: 76px; scroll-padding-bottom: 110px; }
 
-/* Orbi: only his body (and his bubble while it shows) takes clicks. The box that holds the hidden bubble
-   is about 400px wide and used to swallow clicks on buttons beside him. */
 /* Orbi sits over the start of the quiz bar until the screen is wide: leave the count of answers in view */
 @media (max-width: 1500px) { .cx:has(~ .nova) .cx-submit { padding-left: 84px; } }
-.cx ~ .nova.in { pointer-events: none; }
-.cx ~ .nova.in .bot-btn { pointer-events: auto; }
-.cx ~ .nova.in .bubble.show { pointer-events: auto; }
 
 /* ───────── Sound: narration, listening through a lesson, the audio overview, focus music ───────── */
 .mx-labrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
@@ -588,8 +583,8 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .mx-eq i, .mx-waiting::before { animation: none; } }
 /* Orbi steps up out of the way while the overview player is open, and hides behind a long transcript */
 .cx:has(.mx-dock) ~ .nova { bottom: 200px; }
-.cx:has(.mx-dock.tall) ~ .nova { opacity: 0; pointer-events: none; }
-@media (max-width: 1023px) { .cx:has(.mx-dock) ~ .nova, .cx.collapsed:has(.mx-dock) ~ .nova { opacity: 0; pointer-events: none; } }
+.cx:has(.mx-dock.tall) ~ .nova { opacity: 0; --hit: none; }
+@media (max-width: 1023px) { .cx:has(.mx-dock) ~ .nova, .cx.collapsed:has(.mx-dock) ~ .nova { opacity: 0; --hit: none; } }
 /* writing is prose, not code: a light page instead of the dark editor */
 .mx-write .mx-editor { background: var(--panel-solid); border-color: var(--line); }
 .mx-write .mx-editor > span { background: var(--panel-2); color: var(--muted); border-bottom: 1px solid var(--hair); }

@@ -1,6 +1,6 @@
 import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
-import { missionFor, workedFor } from '../scenes/claude-code.mjs'
+import { taskFor, workedFor } from '../scenes/claude-code.mjs'
 
 /* ───────── Claude Code, set in healthcare ─────────
    Laid over ../claude-code.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -440,9 +440,9 @@ $ claude
   /* ───────── Worked example ───────── */
   worked: workedFor('health'),
 
-  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+  /* ───────── Guided practice: first in Claude Code itself, then written from scratch ───────── */
   practice: [
-    missionFor('health'),
+    taskFor('health'),
     write(
       'The clinic\'s room-booking page has no CLAUDE.md. Write a short one (6 to 12 lines). What you know: npm test runs all the tests, and npx vitest run with a file name runs just one file. npm run lint finds untidy code. The folder cleaning/ holds the signed cleaning records and must never be changed. The tests need the practice database, which npm run testdb starts. The page itself is in the folder web/.',
       `# CLAUDE.md

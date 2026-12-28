@@ -1,6 +1,6 @@
 import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
-import { missionFor, workedFor } from '../scenes/ai-agents.mjs'
+import { taskFor, workedFor } from '../scenes/ai-agents.mjs'
 
 /* ───────── How AI agents work, set in finance ─────────
    Laid over ../ai-agents.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -438,9 +438,9 @@ Thank you for your business.`,
   /* ───────── Worked example ───────── */
   worked: workedFor('finance'),
 
-  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+  /* ───────── Guided practice: first with a real agent, then written from scratch ───────── */
   practice: [
-    missionFor('finance'),
+    taskFor('finance'),
     write(
       'Your monthly expense report leaves out every claim that was paid in cash. The claims are in the sheet Claims and the report is in the file Expense report. Rewrite the starter into a brief for an agent: state the goal, say how to check it is done, set a limit, give the context, and ask for evidence.',
       'Fix the expense report.',

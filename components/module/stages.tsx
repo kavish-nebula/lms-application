@@ -11,6 +11,8 @@ import { Figure } from './figure'
 import { OverviewCard } from './listen'
 import { LessonSteps, Slides, slidesFor } from './slides'
 import { EditionStrip, SeeButton } from './adapt'
+import { Guide } from './guide'
+import { HelpLinks, Hints } from './help'
 import { Mission } from './mission'
 import { WorkedScenes } from './scenes'
 
@@ -392,7 +394,7 @@ export function Practice({ m, d }: { m: PublicModule; d: ModulePayload }) {
       {m.practice.items.map((it, i) => (
         // "Practise again" clears a task on the server; the new key gives it a clean card here too
         <Rise key={`${it.stepId}-${runs}-${d.edition?.sector ?? ''}`}>
-          {it.mission ? <Mission d={d} it={it} n={i + 1} /> : <ItemCard d={d} it={it} n={i + 1} label={`Task ${i + 1}`} />}
+          {it.guide ? <Guide d={d} it={it} n={i + 1} /> : it.mission ? <Mission d={d} it={it} n={i + 1} /> : <ItemCard d={d} it={it} n={i + 1} label={`Task ${i + 1}`} />}
         </Rise>
       ))}
       {mp.done.practice ? (
@@ -435,7 +437,6 @@ export function ItemCard({ d, it, n, label, note, outcome }: { d: ModulePayload;
   const [lastTry, setLastTry] = useKept<ItemResult | null>(kept('result'), () => null)
   // finished items get their feedback from the server on every load; a wrong try's feedback is kept here
   const res = rv.items[it.stepId] ?? lastTry
-  const hints = rv.hints[it.stepId] ?? []
   const finished = !!(st?.correct || st?.revealed)
   const kind = it.kind
   // what the learner has built so far, per kind
@@ -531,43 +532,13 @@ export function ItemCard({ d, it, n, label, note, outcome }: { d: ModulePayload;
           </motion.div>
         ) : null}
       </AnimatePresence>
-      {hints.length ? (
-        <ul className="cx-hints">
-          {hints.map((h, i) => (
-            <motion.li key={i} variants={pop} initial="hidden" animate="show">
-              <Svg d={P.hint} />
-              <span>
-                <small>Hint {i + 1}</small>
-                <T s={h} as="span" />
-              </span>
-            </motion.li>
-          ))}
-        </ul>
-      ) : null}
+      <Hints d={d} it={it} />
       {!finished ? (
         <div className="cx-itemact">
           <Btn className="cx-btn sm" disabled={!ready || busy || now === tried} onClick={check}>
             {kind === 'code' ? 'Check my page' : kind === 'write' ? 'Check my writing' : outcome ? 'See what happens' : 'Check answer'}
           </Btn>
-          {hints.length < it.hintCount ? (
-            st?.tries ? (
-              <button className="cx-link" disabled={busy} onClick={() => send({ type: 'hint', itemId: it.stepId })}>
-                <Svg d={P.hint} /> {hints.length ? 'Another hint' : 'Show a hint'}
-              </button>
-            ) : (
-              <small className="cx-tries">Hints open after your first try</small>
-            )
-          ) : null}
-          {(st?.tries ?? 0) >= 2 ? (
-            <button className="cx-link" disabled={busy} onClick={() => send({ type: 'reveal', itemId: it.stepId })}>
-              Show the answer
-            </button>
-          ) : null}
-          {st?.tries ? (
-            <small className="cx-tries">
-              {st.tries} {st.tries === 1 ? 'try' : 'tries'}
-            </small>
-          ) : null}
+          <HelpLinks d={d} it={it} />
         </div>
       ) : null}
     </fieldset>

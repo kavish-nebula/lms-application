@@ -885,7 +885,7 @@ body[data-step="-1"] .dash-btn, body[data-step="7"] .dash-btn, body[data-step="8
 /* ───────────── Mascot: Orbi, a small hover-bot guide ─────────────
    Moods are classes on .nova: talking · happy · think · waving   */
 /* the docked guide stays out of sight on the welcome page and on "Meet Orbi", where the big Orbi is on stage */
-body[data-step="-1"] .nova, body[data-step="0"] .nova { opacity: 0 !important; transform: translateY(30px) !important; pointer-events: none !important; }
+body[data-step="-1"] .nova, body[data-step="0"] .nova { opacity: 0 !important; transform: translateY(30px) !important; pointer-events: none !important; --hit: none; }
 .nova {
   position: fixed; left: 20px; bottom: 16px; z-index: 200;
   display: flex; align-items: flex-end; gap: 4px;
@@ -893,7 +893,10 @@ body[data-step="-1"] .nova, body[data-step="0"] .nova { opacity: 0 !important; t
   transition: opacity .6s, transform .8s cubic-bezier(.2,1.3,.4,1);
   pointer-events: none;
 }
-.nova.in { opacity: 1; transform: none; pointer-events: auto; }
+/* Only his body, and his bubble while it shows, take clicks. The box also holds the hidden bubble: it is
+   about 300px wide and would swallow clicks on buttons beside him. Places that hide Orbi set --hit to none. */
+.nova.in { opacity: 1; transform: none; pointer-events: none; --hit: auto; }
+.nova.in .bot-btn, .nova.in .bubble.show { pointer-events: var(--hit); }
 .bot-btn { position: relative; width: 84px; height: 92px; padding: 0; border: 0; background: none; cursor: pointer; flex: none; border-radius: 24px; }
 /* unread tip: Orbi held a line back so it wouldn't cover the page */
 .bot-btn::after { content: ""; position: absolute; top: 4px; right: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--bg); opacity: 0; transform: scale(.3); transition: opacity .25s, transform .35s cubic-bezier(.3,1.6,.5,1); }

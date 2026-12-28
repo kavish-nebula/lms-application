@@ -4,17 +4,18 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, useReducedMotion, type Variants } from 'motion/react'
 import { send, usePlayer } from '@/lib/library/client'
 import { wordCount } from '@/lib/library/mission'
-import type { ModulePayload, PromptPart, PublicItem, PublicModule, SceneDoc } from '@/lib/library/types'
+import { linesOf, paneText } from '@/lib/library/screen'
+import type { ModulePayload, PublicItem, PublicModule, SceneDoc } from '@/lib/library/types'
 import { NarrateButton } from './hands'
-import { Btn, I, P, Rise, SPRING, Svg, T } from './kit'
+import { Btn, I, P, Rise, Svg, T } from './kit'
+import { actMs, BUILD, EASE, KeptPanes, Line, MARKS, REPLY, Screen, THINKING, TITLE, TOOL_NAME } from './screen'
 
 /* ───────── The worked example, acted out ─────────
-   Each worked step is one scene: a headline lands, the prompt builds in a
-   draft, it is sent, the reply arrives and marks land on it. Everything is in
-   place from the start and only fades in, so nothing jumps. The moving parts
-   are hidden from screen readers, which get the same scene as plain text. */
-
-const EASE = [0.22, 1, 0.36, 1] as const
+   Each worked step is one scene, played in a drawing of the tool the module is
+   about (screen.tsx): a headline lands, the prompt builds in a draft, it is
+   sent, the reply arrives and marks land on it. Everything is in place from
+   the start and only fades in, so nothing jumps. The moving parts are hidden
+   from screen readers, which get the same scene as plain text. */
 
 /** A page turn with depth: the page you leave comes past you, the next rises from behind. */
 export const turn: Variants = {
@@ -23,17 +24,6 @@ export const turn: Variants = {
   exit: (dir: number) => ({ opacity: 0, scale: dir > 0 ? 1.07 : 0.93, filter: 'blur(8px)', transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }),
 }
 
-/** The acts of a scene, in order. */
-const TITLE = 0
-const BUILD = 1
-const SENT = 2
-const THINKING = 3
-const REPLY = 4
-const MARKS = 5
-
-const TYPE_MS = 45
-const PART_MS = 650
-const LINE_MS = 260
 /** Where the before/after handle comes to rest: the whole new reply shows, the old one is a drag away. */
 const WIPED = 5
 
@@ -44,64 +34,20 @@ const FOOTER = 104
 /** Scrolls down just enough to show the end of `el`, but keeps the reply in sight. */
 function follow(el: HTMLElement | null, instant: boolean) {
   const main = el?.closest('.cx-main')
-  const reply = el?.closest('.sc-stage')?.querySelector('.sc-ai, .sc-pages')
+  const reply = el?.closest('.sc-stage')?.querySelector('.sn-reply, .sn-runs, .sc-pages')
   if (!el || !main || !reply) return
   const hidden = el.getBoundingClientRect().bottom - (window.innerHeight - FOOTER)
   const by = Math.min(hidden, reply.getBoundingClientRect().top - TOPBAR)
   if (by > 0) main.scrollBy({ top: by, behavior: instant ? 'auto' : 'smooth' })
 }
 
-/** How a line of a reply starts, and what that makes it. An agent's actions and questions look like that at once; good and weak lines wait for the marks. */
-const TONES: Record<string, string> = { '!': 'bad', '=': 'good', '~': 'did', '?': 'asks' }
-
-const linesOf = (reply: string) =>
-  reply
-    .split('\n')
-    .filter((l) => l.trim())
-    .map((l) => {
-      const m = /^([!=~?]) (.*)$/.exec(l)
-      return m ? { tone: TONES[m[1]], text: m[2] } : { tone: '', text: l }
-    })
-
-const judged = (tone: string) => tone === 'bad' || tone === 'good'
-
-const Line = ({ l }: { l: { tone: string; text: string } }) => (
-  <>
-    {l.tone === 'did' ? <Svg d={P.arrowR} /> : l.tone === 'asks' ? <Svg d={I.lock} /> : null}
-    {l.text}
-  </>
-)
-
-/** One piece of a prompt: its label in its own colour, then its words. */
-export const Piece = ({ part, tone }: { part: PromptPart; tone: number }) => (
-  <span className="sc-piece" data-tone={tone % 6}>
-    {part.label ? <b>{part.label}</b> : null}
-    <span>{part.text}</span>
-  </span>
-)
-
-function Typed({ text, on, still }: { text: string; on: boolean; still: boolean }) {
-  const [n, setN] = useState(still ? text.length : 0)
-  useEffect(() => {
-    if (!on || still || n >= text.length) return
-    const t = setTimeout(() => setN(n + 1), TYPE_MS)
-    return () => clearTimeout(t)
-  }, [on, still, n, text])
-  const cut = still ? text.length : n
-  return (
-    <span className="sc-typed">
-      {text.slice(0, cut)}
-      {on && cut < text.length ? <i className="sc-caret" /> : null}
-      <span className="sc-unseen">{text.slice(cut)}</span>
-    </span>
-  )
-}
-
 function sceneAsText(s: SceneDoc) {
   const marks = s.marks.map((m) => `${m.ok ? 'Good' : 'Problem'}: ${m.text}.`).join(' ')
   const said = (r: string) => linesOf(r).map((l) => (l.tone === 'asks' ? `It asks: ${l.text}` : l.text)).join(' ')
-  if (s.before) return `Before, the prompt was “${s.before.prompt}” and the reply was: ${said(s.before.reply)} After, the reply is: ${said(s.reply)} ${marks}`
-  return `${s.app ? `${s.app}. ` : ''}${s.file ? `Attached: ${s.file}. ` : ''}The prompt: ${s.parts.map((p) => `${p.label ? `${p.label}: ` : ''}${p.text}`).join(' ')} The reply: ${said(s.reply)} ${marks}`
+  const early = (s.panes ?? []).filter((p) => p.early).map(paneText).join(' ')
+  const late = (s.panes ?? []).filter((p) => !p.early).map(paneText).join(' ')
+  if (s.before) return `Before, the prompt was “${s.before.prompt}” and the reply was: ${said(s.before.reply)} After, the reply is: ${said(s.reply)} ${marks} ${early} ${late}`
+  return `${s.app ? `${s.app}. ` : ''}${s.file ? `Open: ${s.file}. ` : ''}${early ? `On the screen: ${early} ` : ''}The prompt: ${s.parts.map((p) => `${p.label ? `${p.label}: ` : ''}${p.text}`).join(' ')} The reply: ${said(s.reply)} ${late} ${marks}`
 }
 
 const Mark = ({ m, i, on, still }: { m: SceneDoc['marks'][number]; i: number; on: boolean; still: boolean }) => (
@@ -116,81 +62,6 @@ const Mark = ({ m, i, on, still }: { m: SceneDoc['marks'][number]; i: number; on
   </motion.li>
 )
 
-function Chat({ s, act, still }: { s: SceneDoc; act: number; still: boolean }) {
-  const old = s.parts.slice(0, s.parts.length - s.fresh)
-  const fresh = s.parts.slice(s.parts.length - s.fresh)
-  const typed = s.parts.length === 1 && !s.parts[0].label
-  const sent = act >= SENT
-  return (
-    <div className="sc-demo">
-      <div className="sc-win">
-        <div className="sc-bar">
-          <Svg d={I.comment} /> {s.app || 'AI chat'}
-          {s.file ? (
-            <span className="sc-file">
-              <Svg d={I.sheet} /> {s.file}
-            </span>
-          ) : null}
-        </div>
-        <div className="sc-log">
-          <motion.div className={`sc-me ${sent ? 'sent' : ''}`} initial={false} animate={{ y: act === BUILD ? 10 : 0 }} transition={SPRING}>
-            {old.length ? (
-              <span className="sc-old">
-                {old.map((p, i) => (
-                  <span key={i} data-tone={i % 6}>
-                    <Svg d={P.check} /> {p.label || 'First try'}
-                  </span>
-                ))}
-              </span>
-            ) : null}
-            {typed ? (
-              <Typed text={s.parts[0].text} on={act >= BUILD} still={still || act > BUILD} />
-            ) : (
-              fresh.map((p, i) => (
-                <motion.span
-                  key={i}
-                  className="sc-fly"
-                  initial={still ? false : { opacity: 0, x: 70, rotate: 3 }}
-                  animate={act >= BUILD ? { opacity: 1, x: 0, rotate: 0 } : undefined}
-                  transition={{ ...SPRING, stiffness: 240, damping: 22, delay: act === BUILD ? (i * PART_MS) / 1000 : 0 }}
-                >
-                  <Piece part={p} tone={old.length + i} />
-                </motion.span>
-              ))
-            )}
-            <motion.span className="sc-send" animate={act === SENT ? { scale: [1, 0.8, 1.15, 1] } : { scale: 1 }} transition={{ duration: 0.4 }}>
-              <Svg d={sent ? P.check : I.up} />
-            </motion.span>
-          </motion.div>
-          <div className="sc-ai">
-            <motion.span className="sc-dots" animate={{ opacity: act === THINKING ? 1 : 0 }} transition={{ duration: 0.2 }}>
-              <i />
-              <i />
-              <i />
-            </motion.span>
-            {linesOf(s.reply).map((l, i) => (
-              <motion.p
-                key={i}
-                className={act >= MARKS || !judged(l.tone) ? l.tone : ''}
-                initial={still ? false : { opacity: 0, y: 8 }}
-                animate={act >= REPLY ? { opacity: 1, y: 0 } : undefined}
-                transition={{ duration: 0.35, ease: EASE, delay: act === REPLY ? (i * LINE_MS) / 1000 : 0 }}
-              >
-                <Line l={l} />
-              </motion.p>
-            ))}
-          </div>
-        </div>
-      </div>
-      <ul className="sc-marks">
-        {s.marks.map((m, i) => (
-          <Mark key={i} m={m} i={i} on={act >= MARKS} still={still} />
-        ))}
-      </ul>
-    </div>
-  )
-}
-
 /** The old reply and the new one on top of each other, with a handle to wipe between them. */
 function Wipe({ s, act, still, skip }: { s: SceneDoc; act: number; still: boolean; skip: boolean }) {
   const on = act >= BUILD
@@ -204,7 +75,7 @@ function Wipe({ s, act, still, skip }: { s: SceneDoc; act: number; still: boolea
   const words = [wordCount(before.prompt), wordCount(s.parts.map((p) => p.text).join(' '))]
   const page = (reply: string) => linesOf(reply).map((l, i) => <p key={i} className={l.tone}><Line l={l} /></p>)
   return (
-    <div className="sc-wipe" style={{ ['--cut' as string]: `${cut}%` }}>
+    <div className={`sc-wipe ${s.panes?.length ? 'kept' : ''} sc-w-${s.ui ?? 'chat'}`} style={{ ['--cut' as string]: `${cut}%` }}>
       <div className="sc-counts">
         <span>
           <b>{words[0]}</b> words in
@@ -214,6 +85,10 @@ function Wipe({ s, act, still, skip }: { s: SceneDoc; act: number; still: boolea
         </span>
       </div>
       <div className="sc-pages">
+        <div className="sn-bar">
+          <b>{s.app || 'AI chat'}</b>
+          {s.file ? <span className="sn-file">{s.file}</span> : null}
+        </div>
         <div className="sc-page after">
           <span className="sc-tag">After</span>
           {page(s.reply)}
@@ -225,6 +100,11 @@ function Wipe({ s, act, still, skip }: { s: SceneDoc; act: number; still: boolea
         <span className="sc-handle" />
         <input type="range" min={0} max={100} value={cut} onChange={(e) => setCut(Number(e.target.value))} aria-label="Slide to compare the old reply with the new one" />
       </div>
+      {s.panes?.length ? (
+        <div className="sc-kept" aria-hidden="true">
+          <KeptPanes s={s} act={act} still={still} />
+        </div>
+      ) : null}
       <ul className="sc-marks row">
         {s.marks.map((m, i) => (
           <Mark key={i} m={m} i={i} on={act >= MARKS} still={still} />
@@ -239,23 +119,15 @@ function ScenePlay({ s, still, skip, onDone }: { s: SceneDoc; still: boolean; sk
   const [at, setAt] = useState(still ? MARKS : TITLE)
   const act = skip ? MARKS : at
   const done = useEffectEvent(onDone)
-  const typed = s.parts.length === 1 && !s.parts[0].label
   useEffect(() => {
     if (act >= MARKS) return
     const last = s.before ? BUILD : REPLY
-    const ms = [
-      1150,
-      s.before ? 2800 : typed ? s.parts[0].text.length * TYPE_MS + 500 : s.fresh * PART_MS + 700,
-      450,
-      1100,
-      linesOf(s.reply).length * LINE_MS + 700,
-    ][act]
     const t = setTimeout(() => {
       if (act === last) done()
       setAt(act === last ? MARKS : act + 1)
-    }, ms)
+    }, actMs(s, act))
     return () => clearTimeout(t)
-  }, [act, s, typed])
+  }, [act, s])
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (at === THINKING) follow(box.current, false)
@@ -267,7 +139,18 @@ function ScenePlay({ s, still, skip, onDone }: { s: SceneDoc; still: boolean; sk
       </motion.h3>
       <p className="sr-only">{sceneAsText(s)}</p>
       <motion.div ref={box} aria-hidden={s.before ? undefined : true} initial={still ? false : { opacity: 0, y: 30 }} animate={act === TITLE ? undefined : { opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: EASE }}>
-        {s.before ? <Wipe s={s} act={act} still={still} skip={skip} /> : <Chat s={s} act={act} still={still} />}
+        {s.before ? (
+          <Wipe s={s} act={act} still={still} skip={skip} />
+        ) : (
+          <div className="sc-demo">
+            <Screen s={s} act={act} still={still} />
+            <ul className="sc-marks row">
+              {s.marks.map((m, i) => (
+                <Mark key={i} m={m} i={i} on={act >= MARKS} still={still} />
+              ))}
+            </ul>
+          </div>
+        )}
       </motion.div>
     </>
   )
@@ -309,6 +192,8 @@ function Move({ it, d }: { it: PublicItem; d: ModulePayload }) {
     </motion.div>
   )
 }
+
+const WHERE = { chat: '', antigravity: ' in Antigravity', 'claude-code': ' in Claude Code', inspector: ' in the Inspector', agent: ' inside an agent' }
 
 export function WorkedScenes({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const mp = d.progress
@@ -362,10 +247,10 @@ export function WorkedScenes({ m, d }: { m: PublicModule; d: ModulePayload }) {
           <span className="sc-orbit" aria-hidden="true">
             <i />
             <i />
-            <Svg d={I.comment} />
+            <Svg d={P.play} />
           </span>
           <h3 className="sc-head">
-            <span>Don’t read it.</span> <span>Watch it happen.</span>
+            <span>Don’t read it.</span> <span>Watch it happen{WHERE[m.worked.ui]}.</span>
           </h3>
           <T s={m.worked.problem} />
           {d.prefs.tryFirst ? <p className="cx-tryfirst">Have a go at the problem yourself first. A rough attempt is enough: it makes the steps stick.</p> : null}
@@ -392,6 +277,7 @@ export function WorkedScenes({ m, d }: { m: PublicModule; d: ModulePayload }) {
             </motion.div>
           </AnimatePresence>
         </div>
+        <p className="sc-drawn">A simplified drawing of {TOOL_NAME[st.scene.ui ?? 'chat']}, with made-up data. The real screen may look a little different.</p>
         {ask ? <Move key={ask.stepId} it={ask} d={d} /> : null}
         <div ref={nav} className="sc-nav">
           <ol aria-hidden="true">

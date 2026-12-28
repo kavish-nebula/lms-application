@@ -1,0 +1,12 @@
+# Never sent to Railway by "railway up" (.gitignore is respected as well)
+.git
+.claude
+.data
+.env*
+.next
+.playwright-mcp
+node_modules
+/docs
+/scripts
+/*.html
+*.tsbuildinfo

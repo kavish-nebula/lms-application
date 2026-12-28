@@ -1,6 +1,6 @@
 import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
-import { missionFor, workedFor } from '../scenes/antigravity.mjs'
+import { taskFor, workedFor } from '../scenes/antigravity.mjs'
 
 /* ───────── Google Antigravity, set in finance ─────────
    Laid over ../antigravity.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -382,10 +382,10 @@ Antigravity shares the plan, act and verify loop with tools such as Claude Code,
 
 const worked = workedFor('finance')
 
-/* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+/* ───────── Guided practice: first in Antigravity itself, then written from scratch ───────── */
 
 const practice = [
-  missionFor('finance'),
+  taskFor('finance'),
   write(
     'The accounts payable team wants a Status filter (Waiting, Approved, Rejected) on the internal Invoices page. Write the task you would give an Antigravity agent. Include the goal, the checks that mean it is done, the scope of what may change, and what you want to review.',
     'Make the invoices page better with a status thing.',

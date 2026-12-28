@@ -6,6 +6,7 @@
    key: the Public* types below are what the browser receives. */
 
 import type { FigureDoc } from './figure'
+import type { PaneDoc, SceneUi } from './screen'
 import type { SectorId } from './sectors'
 export type { SectorId } from './sectors'
 export type { FigureDoc } from './figure'
@@ -58,10 +59,11 @@ export interface OptionDoc {
      code   edit real HTML in a live playground until the checks pass
      sort   sort cards into two to four groups
      write  write something real (a prompt, an instruction) that is checked against criteria
-     try    run a rough and an upgraded prompt in the learner's own AI tool, and compare the replies */
-export const ITEM_KINDS = ['choice', 'order', 'gap', 'spot', 'code', 'sort', 'write', 'try'] as const
+     try    run a rough and an upgraded prompt in the learner's own AI tool, and compare the replies
+     do     work through a real task in the tool the module is about, and bring back what it showed */
+export const ITEM_KINDS = ['choice', 'order', 'gap', 'spot', 'code', 'sort', 'write', 'try', 'do'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
-export const ITEM_KIND_LABEL: Record<ItemKind, string> = { choice: 'Multiple choice', order: 'Put in order', gap: 'Fill the gap', spot: 'Spot the line', code: 'Code playground', sort: 'Sort into groups', write: 'Write and check', try: 'Try it for real' }
+export const ITEM_KIND_LABEL: Record<ItemKind, string> = { choice: 'Multiple choice', order: 'Put in order', gap: 'Fill the gap', spot: 'Spot the line', code: 'Code playground', sort: 'Sort into groups', write: 'Write and check', try: 'Try it for real', do: 'Do it in the tool' }
 
 /** One piece of a prompt: a short label ("Reader") and the words it adds. */
 export interface PromptPart {
@@ -82,6 +84,41 @@ export interface MissionDoc {
   /** for learners with no AI tool to hand */
   sampleRough: string
   sampleBetter: string
+}
+
+/** One step of a task done in the real tool. */
+export interface GuideStep {
+  title: string
+  /** what to do: one short line each */
+  body: string
+  /** text to paste into the tool */
+  copy: string
+  /** a small file for the practice folder */
+  file: { name: string; text: string } | null
+  /** what the learner should see, drawn as a panel of the tool */
+  pane: PaneDoc | null
+  /** the panel belongs to the recorded run only: next to a real run it would give the answer away */
+  recorded: boolean
+  /** what to do when it looks different */
+  stuck: string
+}
+
+/** A real task in the tool the module is about. What the learner makes stays on their computer: only the answer to one question about it comes back. */
+export interface GuideDoc {
+  tool: string
+  ui: SceneUi
+  minutes: number
+  /** what to have ready */
+  need: string[]
+  links: { label: string; url: string }[]
+  steps: GuideStep[]
+  /** shown to learners who cannot use the tool, before they follow the recorded run */
+  sample: string
+  /** the closing question: something only a finished run can answer */
+  ask: string
+  /** the answers that are right, and the near misses with what each one means */
+  accept: string[]
+  near: { any: string[]; say: string }[]
 }
 
 /** One thing a written answer must do. It is met when the text contains any of the phrases (case is ignored). */
@@ -122,6 +159,8 @@ export interface ItemDoc {
   criteria: WriteCriterion[]
   /** try: what to run and compare */
   mission: MissionDoc | null
+  /** do: the task, step by step */
+  guide: GuideDoc | null
   /** a picture the question is about (a terminal session, a prompt, a diagram) */
   figure: FigureDoc | null
   /** every kind but choice: the explanation shown once the task is finished */
@@ -187,7 +226,7 @@ export interface VideoDoc {
   recap: string[]
 }
 
-/** A worked step acted out in a mock chat: the prompt builds, it is sent, a prepared reply arrives and marks land on it. */
+/** A worked step acted out in a drawing of the tool: the prompt builds, it is sent, a prepared reply arrives and marks land on it. */
 export interface SceneDoc {
   /** the headline, in two short lines */
   lead: string
@@ -204,6 +243,12 @@ export interface SceneDoc {
   marks: { ok: boolean; text: string }[]
   /** an earlier prompt and reply to compare with */
   before: { prompt: string; reply: string } | null
+  /** the tool whose screen this is; none means a plain AI chat (versions published before there were tool screens have none) */
+  ui?: SceneUi
+  /** the line at the foot of the tool's window ("plan mode on") */
+  status?: string
+  /** the tool's other panels: a plan, a page in the browser, a diff (lib/library/screen.ts) */
+  panes?: PaneDoc[]
 }
 
 export interface WorkedStepDoc {
@@ -487,6 +532,8 @@ export interface PublicItem {
   /** write: the starting text and what the answer must do */
   write: { starter: string; criteria: string[] } | null
   mission: MissionDoc | null
+  /** do: the task without its answers */
+  guide: Omit<GuideDoc, 'accept' | 'near'> | null
   figure: FigureDoc | null
   /** how many tiered hints exist (text is fetched one at a time) */
   hintCount: number
@@ -544,8 +591,8 @@ export interface PublicModule {
   stages: StageId[]
   hook: { stepId: string; scenario: Slot; problem: string; risk: string; question: Slot; objective: Slot; guess: PublicItem | null; figure: FigureDoc | null; say: string; audio: string }
   concept: { stepId: string; videos: PublicVideo[] }
-  /** `scenes`: every step is acted out (a step not opened yet travels without its scene) */
-  worked: { stepId: string; problem: Slot; scenes: boolean; steps: { stepId: string; title: Slot; body: Slot; figure: FigureDoc | null; scene: SceneDoc | null; think: PublicItem | null; say: string; audio: string }[]; takeaway: Slot; yourTurn: Slot }
+  /** `scenes`: every step is acted out (a step not opened yet travels without its scene). `ui`: the tool the first one happens in */
+  worked: { stepId: string; problem: Slot; scenes: boolean; ui: SceneUi; steps: { stepId: string; title: Slot; body: Slot; figure: FigureDoc | null; scene: SceneDoc | null; think: PublicItem | null; say: string; audio: string }[]; takeaway: Slot; yourTurn: Slot }
   practice: { stepId: string; items: PublicItem[] }
   scenario: { stepId: string; title: Slot; context: Slot; decision: Slot; figure: FigureDoc | null; options: PublicOption[] } | null
   quiz: { stepId: string; passPct: number; questions: PublicItem[]; variant: number; variants: number }

@@ -32,9 +32,6 @@ export default function DashboardStep() {
         <Link className="btn ghost" href="/library">
           Browse the library
         </Link>
-        <Link className="btn ghost" href="/lab">
-          Explore the Discovery Lab
-        </Link>
         <button className="link" id="replay" onClick={replay}>
           Replay onboarding
         </button>

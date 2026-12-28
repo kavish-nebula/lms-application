@@ -15,6 +15,8 @@ import { bindEdition } from './helpers.mjs'
 const { criteriaMet } = await import('../../lib/library/match.ts')
 const { quotesIn } = await import('../../lib/library/mission.ts')
 const { figureIssues } = await import('../../lib/library/figure.ts')
+const { paneIssues, paneText } = await import('../../lib/library/screen.ts')
+const { judge } = await import('../../lib/library/guide.ts')
 const { cleanModuleDoc } = await import('../../lib/server/library/clean.ts')
 const { editionIssues, mergeEdition } = await import('../../lib/library/editions.ts')
 
@@ -129,6 +131,26 @@ export function checkDoc(doc) {
         }
         break
       }
+      case 'do': {
+        const g = it.guide
+        if (!g || !has(g.tool) || !has(g.ask) || !has(g.sample) || !g.need.length || !g.links.length) {
+          err(where, 'do needs a tool, what to have ready, links, a line for people without the tool and a closing question')
+          break
+        }
+        if (g.steps.length < 4 || g.steps.length > 8) err(where, 'do needs 4 to 8 steps')
+        if (!g.steps.some((s) => s.copy)) err(where, 'no step gives the learner anything to paste into the tool')
+        if (!g.steps.some((s) => s.pane)) err(where, 'no step shows what the tool looks like')
+        g.steps.forEach((s, i) => {
+          const at = `${where} step ${i + 1}`
+          if (!has(s.title) || !has(s.body)) err(at, 'needs a title and what to do')
+          if (words(s.body) > 75) err(at, `is ${words(s.body)} words; keep it under 75`)
+          if (s.pane) for (const t of paneIssues(s.pane)) err(at, t)
+        })
+        if (!g.accept.length || !g.accept.every((a) => judge(a, g).right)) err(where, 'needs answers that count as right')
+        if (!g.near.length) err(where, 'needs at least one near miss, with what it means')
+        for (const n of g.near) for (const a of n.any) if (judge(a, g).right || judge(a, g).say !== n.say) err(where, `the near miss "${a}" is not told apart`)
+        break
+      }
       default:
         err(where, `unknown kind "${it.kind}"`)
     }
@@ -194,6 +216,10 @@ export function checkDoc(doc) {
       if (!has(c.lead) || !has(c.punch) || !c.parts.length || !has(c.reply)) err(w, 'its scene needs two headline lines, a prompt and a reply')
       if (words(`${c.lead} ${c.punch}`) > 10) err(w, 'the scene headline should be 10 words or fewer')
       if (words(c.reply) > 60) err(w, `the scene reply is ${words(c.reply)} words; keep it under 60`)
+      for (const p of c.panes) {
+        for (const t of paneIssues(p)) err(w, t)
+        if (words(paneText(p)) > 75) err(w, `the panel "${p.title}" is ${words(paneText(p))} words; keep it under 75`)
+      }
     }
     if (s.think) checkItem(w + ' think', s.think, { choiceOnly: true })
   })
@@ -202,7 +228,7 @@ export function checkDoc(doc) {
   const kinds = new Set(doc.practice.map((p) => p.kind))
   if (!kinds.has('write')) err('practice', 'needs a write task')
   // a task done in a real AI tool takes the place of a set of short ones
-  if (!kinds.has('try')) {
+  if (!kinds.has('try') && !kinds.has('do')) {
     if (doc.practice.length < 5 || doc.practice.length > 7) err('practice', 'needs 5 to 7 tasks')
     if (kinds.size < 4) err('practice', `uses ${kinds.size} kinds of task; use at least 4 different kinds`)
     if (!kinds.has('sort')) err('practice', 'needs a sort task')

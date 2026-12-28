@@ -3,8 +3,8 @@ import { cookies } from 'next/headers'
 import { FIELDS, STYLE_META, STYLE_N } from '@/lib/data'
 import type { LearnerProfile } from '@/lib/learner-types'
 import { ApiError } from './errors'
-import { learners, validLearnerId } from './store'
-import { currentSession, inDemo } from './accounts'
+import { validLearnerId } from './store'
+import { currentSession, hasAccount, inDemo } from './accounts'
 
 /* ───────── Who is this learner? ─────────
    Someone who is signed in learns under their account's id. A visitor on the
@@ -24,7 +24,7 @@ export async function learnerId(create = false): Promise<string | null> {
   const jar = await cookies()
   const id = jar.get(COOKIE)?.value
   // an id that became someone's account opens only with their sign-in
-  if (validLearnerId(id) && !(await learners.get(id))?.owned) return id
+  if (validLearnerId(id) && !(await hasAccount(id))) return id
   if (!create) return null
   if (!(await inDemo())) throw new ApiError('Your session has ended. Sign in again to carry on. What you did before is saved.', 401)
   const fresh = crypto.randomUUID()

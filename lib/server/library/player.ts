@@ -4,6 +4,7 @@ import {
   STAGES,
   type CatalogModule,
   type EventResult,
+  type GuideDoc,
   type ItemDoc,
   type ItemResult,
   type ItemState,
@@ -27,6 +28,7 @@ import {
   type StageId,
 } from '@/lib/library/types'
 import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromStyles, stagesOf } from '@/lib/library/rules'
+import { judge } from '@/lib/library/guide'
 import { SECTORS, SECTOR_LABEL, isSector, sectorOf } from '@/lib/library/sectors'
 import { looksPrivate } from '@/lib/library/private'
 import { learners, type LearnerRecord } from '@/lib/server/store'
@@ -79,6 +81,10 @@ const quizVariant = (doc: ModuleDoc, p: ModuleProgress) => p.quiz.length % Math.
 /** The id a learner's browser uses for line n of an order or spot task (never its position). */
 const lineId = (lid: string, stepId: string, n: number) => optId(lid, stepId, `line${n}`)
 
+function withoutAnswers({ tool, ui, minutes, need, links, steps, sample, ask }: GuideDoc): NonNullable<PublicItem['guide']> {
+  return { tool, ui, minutes, need, links, steps, sample, ask }
+}
+
 function publicItem(lid: string, stepId: string, it: ItemDoc, seed: string): PublicItem {
   const kind = it.kind ?? 'choice'
   const rows = (it.lines ?? []).map((text, n) => ({ key: String(n), id: lineId(lid, stepId, n), text }))
@@ -97,6 +103,8 @@ function publicItem(lid: string, stepId: string, it: ItemDoc, seed: string): Pub
     // the learner sees what is checked, never the phrases that are looked for
     write: kind === 'write' ? { starter: it.starter, criteria: it.criteria.map((c) => c.label) } : null,
     mission: kind === 'try' ? (it.mission ?? null) : null,
+    // the task travels without what is accepted, so the page cannot give the answer away
+    guide: kind === 'do' && it.guide ? withoutAnswers(it.guide) : null,
     figure: it.figure ?? null,
     hintCount: hintsOf(it).length,
   }
@@ -195,6 +203,7 @@ function publicModule(lid: string, src: Src, lm: LearnerModule, goal: string): P
       stepId: s('worked'),
       problem: slot(doc.worked.problem, 'The problem this example solves goes here.'),
       scenes: doc.worked.steps.length > 0 && doc.worked.steps.every((x) => x.scene),
+      ui: doc.worked.steps[0]?.scene?.ui ?? 'chat',
       // a step not yet revealed travels as its number and its question only: its body is the answer to "what would you do next?"
       steps: doc.worked.steps.map((x, i) => {
         const think = x.think ? publicItem(lid, s('worked', x.key, 'think'), x.think, 'th') : null
@@ -302,7 +311,9 @@ function itemResult(lid: string, src: Src, stepId: string, it: ItemDoc, chosenKe
               ? [it.solution]
               : it.kind === 'sort'
                 ? it.lines.map((_, n) => `${lineId(lid, stepId, n)}:${it.sortKey[n] ?? 0}`)
-                : undefined,
+                : it.kind === 'do'
+                  ? it.guide?.accept.slice(0, 1)
+                  : undefined,
       met: it.kind === 'write' && st.correct ? it.criteria.map(() => true) : undefined,
     }
   }
@@ -643,6 +654,13 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
           }
           if ((source !== 'own' && source !== 'sample') || !seen.every(known)) throw new ApiError('Run both prompts and compare the replies first.')
           right = true
+        } else if (kind === 'do') {
+          // done outside the app: what arrives is how it was done, and one thing the tool showed
+          const [way, said = ''] = ev.value
+          if ((way !== 'own' && way !== 'sample') || !said.trim() || !f.item.guide) throw new ApiError('Do the steps first, then type what the tool showed.')
+          const verdict = judge(said, f.item.guide)
+          right = verdict.right
+          if (verdict.say) tryNote = { text: verdict.say }
         } else if (kind === 'write') {
           const text = ev.value[0] ?? ''
           if (text.trim().split(/\s+/).filter(Boolean).length < 6) throw new ApiError('Write a little more first: a few full sentences or lines.')

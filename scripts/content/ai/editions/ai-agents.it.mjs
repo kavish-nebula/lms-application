@@ -1,6 +1,6 @@
 import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
-import { missionFor, workedFor } from '../scenes/ai-agents.mjs'
+import { taskFor, workedFor } from '../scenes/ai-agents.mjs'
 
 /* ───────── How AI agents work, set in IT and software ─────────
    Laid over ../ai-agents.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -505,9 +505,9 @@ $ git diff tests/pricing.test.ts
   /* ───────── Worked example ───────── */
   worked: workedFor('it'),
 
-  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+  /* ───────── Guided practice: first with a real agent, then written from scratch ───────── */
   practice: [
-    missionFor('it'),
+    taskFor('it'),
     write(
       'Your team\'s CSV export drops every row whose customer name contains a comma, such as "Patel, Singh & Co". The export code is in src/export/csv.ts and its tests are in tests/export.test.ts. Rewrite the starter into a brief for a coding agent: state the goal, say how to check it is done, set a limit, give the context, and ask for evidence.',
       'Fix the export bug.',

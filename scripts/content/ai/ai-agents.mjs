@@ -1,6 +1,6 @@
 import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
-import { missionFor, workedFor } from './scenes/ai-agents.mjs'
+import { taskFor, workedFor } from './scenes/ai-agents.mjs'
 
 /* ───────── How AI agents work: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. It is
@@ -538,9 +538,9 @@ Permission rules -> Human approval : ask`,
   /* ───────── Worked example ───────── */
   worked: workedFor('general'),
 
-  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+  /* ───────── Guided practice: first with a real agent, then written from scratch ───────── */
   practice: [
-    missionFor('general'),
+    taskFor('general'),
     write(
       'Your weekly sales report leaves out every order placed on a Sunday. The orders are in the sheet Orders and the report is in the file Weekly report. Rewrite the starter into a brief for an agent: state the goal, say how to check it is done, set a limit, give the context, and ask for evidence.',
       'Fix the weekly report.',

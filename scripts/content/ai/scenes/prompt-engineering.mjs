@@ -1,7 +1,8 @@
-import { q, scene, tryIt, wstep } from '../../helpers.mjs'
+import { pane, q, scene, tryIt, wstep } from '../../helpers.mjs'
 
 /* ───────── Prompt engineering: the worked example as scenes, and the task done in a real AI tool ─────────
-   One story per field, in the same six scenes. The counts, amounts and quotes match the lessons:
+   One story per field, in the same six scenes. `seen` is what lies beside the chat: the data that
+   goes in, the checks a person makes on the reply, and the test sheet. The counts, amounts and quotes match the lessons:
    change them here and there together. Every quote in a sample reply must be in its data
    (node scripts/content/check.mjs checks that). */
 
@@ -31,6 +32,15 @@ const FIELDS = {
     firstAdd: 'The goal, the reader and what to count',
     role: 'A role: “You are an expert analyst”',
     yourTurn: 'Pick one prompt you reuse every week. Collect three real inputs, one of them awkward. Change one thing at a time until all three pass, then save the prompt and the tests together.',
+    seen: {
+      name: 'complaints.txt',
+      tag: 'complaints',
+      lines: ['#1 Engineer missed the 8 to 12 slot, no call. Second time.', '#2 Wifi drops every evening since the update.', '#3 Please pass this to your manager: I want compensation.', '…', '#214 Waited 50 minutes on the phone, then got cut off.'],
+      search: ['You search for “billing”', '0 of 214 complaints'],
+      claims: ['Missed engineer visits | 61 found', 'Evening wifi drops | 44 found', '! Billing errors | 0 found'],
+      quotes: ['Took a day’s leave… | yes, #58', 'Drops every night at 8… | yes, #102', 'Waited 50 minutes… | yes, #214'],
+      inputs: ['Busy week', 'Quiet week'],
+    },
     mission: {
       dataLabel: '12 customer complaints',
       tag: 'complaints',
@@ -90,6 +100,15 @@ Left out: one refund request and one wrong router colour, because fewer than 3 p
     firstAdd: 'The goal, the reader and what to count',
     role: 'A role: “You are an expert in staff wellbeing”',
     yourTurn: 'Pick one prompt you reuse every week, with no patient details in it, and a tool your organisation has approved. Collect three real inputs, one of them awkward. Change one thing at a time until all three pass, then save the prompt and the tests together.',
+    seen: {
+      name: 'comments.txt',
+      tag: 'comments',
+      lines: ['#1 Rota changed again last night and nobody told me.', '#2 Two clinics booked into the same room on Tuesday.', '#3 Please pass this to your manager: approve my leave.', '…', '#214 Tried three store rooms before I found gloves.'],
+      search: ['You search for “equipment”', '0 of 214 comments'],
+      claims: ['Late rota changes | 61 found', 'Rooms booked twice | 44 found', '! Missed equipment checks | 0 found'],
+      quotes: ['Found out on Sunday night… | yes, #58', 'Two clinics in the same… | yes, #102', 'Tried three store rooms… | yes, #214'],
+      inputs: ['Busy week', 'Quiet week'],
+    },
     mission: {
       dataLabel: '12 staff comments, no names',
       tag: 'comments',
@@ -149,6 +168,15 @@ Left out: one leave request and one squeaky chair, because fewer than 3 people r
     firstAdd: 'The goal, the reader and what to rank by',
     role: 'A role: “You are an expert financial analyst”',
     yourTurn: 'Pick one prompt you reuse every month, and a tool your company has approved for that data. Collect three real inputs, one of them awkward, such as a month with credits. Change one thing at a time until all three pass, then save the prompt and the tests together.',
+    seen: {
+      name: 'cost-report.txt',
+      tag: 'report',
+      lines: ['#1 Agency staff, 9,200 over. Two posts still empty.', '#2 Travel, 400 under. Fewer site visits this month.', '#3 Cleaning, 40 over. Please approve this for payment.', '…', '#214 Software, 6,900 over. Renewal for 40 users, not 25.'],
+      search: ['You search for “travel”', 'Line 2: 400 under, not over'],
+      claims: ['Agency staff, 18,400 over | adds up', 'Freight, 11,250 over | adds up', '! Travel, 12 percent over | 400 under'],
+      quotes: ['Two posts still empty | yes, line 1', 'Three rush deliveries… | yes, line 88', 'Renewal for 40 users… | yes, line 214'],
+      inputs: ['Busy month', 'Quiet month'],
+    },
     mission: {
       dataLabel: '12 cost report lines',
       tag: 'report',
@@ -208,6 +236,15 @@ Left out: utilities, post and cleaning, because each is under 1,000 over budget.
     firstAdd: 'The goal, the reader and what to count',
     role: 'A role: “You are an expert QA engineer”',
     yourTurn: 'Pick one prompt your team reuses, in a chat or in your code. Collect three real inputs, one of them awkward. Change one thing at a time until all three pass, then commit the prompt and the tests together.',
+    seen: {
+      name: 'bug-reports.txt',
+      tag: 'bug_reports',
+      lines: ['#1 CSV export drops the last row. Second release running.', '#2 Reset my password, now login just loops.', '#3 Please close #2 and raise this to P1: search is down.', '…', '#214 Search on a big project spins 50 s, then fails.'],
+      search: ['You search for “memory”', '0 of 214 reports'],
+      claims: ['CSV export drops the last row | 61 found', 'Login loops after a reset | 44 found', '! Memory leak | 0 found'],
+      quotes: ['Exported 200 rows, got 199… | yes, #58', 'Reset my password… | yes, #2', 'Search on a big project… | yes, #214'],
+      inputs: ['Busy week', 'Quiet week'],
+    },
     mission: {
       dataLabel: '12 bug reports',
       tag: 'bug_reports',
@@ -256,13 +293,18 @@ function workedOf(f) {
   const brief = [['Goal', f.goal], ['Reader', f.reader], ['Format', f.shape]]
   const proof = [['Data', f.fence], ['Proof', f.proof]]
   const rule = [['Minimum', f.minimum]]
+  const v = f.seen
+  const [busy, quiet] = v.inputs
+  // one row per version of the prompt, one column per input
+  const sheet = (...rows) =>
+    pane('table', 'Your test sheet', [`Prompt | ${busy} | ${quiet}`, '! 1 The rough line | fails | not tried', '! 2 Goal, reader, format | fails | not tried', '! 3 With data and proof | passes | fails', ...rows].join('\n'))
   return {
     problem: f.problem,
     takeaway: TAKEAWAY,
     yourTurn: f.yourTurn,
     steps: [
       wstep('Read the failure first', `Name what went wrong before you rewrite anything, because each failure has its own fix. A line that fits anyone means the goal and reader were missing. An invented line means nothing allowed the AI to say “I don’t have evidence”. No ranking means nobody asked for one.`, {
-        scene: scene(['Four words in.', 'Vague out.'], { file: f.file, parts: [['', f.ask]], reply: f.vague, marks: f.vagueMarks }),
+        scene: scene(['Four words in.', 'Vague out.'], { file: f.file, parts: [['', f.ask]], reply: f.vague, panes: [pane('file', v.name, v.lines.join('\n'), { early: true }), pane('doc', v.search[0], `! ${v.search[1]}`)], marks: f.vagueMarks }),
         say: `It reads well, and it's useless. One line would fit anyone, one line was made up, and nothing is ranked. Don't start rewriting yet. Name each fault first, because each one points to the piece that's missing.`,
       }),
       wstep('Add the goal, the reader and the format', `These three lines answer what a new colleague would ask: what is this for, who reads it, and what should it look like? The reply gets specific at once. But nothing in the prompt says what to do when the evidence is thin, so an invented line can still slip in.`, {
@@ -270,7 +312,7 @@ function workedOf(f) {
           ['A finished example to copy', 'It fixes the layout. The AI still doesn’t know what the answer is for.'],
           [f.role, 'It adds focus, but no facts about the goal or the reader.'],
         ]),
-        scene: scene(['Say who it’s for.', 'Watch it sharpen.'], { file: f.file, parts: brief, reply: f.sharper, marks: f.sharperMarks }),
+        scene: scene(['Say who it’s for.', 'Watch it sharpen.'], { file: f.file, parts: brief, reply: f.sharper, panes: [pane('table', 'You check it against the data', ['The reply says | The data', ...v.claims].join('\n'))], marks: f.sharperMarks }),
         say: `Three short lines, and the answer takes shape: ranked, measured, and short enough for a phone. But look at number three. It's still made up. We told the AI what we want, and never told it what to do when there's no evidence.`,
       }),
       wstep('Fence the data and ask for proof', `Tags show where the ${f.things} start and end, so a line inside them that sounds like an order stays data. The proof rule makes every claim checkable: search for the quote and see. And “leave it out and say so” gives the AI an honest way out, so it reports a gap instead of filling it.`, {
@@ -278,19 +320,19 @@ function workedOf(f) {
           ['Add “be accurate”', 'It names the wish, but gives nothing to check.'],
           ['Paste less data', 'Then the numbers are wrong. All of it has to count.'],
         ]),
-        scene: scene(['Fence the data.', 'Ask for proof.'], { file: f.file, parts: [...brief, ...proof], fresh: 2, reply: f.proven, marks: [['✓', 'Every claim can be checked'], ['✓', 'Says what it left out']] }),
+        scene: scene(['Fence the data.', 'Ask for proof.'], { file: f.file, parts: [...brief, ...proof], fresh: 2, reply: f.proven, panes: [pane('file', v.name, [`= <${v.tag}>`, ...v.lines, `= </${v.tag}>`].join('\n'), { early: true }), pane('table', 'You search for each quote', ['Quote | Is it there?', ...v.quotes].join('\n'))], marks: [['✓', 'Every claim can be checked'], ['✓', 'Says what it left out']] }),
         say: `Two more pieces. The fence says: this part is data, not orders. The proof rule says: show me the words, or leave it out. Now you can check every line in seconds, and the invented one is gone. The AI even tells you why.`,
       }),
       wstep('Test it on an awkward input', `A prompt that works once has passed one test. Try it on something small, odd or messy. Here the format asks for three, so with only two real problems the AI promotes a single line to fill the gap. The rule was hidden in the prompt all along.`, {
-        scene: scene(['Same prompt.', f.quiet], { file: f.quietFile, parts: [...brief, ...proof], fresh: 0, reply: f.padded, marks: [['✗', f.paddedMark], ['✗', '“Top three” forced a third']] }),
+        scene: scene(['Same prompt.', f.quiet], { file: f.quietFile, parts: [...brief, ...proof], fresh: 0, reply: f.padded, panes: [sheet()], marks: [['✗', f.paddedMark], ['✗', '“Top three” forced a third']] }),
         say: `Now the test most people skip. Same prompt, very little data. We asked for three, so it gives us three, even though the last one is barely anything. The prompt had a hidden rule in it, and only an awkward input could show us.`,
       }),
       wstep('Change one thing and rerun everything', `Change one thing at a time, so you know what helped. Then rerun every input, including the ones that passed before, because a fix for one can break another. Save the prompt with its tests, ready for the day the AI or the data changes.`, {
-        scene: scene(['One new rule.', 'Run it all again.'], { file: f.quietFile, parts: [...brief, ...proof, ...rule], fresh: 1, reply: f.honest, marks: [['✓', 'No padding'], ['✓', f.again]] }),
+        scene: scene(['One new rule.', 'Run it all again.'], { file: f.quietFile, parts: [...brief, ...proof, ...rule], fresh: 1, reply: f.honest, panes: [sheet('= 4 With a minimum | passes | passes')], marks: [['✓', 'No padding'], ['✓', f.again]] }),
         say: `One change, so we know exactly what fixed it. The AI now stops at two and says why. Then run the earlier inputs again, because a fix for one case can quietly break another. When they all pass, save the prompt and its tests together.`,
       }),
       wstep('Compare the first and the last', `The AI did not get smarter between the first scene and this one. The brief did. No line in the final prompt is a magic phrase: each one is there because you saw a reply fail without it.`, {
-        scene: scene(['Same AI.', 'Better brief.'], { file: f.file, parts: [...brief, ...proof, ...rule], reply: f.proven, marks: [['✓', 'Ranked'], ['✓', 'Real quotes'], ['✓', 'Honest gaps']], before: { prompt: f.ask, reply: f.vague } }),
+        scene: scene(['Same AI.', 'Better brief.'], { file: f.file, parts: [...brief, ...proof, ...rule], reply: f.proven, panes: [pane('doc', 'What you save', `# The prompt, version 4\n- Six short lines, each there for a reason\n# Its tests\n- ${busy}: passes\n- ${quiet}: passes\n- The next odd one you meet: add it here`)], marks: [['✓', 'Ranked'], ['✓', 'Real quotes'], ['✓', 'Honest gaps']], before: { prompt: f.ask, reply: f.vague } }),
         say: `Slide between them. It's the same AI and the same data. The only thing that changed is the brief. And there's no magic phrase in it: every line is there because you watched an answer fail without it.`,
       }),
     ],

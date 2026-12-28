@@ -1,6 +1,6 @@
 import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
-import { missionFor, workedFor } from './scenes/mcp.mjs'
+import { taskFor, workedFor } from './scenes/mcp.mjs'
 
 /* ───────── Model Context Protocol: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. The setting is
@@ -578,10 +578,10 @@ Read tools allowed, writes ask each time
 
 const worked = workedFor('general')
 
-/* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+/* ───────── Guided practice: first with a real server, then written from scratch ───────── */
 
 const practice = [
-  missionFor('general'),
+  taskFor('general'),
   write(
     'The orders server\'s search tool has the description "Order tool." Rewrite the description so the model knows what the tool does, when to use it, what inputs it takes, that it is read-only, and how many results it returns. Write the description text only.',
     'Order tool.',

@@ -15,8 +15,6 @@ export interface LearnerRecord {
   id: string
   createdAt: string
   updatedAt: string
-  /** a demo visitor's record that now belongs to the account they made: the demo cookie no longer opens it */
-  owned?: boolean
   profile: LearnerProfile | null
   /** six-stage course player progress; absent on records made before it existed */
   courses?: Record<string, CourseProgress>

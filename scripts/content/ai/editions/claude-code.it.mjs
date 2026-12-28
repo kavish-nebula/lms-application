@@ -1,6 +1,6 @@
 import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
-import { missionFor, workedFor } from '../scenes/claude-code.mjs'
+import { taskFor, workedFor } from '../scenes/claude-code.mjs'
 
 /* ───────── Claude Code, set in IT and software ─────────
    Laid over ../claude-code.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -564,10 +564,10 @@ const lesson3 = {
 
 const worked = workedFor('it')
 
-/* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+/* ───────── Guided practice: first in Claude Code itself, then written from scratch ───────── */
 
 const practice = [
-  missionFor('it'),
+  taskFor('it'),
   write(
     'Your team\'s Python API has no CLAUDE.md. Write a short one (6 to 12 lines). Facts: tests run with pytest; ruff handles linting and formatting; api/gen/ is a generated client that must never be edited by hand; integration tests need a running Postgres reached through DATABASE_URL.',
     L('# CLAUDE.md', 'This is a Python project. Please write clean, well-tested code and follow best practices.'),

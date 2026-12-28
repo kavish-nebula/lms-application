@@ -1,6 +1,6 @@
 import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
-import { missionFor, workedFor } from '../scenes/antigravity.mjs'
+import { taskFor, workedFor } from '../scenes/antigravity.mjs'
 
 /* ───────── Google Antigravity, set in IT and software ─────────
    Laid over ../antigravity.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -478,10 +478,10 @@ Test diffs read before code diffs.
 
 const worked = workedFor('it')
 
-/* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+/* ───────── Guided practice: first in Antigravity itself, then written from scratch ───────── */
 
 const practice = [
-  missionFor('it'),
+  taskFor('it'),
   write(
     'Your support leads want a Status filter (Open, Refunded, Rejected) on the Returns page of your internal dashboard. Write the task you would give an Antigravity agent. Include the goal, acceptance checks, the scope of what may change, and what you want to review.',
     'Make the returns page better with a status thing.',

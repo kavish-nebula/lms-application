@@ -1,6 +1,6 @@
 import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
-import { missionFor, workedFor } from '../scenes/ai-agents.mjs'
+import { taskFor, workedFor } from '../scenes/ai-agents.mjs'
 
 /* ───────── How AI agents work, set in healthcare ─────────
    Laid over ../ai-agents.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -437,9 +437,9 @@ Contact us to order more leaflets.`,
   /* ───────── Worked example ───────── */
   worked: workedFor('health'),
 
-  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+  /* ───────── Guided practice: first with a real agent, then written from scratch ───────── */
   practice: [
-    missionFor('health'),
+    taskFor('health'),
     write(
       'Your waiting-time report leaves out every appointment that started after 5 pm. The appointments are in the sheet Appointments and the report is in the file Waiting times. Rewrite the starter into a brief for an agent: state the goal, say how to check it is done, set a limit, give the context, and ask for evidence.',
       'Fix the waiting time report.',

@@ -24,6 +24,12 @@ export default function CapstoneList() {
   const router = useRouter()
   const { data, error, reload } = useLoad<{ capstones: CapstoneSummary[] }>('/api/studio/capstones', sapi)
   const list = data?.capstones ?? null
+  const [archived, setArchived] = useState(false)
+  const inArchive = (list ?? []).filter((c) => c.status === 'archived')
+  const active = (list ?? []).filter((c) => c.status !== 'archived')
+  // the last archived project may have been restored since
+  const showArchive = archived && inArchive.length > 0
+  const shown = showArchive ? inArchive : active
   const [creating, setCreating] = useState(false)
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
@@ -65,14 +71,29 @@ export default function CapstoneList() {
         </Empty>
       ) : null}
 
-      {list?.length ? (
+      {inArchive.length ? (
+        <div className="ax-toolbar">
+          <div className="ax-tabs" role="group" aria-label="Filter by status">
+            <button aria-pressed={!showArchive} onClick={() => setArchived(false)}>
+              Active <small>{active.length}</small>
+            </button>
+            <button aria-pressed={showArchive} onClick={() => setArchived(true)}>
+              Archived <small>{inArchive.length}</small>
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {list?.length && !shown.length ? <Empty icon={I.flag} title="No active capstones">Every capstone is archived. Restore one, or create a new one.</Empty> : null}
+
+      {shown.length ? (
         <div className="ax-grid">
-          {list.map((c) => (
+          {shown.map((c) => (
             <Link key={c.id} href={`/studio/capstones/${c.id}`} className="ax-card">
               <div className="ax-card-top">
                 <span className="cx-kicker">{c.topic || 'No topic yet'}</span>
                 <span className="ax-flags">
-                  {c.errors ? (
+                  {c.errors && c.status !== 'archived' ? (
                     <Badge kind="bad" icon={I.warn} title="Problems that block publishing">
                       {c.errors}
                     </Badge>

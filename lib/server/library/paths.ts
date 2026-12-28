@@ -113,6 +113,9 @@ async function journey(lid: string | null): Promise<Journey | null> {
   if (!cap) return null
   const lib = await library()
 
+  // an archived project whose modules are all archived too has nothing left to do: let the learner choose a new goal
+  if (cap.archived && !planFor(cap, lib.mods).moduleIds.length) return null
+
   // the capstone was republished, or a module was archived, restored or given other prerequisites: rebuild the plan (progress is per module, so nothing is lost)
   let plan = rec.path
   const now = planFor(cap, lib.mods)

@@ -1,6 +1,6 @@
 import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
-import { missionFor, workedFor } from './scenes/antigravity.mjs'
+import { taskFor, workedFor } from './scenes/antigravity.mjs'
 
 /* ───────── Google Antigravity: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. The tool,
@@ -570,10 +570,10 @@ Changes to tests read first.
 
 const worked = workedFor('general')
 
-/* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+/* ───────── Guided practice: first in Antigravity itself, then written from scratch ───────── */
 
 const practice = [
-  missionFor('general'),
+  taskFor('general'),
   write(
     'The equipment desk wants a Status filter (Out, Returned, Overdue) on the Loans page. Write the task you would give an Antigravity agent. Include the goal, the checks that mean it is done, the scope of what may change, and what you want to review.',
     'Make the loans page better with a status thing.',

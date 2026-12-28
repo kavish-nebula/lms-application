@@ -26,8 +26,11 @@ import { Concept, Hook, Options, Practice, Quiz, Scenario, Worked } from './stag
 const ORBI_LINE: Record<StageId, (m: PublicModule) => string> = {
   hook: () => 'Start with the problem. Think about how you’d handle it before you read on.',
   concept: (m) => `This module has ${m.concept.videos.length} short lesson${m.concept.videos.length === 1 ? '' : 's'}. Take them one at a time.`,
-  worked: () => 'Reveal one step at a time. Try to guess the next move before you open it.',
-  practice: () => 'Have a go first. After one try I can give you a hint, and after two you can see the answer.',
+  worked: (m) => (m.worked.scenes ? 'Watch what happens on the screen. When it stops, the next move is yours.' : 'Reveal one step at a time. Try to guess the next move before you open it.'),
+  practice: (m) =>
+    m.practice.items.some((it) => it.guide)
+      ? 'This one happens in the real tool. Take one step at a time, then tell me what you got.'
+      : 'Have a go first. After one try I can give you a hint, and after two you can see the answer.',
   scenario: () => 'You get one choice here, so pick what you’d really do. Then read the debrief.',
   quiz: (m) => `You need ${m.quiz.passPct}% to pass. Anything you miss points you to what to review.`,
 }

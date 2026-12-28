@@ -1,5 +1,7 @@
 import { criteriaMet } from './match'
 import { figureIssues } from './figure'
+import { judge } from './guide'
+import { paneIssues } from './screen'
 import { STAGES, type CapstoneDoc, type FigureDoc, type DocSection, type Issue, type ItemDoc, type LearnerModule, type ModuleDoc, type ModuleProgress, type PlayerPrefs, type StageId } from './types'
 
 /* ───────── Module rules shared by the server, the player and the Studio ─────────
@@ -21,7 +23,7 @@ export const finishedOrKnown = (lm: LearnerModule | undefined | null) => !!lm &&
 
 export const DEFAULT_PASS_PCT = 80
 
-const HANDS_ON = { lines: [], target: 0, gapText: '', bank: [], starter: '', checks: [], solution: '', explain: '', buckets: [], sortKey: [], criteria: [], mission: null, figure: null }
+const HANDS_ON = { lines: [], target: 0, gapText: '', bank: [], starter: '', checks: [], solution: '', explain: '', buckets: [], sortKey: [], criteria: [], mission: null, guide: null, figure: null }
 
 export const emptyItem = (key: string): ItemDoc => ({
   key,
@@ -129,6 +131,18 @@ function checkItem(out: Issue[], section: DocSection, label: string, it: ItemDoc
         if (m.parts.filter((p) => p.label.trim() && p.text.trim()).length < 2) err('needs at least two pieces to add to the prompt.')
         if (m.looks.filter((l) => l.trim()).length < 2) err('needs at least two things to look for in the replies.')
         if (!m.sampleRough.trim() || !m.sampleBetter.trim()) err('needs both sample replies, for learners with no AI tool.')
+      }
+    }
+    if (it.kind === 'do') {
+      const g = it.guide
+      if (!g || !g.tool.trim() || !g.steps.length) err('needs the tool and the steps to do in it.')
+      else {
+        if (g.steps.some((s) => !s.title.trim() || !s.body.trim())) err('every step needs a title and what to do.')
+        if (!g.ask.trim() || !g.accept.length) err('needs a closing question and the answers that are right.')
+        if (!g.sample.trim()) err('needs a line for learners who cannot use the tool.')
+        if (g.near.some((n) => !n.any.length || !n.say.trim())) err('every near miss needs its answers and what they mean.')
+        if (g.near.some((n) => n.any.some((a) => judge(a, g).right))) err('a near miss is also accepted as right.')
+        for (const s of g.steps) if (s.pane) for (const t of paneIssues(s.pane)) err(`${t}.`)
       }
     }
     if ((it.kind === 'sort' || it.kind === 'order') && it.lines.some((l) => !l.trim())) err(`has an empty ${it.kind === 'sort' ? 'card' : 'line'}. Fill it in or remove it.`)
@@ -242,6 +256,7 @@ export function checkModule(doc: ModuleDoc): Issue[] {
     if (!s.title.trim() || !s.body.trim()) err('worked', `Step ${i + 1}: needs a title and an explanation.`)
     if (s.figure) figureCheck((t) => err('worked', `Step ${i + 1} ${t}`), s.figure)
     if (s.scene && (!s.scene.lead.trim() || !s.scene.parts.length || !s.scene.reply.trim())) err('worked', `Step ${i + 1}: its scene needs a headline, a prompt and a reply.`)
+    for (const p of s.scene?.panes ?? []) for (const t of paneIssues(p)) err('worked', `Step ${i + 1}: ${t}.`)
     if (s.think) checkItem(out, 'worked', `Step ${i + 1} question`, s.think, { hints: false, review: false })
   })
   if (doc.worked.steps.some((s) => s.scene) && !doc.worked.steps.every((s) => s.scene)) warn('worked', 'Only some steps have a scene, so the example is shown as a list of steps.')

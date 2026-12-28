@@ -613,7 +613,7 @@ export function SafePick<T extends string>({ loses, onChange, ...pick }: Paramet
 }
 
 /** Something was written that only this kind of task uses. */
-const hasTaskWork = (it: ItemDoc) => it.kind !== 'choice' && !!(it.lines.some((l) => l.trim()) || it.gapText.trim() || it.starter.trim() || it.solution.trim() || it.explain.trim() || it.checks.length || it.criteria.length || it.mission)
+const hasTaskWork = (it: ItemDoc) => it.kind !== 'choice' && !!(it.lines.some((l) => l.trim()) || it.gapText.trim() || it.starter.trim() || it.solution.trim() || it.explain.trim() || it.checks.length || it.criteria.length || it.mission || it.guide)
 
 /** What the narrator says over a step, and its recording. */
 export function NarrationFields({ say, audio, onSay, onAudio, hint }: { say: string; audio: string; onSay: (v: string) => void; onAudio: (v: string) => void; hint?: string }) {
@@ -642,6 +642,7 @@ function HandsOnFields({ item, change }: { item: ItemDoc; change: (fn: (it: Item
   return (
     <>
       {item.kind === 'try' ? <p className="cx-muted">Learners do this one in their own AI tool. Its data, prompts and sample replies are kept as they are and are edited in the content files.</p> : null}
+      {item.kind === 'do' ? <p className="cx-muted">Learners do this one in the real tool{item.guide ? ` (${item.guide.tool})` : ''}. Its steps, files and accepted answers are kept as they are and are edited in the content files.</p> : null}
       {item.kind === 'sort' ? (
         <>
           <Lines
@@ -873,7 +874,7 @@ export function ItemEditor({ item, change, hints, review, handsOn }: { item: Ite
           label="How the learner answers"
           hint="Hands-on kinds make the learner build the answer instead of recognising it."
           value={item.kind}
-          options={ITEM_KINDS.filter((k) => k !== 'try' || item.kind === 'try').map((k) => [k, ITEM_KIND_LABEL[k]] as const)}
+          options={ITEM_KINDS.filter((k) => (k !== 'try' && k !== 'do') || item.kind === k).map((k) => [k, ITEM_KIND_LABEL[k]] as const)}
           onChange={(v) => change((it) => void (it.kind = v))}
         />
       ) : null}

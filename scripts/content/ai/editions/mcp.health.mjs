@@ -1,6 +1,6 @@
 import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
-import { missionFor, workedFor } from '../scenes/mcp.mjs'
+import { taskFor, workedFor } from '../scenes/mcp.mjs'
 
 /* ───────── Model Context Protocol, set in healthcare ─────────
    Laid over ../mcp.mjs. Same steps, same kinds of task, right answer in the same place.
@@ -515,9 +515,9 @@ Read tools allowed, writes ask each time
   /* ───────── Worked example ───────── */
   worked: workedFor('health'),
 
-  /* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+  /* ───────── Guided practice: first with a real server, then written from scratch ───────── */
   practice: [
-    missionFor('health'),
+    taskFor('health'),
     write(
       'The stock server\'s search tool has the description "Stock tool." Rewrite the description so the model knows what the tool does, when to use it, what inputs it takes, that it is read-only, and how many results it returns. Write the description text only.',
       'Stock tool.',

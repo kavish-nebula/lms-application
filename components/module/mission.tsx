@@ -6,7 +6,8 @@ import { send, usePlayer } from '@/lib/library/client'
 import { betterPrompt, quotesIn, roughPrompt, wordCount } from '@/lib/library/mission'
 import type { MissionDoc, ModulePayload, PublicItem } from '@/lib/library/types'
 import { Bar, Btn, I, P, SPRING, Svg, T } from './kit'
-import { Piece, turn } from './scenes'
+import { turn } from './scenes'
+import { Piece } from './screen'
 
 /* ───────── Try it for real ─────────
    The learner runs a rough prompt in their own AI tool, upgrades it, runs it
@@ -42,7 +43,7 @@ function load(key: string, m: MissionDoc, finished: boolean): Draft {
   return finished ? { ...blank(m), at: 2, rough: m.sampleRough, better: m.sampleBetter, chosen: m.parts.map(() => true), sample: true, finished } : blank(m)
 }
 
-function CopyPrompt({ text, label }: { text: string; label: string }) {
+export function CopyPrompt({ text, label, quiet }: { text: string; label: string; quiet?: boolean }) {
   const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle')
   const copy = async () => {
     try {
@@ -55,7 +56,7 @@ function CopyPrompt({ text, label }: { text: string; label: string }) {
   }
   return (
     <>
-      <Btn type="button" className="cx-btn sm" onClick={copy}>
+      <Btn type="button" className={`cx-btn sm ${quiet ? 'ghost' : ''}`} onClick={copy}>
         <Svg d={state === 'copied' ? P.check : I.copy} /> <span role="status">{state === 'copied' ? 'Copied' : label}</span>
       </Btn>
       {state === 'failed' ? (

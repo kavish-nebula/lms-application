@@ -1,7 +1,8 @@
 import 'server-only'
-import { ITEM_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type ItemDoc, type ItemKind, type Level, type MissionDoc, type ModuleDoc, type PromptPart, type SceneDoc, type StepDoc, type StepKind } from '@/lib/library/types'
+import { ITEM_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type GuideDoc, type ItemDoc, type ItemKind, type Level, type MissionDoc, type ModuleDoc, type PromptPart, type SceneDoc, type StepDoc, type StepKind } from '@/lib/library/types'
 import { DEFAULT_PASS_PCT } from '@/lib/library/rules'
 import { FIGURE_KINDS, FIGURE_VARIANTS, type FigureDoc, type FigureKind } from '@/lib/library/figure'
+import { PANE_KINDS, SCENE_UIS, type PaneDoc, type PaneKind, type SceneUi } from '@/lib/library/screen'
 
 /* ───────── Never trust what the Studio sends ─────────
    Every document that arrives from a browser is rebuilt field by field here:
@@ -77,6 +78,55 @@ function cleanMission(raw: unknown): MissionDoc | null {
   }
 }
 
+const sceneUi = (v: unknown): SceneUi => (SCENE_UIS.includes(v as SceneUi) ? (v as SceneUi) : 'chat')
+
+/** A panel of a mock tool, written as lines; anything that is not a known kind is dropped. */
+function cleanPane(raw: unknown): PaneDoc | null {
+  if (!raw) return null
+  const p = obj(raw)
+  if (!PANE_KINDS.includes(p.kind as PaneKind)) return null
+  return { kind: p.kind as PaneKind, title: line(p.title, 90), body: str(p.body, 1500), note: line(p.note, 240), buttons: lines(p.buttons, 4, 80), early: p.early === true }
+}
+
+/** A web address a learner is sent to: https only. */
+const webLink = (v: unknown) => {
+  const s = line(v, 300).trim()
+  return /^https:\/\/[^\s<>"']+$/.test(s) ? s : ''
+}
+
+function cleanGuide(raw: unknown): GuideDoc | null {
+  if (!raw) return null
+  const g = obj(raw)
+  return {
+    tool: line(g.tool, 60),
+    ui: sceneUi(g.ui),
+    minutes: num(g.minutes, 1, 60, 15),
+    need: lines(g.need, 5, 200),
+    links: arr(g.links, 5)
+      .map((l) => ({ label: line(obj(l).label, 60), url: webLink(obj(l).url) }))
+      .filter((l) => l.label && l.url),
+    steps: arr(g.steps, 8).map((s) => {
+      const x = obj(s)
+      const f = x.file ? obj(x.file) : null
+      const name = f ? line(f.name, 60) : ''
+      return {
+        title: line(x.title, 90),
+        body: str(x.body, 900),
+        copy: str(x.copy, 1500),
+        // the browser saves it under this name, so it is a plain file name and nothing that can run
+        file: f && /^[\w-]+(\.[\w-]+)*\.(csv|txt|md|json|js|ts)$/.test(name) ? { name, text: str(f.text, 6000) } : null,
+        pane: cleanPane(x.pane),
+        recorded: x.recorded === true,
+        stuck: str(x.stuck, 500),
+      }
+    }),
+    sample: str(g.sample, 500),
+    ask: line(g.ask, 300),
+    accept: tags(g.accept, 8, 60),
+    near: arr(g.near, 6).map((n) => ({ any: tags(obj(n).any, 8, 60), say: line(obj(n).say, 400) })),
+  }
+}
+
 function cleanScene(raw: unknown): SceneDoc | null {
   if (!raw) return null
   const s = obj(raw)
@@ -95,6 +145,11 @@ function cleanScene(raw: unknown): SceneDoc | null {
       return { ok: x.ok === true, text: line(x.text, 80) }
     }),
     before: before ? { prompt: str(before.prompt, 400), reply: str(before.reply, 1500) } : null,
+    ui: sceneUi(s.ui),
+    status: line(s.status, 80),
+    panes: arr(s.panes, 3)
+      .map(cleanPane)
+      .filter((p): p is PaneDoc => !!p),
   }
 }
 
@@ -132,6 +187,7 @@ function cleanItem(raw: unknown, key: string, handsOn = false): ItemDoc {
           })
         : [],
     mission: kind === 'try' ? cleanMission(r.mission) : null,
+    guide: kind === 'do' ? cleanGuide(r.guide) : null,
     figure: cleanFigure(r.figure),
     explain: kind === 'choice' ? '' : str(r.explain, 800),
     prompt: str(r.prompt, 1200),

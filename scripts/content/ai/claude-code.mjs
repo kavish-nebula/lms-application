@@ -1,6 +1,6 @@
 import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
-import { missionFor, workedFor } from './scenes/claude-code.mjs'
+import { taskFor, workedFor } from './scenes/claude-code.mjs'
 
 /* ───────── Claude Code: the general version ─────────
    This is the core of the module: what every learner is taught, whatever their field. The tool
@@ -601,10 +601,10 @@ $ claude -p --bare "fix the lint errors in server/" \\
 
 const worked = workedFor('general')
 
-/* ───────── Guided practice: first in a real AI tool, then written from scratch ───────── */
+/* ───────── Guided practice: first in Claude Code itself, then written from scratch ───────── */
 
 const practice = [
-  missionFor('general'),
+  taskFor('general'),
   write(
     'The lost-property page at your office has no CLAUDE.md. Write a short one (6 to 12 lines). What you know: npm test runs all the tests, and npx vitest run with a file name runs just one file. npm run lint finds untidy code. The folder photos/ holds pictures staff have sent in and must never be changed. The tests need the practice database, which npm run testdb starts. The page itself is in the folder web/.',
     `# CLAUDE.md

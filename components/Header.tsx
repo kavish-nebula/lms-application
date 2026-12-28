@@ -1,11 +1,10 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import { store, useStore } from '@/lib/store'
 import { go, before, LAST, completeness, closeDrawer, openDrawer, edit, fieldName, roleName, replay, setCatalog, catalogTopic, catalogGoal } from '@/lib/actions'
 import { toggleTheme } from '@/lib/theme'
-import { PERSON_P, STYLE_N, CLOCK_P, BOOK_P, NEBULA_COURSES, CATALOG_TOPICS, CHECK_P, SEARCH_P } from '@/lib/data'
+import { PERSON_P, STYLE_N, CLOCK_P, NEBULA_COURSES, CATALOG_TOPICS, CHECK_P, SEARCH_P } from '@/lib/data'
 import { Ic, css } from './Ic'
 
 const GOALS: Array<{ id: 'cert' | 'expert' | 'short' | 'cheat'; label: string }> = [
@@ -303,12 +302,6 @@ export default function Header() {
                 </span>
                 <b>{S.hours} hrs</b>
               </div>
-              <div className="ppop-row">
-                <span>
-                  <Ic paths={BOOK_P} /> My courses
-                </span>
-                <b>{Object.keys(S.enrolled).length}</b>
-              </div>
             </div>
             <div className="ppop-actions">
               <button className="ppop-btn" onClick={() => { setPop(false); edit(1) }}>
@@ -317,9 +310,6 @@ export default function Header() {
               <button className="ppop-btn" onClick={() => { setPop(false); go(7) }}>
                 My dashboard
               </button>
-              <Link className="ppop-btn" href="/lab" onClick={() => setPop(false)}>
-                Discovery Lab
-              </Link>
               <button className="ppop-btn" onClick={replay} title="Reloads the onboarding with your theme">
                 Restart onboarding
               </button>
