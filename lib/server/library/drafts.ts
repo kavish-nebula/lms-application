@@ -286,6 +286,7 @@ const TASKS: Record<DocSection, Task> = {
           title: s.title as string,
           body: s.body as string,
           figure: toFigure(s.figure),
+          scene: null,
           think: asked(s.think, 'think') as never,
           say: s.say as string,
           audio: '',

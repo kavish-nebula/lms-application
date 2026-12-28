@@ -11,6 +11,8 @@ import { Figure } from './figure'
 import { OverviewCard } from './listen'
 import { LessonSteps, Slides, slidesFor } from './slides'
 import { EditionStrip, SeeButton } from './adapt'
+import { Mission } from './mission'
+import { WorkedScenes } from './scenes'
 
 /** Optional text that was left empty is only pointed out to authors (in the Studio preview), never to learners. */
 const visible = (s: Slot, d: ModulePayload) => d.preview || !s.placeholder
@@ -289,9 +291,11 @@ export function Empty({ text }: { text: string }) {
   )
 }
 
-/* ───────── Stage 3: worked example (step timeline) ───────── */
+/* ───────── Stage 3: worked example (acted out as scenes, or as a step timeline) ───────── */
 
-export function Worked({ m, d }: { m: PublicModule; d: ModulePayload }) {
+export const Worked = ({ m, d }: { m: PublicModule; d: ModulePayload }) => (m.worked.scenes ? <WorkedScenes key={d.edition?.sector ?? ''} m={m} d={d} /> : <Timeline m={m} d={d} />)
+
+function Timeline({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const mp = d.progress
   const busy = usePlayer().busy
   const shown = mp.workedRevealed
@@ -387,8 +391,8 @@ export function Practice({ m, d }: { m: PublicModule; d: ModulePayload }) {
       </Rise>
       {m.practice.items.map((it, i) => (
         // "Practise again" clears a task on the server; the new key gives it a clean card here too
-        <Rise key={`${it.stepId}-${runs}`}>
-          <ItemCard d={d} it={it} n={i + 1} label={`Task ${i + 1}`} />
+        <Rise key={`${it.stepId}-${runs}-${it.mission?.dataLabel ?? ''}`}>
+          {it.mission ? <Mission d={d} it={it} n={i + 1} /> : <ItemCard d={d} it={it} n={i + 1} label={`Task ${i + 1}`} />}
         </Rise>
       ))}
       {mp.done.practice ? (

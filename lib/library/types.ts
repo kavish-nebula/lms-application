@@ -57,10 +57,32 @@ export interface OptionDoc {
      spot   tap the one line that is wrong (or that matters)
      code   edit real HTML in a live playground until the checks pass
      sort   sort cards into two to four groups
-     write  write something real (a prompt, an instruction) that is checked against criteria */
-export const ITEM_KINDS = ['choice', 'order', 'gap', 'spot', 'code', 'sort', 'write'] as const
+     write  write something real (a prompt, an instruction) that is checked against criteria
+     try    run a rough and an upgraded prompt in the learner's own AI tool, and compare the replies */
+export const ITEM_KINDS = ['choice', 'order', 'gap', 'spot', 'code', 'sort', 'write', 'try'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
-export const ITEM_KIND_LABEL: Record<ItemKind, string> = { choice: 'Multiple choice', order: 'Put in order', gap: 'Fill the gap', spot: 'Spot the line', code: 'Code playground', sort: 'Sort into groups', write: 'Write and check' }
+export const ITEM_KIND_LABEL: Record<ItemKind, string> = { choice: 'Multiple choice', order: 'Put in order', gap: 'Fill the gap', spot: 'Spot the line', code: 'Code playground', sort: 'Sort into groups', write: 'Write and check', try: 'Try it for real' }
+
+/** One piece of a prompt: a short label ("Reader") and the words it adds. */
+export interface PromptPart {
+  label: string
+  text: string
+}
+
+/** A task done in the learner's own AI tool. The replies they paste back stay in their browser. */
+export interface MissionDoc {
+  /** what the sample data is called ("12 complaints"), and the tag it is wrapped in */
+  dataLabel: string
+  tag: string
+  data: string
+  rough: string
+  parts: PromptPart[]
+  /** what to look for in the two replies */
+  looks: string[]
+  /** for learners with no AI tool to hand */
+  sampleRough: string
+  sampleBetter: string
+}
 
 /** One thing a written answer must do. It is met when the text contains any of the phrases (case is ignored). */
 export interface WriteCriterion {
@@ -98,6 +120,8 @@ export interface ItemDoc {
   sortKey: number[]
   /** write: what the answer must do */
   criteria: WriteCriterion[]
+  /** try: what to run and compare */
+  mission: MissionDoc | null
   /** a picture the question is about (a terminal session, a prompt, a diagram) */
   figure: FigureDoc | null
   /** every kind but choice: the explanation shown once the task is finished */
@@ -163,11 +187,30 @@ export interface VideoDoc {
   recap: string[]
 }
 
+/** A worked step acted out in a mock chat: the prompt builds, it is sent, a prepared reply arrives and marks land on it. */
+export interface SceneDoc {
+  /** the headline, in two short lines */
+  lead: string
+  punch: string
+  /** the data attached to the prompt ("214 complaints") */
+  file: string
+  parts: PromptPart[]
+  /** how many of the last parts are new in this scene (the others show as labels) */
+  fresh: number
+  /** one line each; "! " marks a weak line and "= " a strong one */
+  reply: string
+  marks: { ok: boolean; text: string }[]
+  /** an earlier prompt and reply to compare with */
+  before: { prompt: string; reply: string } | null
+}
+
 export interface WorkedStepDoc {
   key: string
   title: string
   body: string
   figure: FigureDoc | null
+  /** when every step has one, the worked example plays as scenes */
+  scene: SceneDoc | null
   /** "what would you do next?": answered before this step opens */
   think: ItemDoc | null
   say: string
@@ -441,6 +484,7 @@ export interface PublicItem {
   sort: { buckets: string[] } | null
   /** write: the starting text and what the answer must do */
   write: { starter: string; criteria: string[] } | null
+  mission: MissionDoc | null
   figure: FigureDoc | null
   /** how many tiered hints exist (text is fetched one at a time) */
   hintCount: number
@@ -498,7 +542,8 @@ export interface PublicModule {
   stages: StageId[]
   hook: { stepId: string; scenario: Slot; problem: string; risk: string; question: Slot; objective: Slot; guess: PublicItem | null; figure: FigureDoc | null; say: string; audio: string }
   concept: { stepId: string; videos: PublicVideo[] }
-  worked: { stepId: string; problem: Slot; steps: { stepId: string; title: Slot; body: Slot; figure: FigureDoc | null; think: PublicItem | null; say: string; audio: string }[]; takeaway: Slot; yourTurn: Slot }
+  /** `scenes`: every step is acted out (a step not opened yet travels without its scene) */
+  worked: { stepId: string; problem: Slot; scenes: boolean; steps: { stepId: string; title: Slot; body: Slot; figure: FigureDoc | null; scene: SceneDoc | null; think: PublicItem | null; say: string; audio: string }[]; takeaway: Slot; yourTurn: Slot }
   practice: { stepId: string; items: PublicItem[] }
   scenario: { stepId: string; title: Slot; context: Slot; decision: Slot; figure: FigureDoc | null; options: PublicOption[] } | null
   quiz: { stepId: string; passPct: number; questions: PublicItem[]; variant: number; variants: number }

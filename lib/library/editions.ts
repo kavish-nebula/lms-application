@@ -1,5 +1,5 @@
 import { checkModule, gapsOf } from './rules'
-import type { EditionDoc, EditionRow, FigureDoc, Issue, ItemDoc, ModuleDoc } from './types'
+import type { EditionDoc, EditionRow, FigureDoc, Issue, ItemDoc, MissionDoc, ModuleDoc, PromptPart, SceneDoc } from './types'
 
 /* ───────── Laying a field's edition over the core module ─────────
    Pure functions, shared by the server, the Studio and the content checker.
@@ -21,6 +21,8 @@ function itemShape(it: ItemDoc | null): string {
       return `sort:${it.buckets.length}:${it.lines.length}`
     case 'write':
       return `write:${it.criteria.length}`
+    case 'try':
+      return `try:${it.mission?.parts.length ?? 0}:${it.mission?.looks.length ?? 0}`
     case 'code':
       return `code:${it.checks.length}`
     default:
@@ -143,6 +145,12 @@ export function coversOf(core: ModuleDoc, ed: EditionDoc): string[] {
 
 const figText = (f: FigureDoc | null) => (f ? `[Picture: ${f.title}]\n${f.body.replace(/\s*\{\d+\}/g, '')}${f.notes.length ? `\n${f.notes.map((n, i) => `${i + 1}. ${n}`).join('\n')}` : ''}` : '')
 
+const partsText = (parts: PromptPart[]) => parts.map((p) => `${p.label}: ${p.text}`).join('\n')
+const missionText = (m: MissionDoc | null) =>
+  m ? `Rough prompt: ${m.rough}\n${m.dataLabel}:\n${m.data}\nPieces to add:\n${partsText(m.parts)}\nLook for: ${m.looks.join(' / ')}\nSample reply, rough: ${m.sampleRough}\nSample reply, upgraded: ${m.sampleBetter}` : ''
+const sceneText = (s: SceneDoc | null | undefined) =>
+  s ? `[Scene: ${s.lead} ${s.punch}]\n${s.file}\n${partsText(s.parts)}\nReply:\n${s.reply}\n${s.marks.map((m) => `${m.ok ? '✓' : '✗'} ${m.text}`).join('\n')}${s.before ? `\nCompared with: ${s.before.prompt}\n${s.before.reply}` : ''}` : ''
+
 function itemText(it: ItemDoc | null): string {
   if (!it) return ''
   const body =
@@ -154,7 +162,9 @@ function itemText(it: ItemDoc | null): string {
           ? `Starts with: ${it.starter}\n${it.criteria.map((c) => `• ${c.label} (looks for: ${c.any.map((x) => x.trim()).join(', ')})`).join('\n')}\nA strong answer: ${it.solution}`
           : it.kind === 'sort'
             ? it.lines.map((l, i) => `${it.buckets[it.sortKey[i]]}: ${l}`).join('\n')
-            : it.kind === 'code'
+            : it.kind === 'try'
+              ? missionText(it.mission)
+              : it.kind === 'code'
               ? `Starts with:\n${it.starter}\nChecks: ${JSON.stringify(it.checks)}\nA solution:\n${it.solution}`
               : it.lines.map((l, i) => `${i + 1}. ${l}${it.kind === 'spot' && i === it.target ? '  ← the answer' : ''}`).join('\n')
   return [it.prompt, figText(it.figure), body, it.explain, ...it.hints.filter(Boolean).map((h, i) => `Hint ${i + 1}: ${h}`)].filter(Boolean).join('\n')
@@ -187,7 +197,7 @@ export function sideBySide(core: ModuleDoc, ed: EditionDoc): EditionRow[] {
   })
   add('Worked example', 'The problem', core.worked.problem, m.worked.problem)
   m.worked.steps.forEach((s, i) => {
-    const text = (x: typeof s | undefined) => (x ? join(x.title, x.body, `Narrator: ${x.say}`, figText(x.figure), itemText(x.think)) : '')
+    const text = (x: typeof s | undefined) => (x ? join(x.title, x.body, `Narrator: ${x.say}`, figText(x.figure), sceneText(x.scene), itemText(x.think)) : '')
     add('Worked example', `Step ${i + 1}`, text(core.worked.steps[i]), text(s))
   })
   add('Worked example', 'Takeaway and your turn', join(core.worked.takeaway, core.worked.yourTurn), join(m.worked.takeaway, m.worked.yourTurn))

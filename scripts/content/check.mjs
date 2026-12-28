@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url'
 import { bindEdition } from './helpers.mjs'
 
 const { criteriaMet } = await import('../../lib/library/match.ts')
+const { quotesIn } = await import('../../lib/library/mission.ts')
 const { figureIssues } = await import('../../lib/library/figure.ts')
 const { editionIssues, mergeEdition } = await import('../../lib/library/editions.ts')
 
@@ -105,6 +106,17 @@ export function checkDoc(doc) {
         if (metBy(it.starter, it.criteria).every(Boolean)) err(where, 'the starting text already meets every criterion')
         break
       }
+      case 'try': {
+        const m = it.mission
+        if (!m || !has(m.data) || !has(m.rough) || !has(m.sampleRough) || !has(m.sampleBetter)) err(where, 'try needs data, a rough prompt and both sample replies')
+        else {
+          if (m.parts.length < 3 || m.parts.length > 6) err(where, 'try needs 3 to 6 pieces')
+          if (m.looks.length < 3 || m.looks.length > 5) err(where, 'try needs 3 to 5 things to look for')
+          const q = quotesIn(m.sampleBetter, m.data)
+          if (!q.length || q.some((x) => !x.real)) err(where, 'every quote in the upgraded sample reply must be in the data')
+        }
+        break
+      }
       default:
         err(where, `unknown kind "${it.kind}"`)
     }
@@ -157,21 +169,30 @@ export function checkDoc(doc) {
   if (!has(W.problem) || !has(W.takeaway) || !has(W.yourTurn)) err('worked', 'needs problem, takeaway and yourTurn')
   if (W.steps.length < 4 || W.steps.length > 6) err('worked', 'needs 4 to 6 steps')
   if (W.steps.filter((s) => s.think).length < 2) err('worked', 'at least two steps need a think question')
-  if (W.steps.filter((s) => s.figure).length < 3) err('worked', 'at least three steps need a figure')
+  if (W.steps.filter((s) => s.figure || s.scene).length < 3) err('worked', 'at least three steps need a figure or a scene')
   W.steps.forEach((s, i) => {
     const w = `worked step ${i + 1}`
     if (!has(s.title) || !has(s.body)) err(w, 'needs title and body')
     if (words(s.say) < 12) err(w, 'say (the narration) should be 12 to 90 words')
     checkFigure(w, s.figure)
+    if (s.scene) {
+      const c = s.scene
+      if (!has(c.lead) || !has(c.punch) || !c.parts.length || !has(c.reply)) err(w, 'its scene needs two headline lines, a prompt and a reply')
+      if (words(`${c.lead} ${c.punch}`) > 10) err(w, 'the scene headline should be 10 words or fewer')
+      if (words(c.reply) > 60) err(w, `the scene reply is ${words(c.reply)} words; keep it under 60`)
+    }
     if (s.think) checkItem(w + ' think', s.think, { choiceOnly: true })
   })
 
   // practice
   const kinds = new Set(doc.practice.map((p) => p.kind))
-  if (doc.practice.length < 5 || doc.practice.length > 7) err('practice', 'needs 5 to 7 tasks')
-  if (kinds.size < 4) err('practice', `uses ${kinds.size} kinds of task; use at least 4 different kinds`)
   if (!kinds.has('write')) err('practice', 'needs a write task')
-  if (!kinds.has('sort')) err('practice', 'needs a sort task')
+  // a task done in a real AI tool takes the place of a set of short ones
+  if (!kinds.has('try')) {
+    if (doc.practice.length < 5 || doc.practice.length > 7) err('practice', 'needs 5 to 7 tasks')
+    if (kinds.size < 4) err('practice', `uses ${kinds.size} kinds of task; use at least 4 different kinds`)
+    if (!kinds.has('sort')) err('practice', 'needs a sort task')
+  } else if (doc.practice.length < 2) err('practice', 'needs at least one more task next to the one done in a real AI tool')
   doc.practice.forEach((p, i) => {
     checkItem(`practice ${i + 1}`, p)
     if (p.hints.length < 2) err(`practice ${i + 1}`, 'needs two hints, gentlest first')

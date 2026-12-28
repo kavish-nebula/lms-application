@@ -602,6 +602,7 @@ function HandsOnFields({ item, change }: { item: ItemDoc; change: (fn: (it: Item
   const met = item.kind === 'write' ? criteriaMet(item.solution, item.criteria) : []
   return (
     <>
+      {item.kind === 'try' ? <p className="cx-muted">Learners do this one in their own AI tool. Its data, prompts and sample replies are kept as they are and are edited in the content files.</p> : null}
       {item.kind === 'sort' ? (
         <>
           <Lines
@@ -824,7 +825,7 @@ export function ItemEditor({ item, change, hints, review, handsOn }: { item: Ite
           label="How the learner answers"
           hint="Hands-on kinds make the learner build the answer instead of recognising it."
           value={item.kind}
-          options={ITEM_KINDS.map((k) => [k, ITEM_KIND_LABEL[k]] as const)}
+          options={ITEM_KINDS.filter((k) => k !== 'try' || item.kind === 'try').map((k) => [k, ITEM_KIND_LABEL[k]] as const)}
           onChange={(v) => change((it) => void (it.kind = v))}
         />
       ) : null}
