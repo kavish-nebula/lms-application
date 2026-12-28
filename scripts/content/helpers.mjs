@@ -25,6 +25,7 @@ const blankItem = () => ({
   buckets: [],
   sortKey: [],
   criteria: [],
+  mission: null,
 })
 
 /** A picture written as lines. kind: window | flow | iso | compare | image (see lib/library/figure.ts for the grammar). */
@@ -65,6 +66,21 @@ export const sort = (prompt, buckets, cards, extra = {}) => hands('sort', prompt
  * a criterion is met when the text contains any of its phrases (case does not matter).
  */
 export const write = (prompt, starter, criteria, solution, extra = {}) => hands('write', prompt, { starter, criteria: criteria.map(([label, any]) => ({ label, any })), solution }, extra)
+
+/** A piece of a prompt: ['Reader', 'the words it adds']. */
+const pieces = (xs) => xs.map(([label, text]) => ({ label, text }))
+
+/**
+ * Something to run in the learner's own AI tool, first roughly and then upgraded.
+ * m: { dataLabel, tag, data, rough, parts: [['Reader', 'text'], ...], looks: [], sampleRough, sampleBetter }
+ */
+export const tryIt = (prompt, m, extra = {}) => hands('try', prompt, { mission: { ...m, parts: pieces(m.parts) } }, extra)
+
+/**
+ * A worked step acted out in a mock chat. head: ['Four words in.', 'Vague out.'].
+ * o: { file, parts: [['Reader', 'text'], ...], fresh (how many of the last parts are new), reply, marks: [['✗', 'text']], before: { prompt, reply } }
+ */
+export const scene = (head, o) => ({ lead: head[0], punch: head[1], file: o.file, parts: pieces(o.parts), fresh: o.fresh ?? o.parts.length, reply: o.reply, marks: (o.marks ?? []).map(([m, text]) => ({ ok: m === '✓', text })), before: o.before ?? null })
 
 /**
  * One step of a lesson. caption: what is on screen (one or two short sentences).
@@ -107,8 +123,8 @@ export const lesson = ({ title, goal, concepts, minutes = 3, transcript, steps, 
   recap: recap ?? [],
 })
 
-/** One step of the worked example. o: { figure, think (a choice question asked before the step opens), say } */
-export const wstep = (title, body, o = {}) => ({ key: next('w'), title, body, figure: o.figure ?? null, think: o.think ? { ...o.think, key: next('t') } : null, say: o.say ?? '', audio: '' })
+/** One step of the worked example. o: { figure, scene, think (a choice question asked before the step opens), say } */
+export const wstep = (title, body, o = {}) => ({ key: next('w'), title, body, figure: o.figure ?? null, scene: o.scene ?? null, think: o.think ? { ...o.think, key: next('t') } : null, say: o.say ?? '', audio: '' })
 
 /** One prepared answer for the Ask panel. words: phrases that point to it. see: [lesson, step]. */
 export const answer = (question, a, words, see) => ({ key: next('a'), q: question, a, words, see: see ?? '' })

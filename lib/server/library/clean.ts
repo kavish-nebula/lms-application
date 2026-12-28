@@ -1,5 +1,5 @@
 import 'server-only'
-import { ITEM_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type ItemDoc, type ItemKind, type Level, type ModuleDoc, type StepDoc, type StepKind } from '@/lib/library/types'
+import { ITEM_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type ItemDoc, type ItemKind, type Level, type MissionDoc, type ModuleDoc, type PromptPart, type SceneDoc, type StepDoc, type StepKind } from '@/lib/library/types'
 import { DEFAULT_PASS_PCT } from '@/lib/library/rules'
 import { FIGURE_KINDS, FIGURE_VARIANTS, type FigureDoc, type FigureKind } from '@/lib/library/figure'
 
@@ -55,6 +55,48 @@ function cleanFigure(raw: unknown): FigureDoc | null {
   }
 }
 
+const cleanParts = (raw: unknown): PromptPart[] =>
+  arr(raw, 8).map((p) => {
+    const x = obj(p)
+    return { label: line(x.label, 30), text: str(x.text, 400) }
+  })
+
+function cleanMission(raw: unknown): MissionDoc | null {
+  if (!raw) return null
+  const m = obj(raw)
+  const tag = line(m.tag, 30)
+  return {
+    dataLabel: line(m.dataLabel, 60),
+    tag: /^[a-z][a-z_]*$/.test(tag) ? tag : 'data',
+    data: str(m.data, 4000),
+    rough: str(m.rough, 400),
+    parts: cleanParts(m.parts),
+    looks: lines(m.looks, 6, 120),
+    sampleRough: str(m.sampleRough, 2000),
+    sampleBetter: str(m.sampleBetter, 2000),
+  }
+}
+
+function cleanScene(raw: unknown): SceneDoc | null {
+  if (!raw) return null
+  const s = obj(raw)
+  const parts = cleanParts(s.parts)
+  const before = s.before ? obj(s.before) : null
+  return {
+    lead: line(s.lead, 60),
+    punch: line(s.punch, 60),
+    file: line(s.file, 60),
+    parts,
+    fresh: num(s.fresh, 0, parts.length, parts.length),
+    reply: str(s.reply, 1500),
+    marks: arr(s.marks, 6).map((m) => {
+      const x = obj(m)
+      return { ok: x.ok === true, text: line(x.text, 80) }
+    }),
+    before: before ? { prompt: str(before.prompt, 400), reply: str(before.reply, 1500) } : null,
+  }
+}
+
 /** `handsOn` is false where a question must stay multiple choice (quiz, pre-check and the questions inside lessons are graded as choices). */
 function cleanItem(raw: unknown, key: string, handsOn = false): ItemDoc {
   const r = obj(raw)
@@ -88,6 +130,7 @@ function cleanItem(raw: unknown, key: string, handsOn = false): ItemDoc {
             return { label: line(x.label, 160), any: tags(x.any, 12, 80) }
           })
         : [],
+    mission: kind === 'try' ? cleanMission(r.mission) : null,
     figure: cleanFigure(r.figure),
     explain: kind === 'choice' ? '' : str(r.explain, 800),
     prompt: str(r.prompt, 1200),
@@ -168,7 +211,7 @@ function cleanWorked(raw: unknown): ModuleDoc['worked'] {
     problem: str(worked.problem, 2000),
     steps: arr(worked.steps, 12).map((s) => {
       const x = obj(s)
-      return { key: wk(x.key), title: line(x.title, 160), body: str(x.body, 2000), figure: cleanFigure(x.figure), think: x.think ? cleanItem(x.think, 'think') : null, say: str(x.say, 1200), audio: media(x.audio) }
+      return { key: wk(x.key), title: line(x.title, 160), body: str(x.body, 2000), figure: cleanFigure(x.figure), scene: cleanScene(x.scene), think: x.think ? cleanItem(x.think, 'think') : null, say: str(x.say, 1200), audio: media(x.audio) }
     }),
     takeaway: str(worked.takeaway, 600),
     yourTurn: str(worked.yourTurn, 600),

@@ -21,7 +21,7 @@ export const finishedOrKnown = (lm: LearnerModule | undefined | null) => !!lm &&
 
 export const DEFAULT_PASS_PCT = 80
 
-const HANDS_ON = { lines: [], target: 0, gapText: '', bank: [], starter: '', checks: [], solution: '', explain: '', buckets: [], sortKey: [], criteria: [], figure: null }
+const HANDS_ON = { lines: [], target: 0, gapText: '', bank: [], starter: '', checks: [], solution: '', explain: '', buckets: [], sortKey: [], criteria: [], mission: null, figure: null }
 
 export const emptyItem = (key: string): ItemDoc => ({
   key,
@@ -120,6 +120,15 @@ function checkItem(out: Issue[], section: DocSection, label: string, it: ItemDoc
       if (!it.solution.trim()) err('needs a model answer for learners who ask to see it.')
       else if (criteriaMet(it.solution, it.criteria).some((m) => !m)) err('the model answer does not meet all of its own criteria.')
       if (it.criteria.length && criteriaMet(it.starter, it.criteria).every(Boolean)) err('the starting text already meets every criterion, so there is nothing to do.')
+    }
+    if (it.kind === 'try') {
+      const m = it.mission
+      if (!m || !m.data.trim() || !m.rough.trim()) err('needs its sample data and a rough prompt.')
+      else {
+        if (m.parts.filter((p) => p.label.trim() && p.text.trim()).length < 2) err('needs at least two pieces to add to the prompt.')
+        if (m.looks.filter((l) => l.trim()).length < 2) err('needs at least two things to look for in the replies.')
+        if (!m.sampleRough.trim() || !m.sampleBetter.trim()) err('needs both sample replies, for learners with no AI tool.')
+      }
     }
     if (it.kind === 'order' && it.lines.filter((l) => l.trim()).length < 3) err('needs at least three lines to put in order.')
     if (it.kind === 'order' && new Set(it.lines.map((l) => l.trim())).size !== it.lines.length) err('has two identical lines, so more than one order would be right.')
@@ -230,8 +239,10 @@ export function checkModule(doc: ModuleDoc): Issue[] {
   doc.worked.steps.forEach((s, i) => {
     if (!s.title.trim() || !s.body.trim()) err('worked', `Step ${i + 1}: needs a title and an explanation.`)
     if (s.figure) figureCheck((t) => err('worked', `Step ${i + 1} ${t}`), s.figure)
+    if (s.scene && (!s.scene.lead.trim() || !s.scene.parts.length || !s.scene.reply.trim())) err('worked', `Step ${i + 1}: its scene needs a headline, a prompt and a reply.`)
     if (s.think) checkItem(out, 'worked', `Step ${i + 1} question`, s.think, { hints: false, review: false })
   })
+  if (doc.worked.steps.some((s) => s.scene) && !doc.worked.steps.every((s) => s.scene)) warn('worked', 'Only some steps have a scene, so the example is shown as a list of steps.')
   if (!doc.worked.takeaway.trim()) warn('worked', 'Add a key takeaway, so the example ends on the point.')
 
   // practice

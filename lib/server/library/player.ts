@@ -96,6 +96,7 @@ function publicItem(lid: string, stepId: string, it: ItemDoc, seed: string): Pub
     sort: kind === 'sort' ? { buckets: it.buckets } : null,
     // the learner sees what is checked, never the phrases that are looked for
     write: kind === 'write' ? { starter: it.starter, criteria: it.criteria.map((c) => c.label) } : null,
+    mission: kind === 'try' ? (it.mission ?? null) : null,
     figure: it.figure ?? null,
     hintCount: hintsOf(it).length,
   }
@@ -193,15 +194,17 @@ function publicModule(lid: string, src: Src, lm: LearnerModule, goal: string): P
     worked: {
       stepId: s('worked'),
       problem: slot(doc.worked.problem, 'The problem this example solves goes here.'),
+      scenes: doc.worked.steps.length > 0 && doc.worked.steps.every((x) => x.scene),
       // a step not yet revealed travels as its number and its question only: its body is the answer to "what would you do next?"
       steps: doc.worked.steps.map((x, i) => {
         const think = x.think ? publicItem(lid, s('worked', x.key, 'think'), x.think, 'th') : null
-        if (i >= lm.progress.workedRevealed) return { stepId: s('worked', x.key), title: { text: `Step ${i + 1}`, placeholder: false }, body: { text: '', placeholder: false }, figure: null, think, say: '', audio: '' }
+        if (i >= lm.progress.workedRevealed) return { stepId: s('worked', x.key), title: { text: `Step ${i + 1}`, placeholder: false }, body: { text: '', placeholder: false }, figure: null, scene: null, think, say: '', audio: '' }
         return {
           stepId: s('worked', x.key),
           title: slot(x.title, `Step ${i + 1}`),
           body: slot(x.body, 'The explanation for this step goes here.'),
           figure: x.figure ?? null,
+          scene: x.scene ?? null,
           think,
           say: x.say ?? '',
           audio: x.audio ?? '',
@@ -625,6 +628,16 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
           const good = ids.filter((id, n) => placed.get(id) === f.item.sortKey[n]).length
           right = good === ids.length
           if (!right) tryNote = { text: `${good} of ${ids.length} cards are in the right group. Look again at the others, or ask for a hint.` }
+        } else if (kind === 'try') {
+          // done outside the app: what arrives is which reply showed what ("rough:0", "better:2"), never the replies
+          const looks = f.item.mission?.looks.length ?? 0
+          const [source, ...seen] = ev.value
+          const known = (x: string) => {
+            const m = /^(rough|better):(\d+)$/.exec(x)
+            return !!m && Number(m[2]) < looks
+          }
+          if ((source !== 'own' && source !== 'sample') || !seen.every(known)) throw new ApiError('Run both prompts and compare the replies first.')
+          right = true
         } else if (kind === 'write') {
           const text = ev.value[0] ?? ''
           if (text.trim().split(/\s+/).filter(Boolean).length < 6) throw new ApiError('Write a little more first: a few full sentences or lines.')

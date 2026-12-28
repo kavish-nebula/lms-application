@@ -436,6 +436,7 @@ function Worked({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
             title: '',
             body: '',
             figure: null,
+            scene: null,
             think: null,
             say: '',
             audio: '',
@@ -445,6 +446,7 @@ function Worked({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
           render={(s, i) => (
             <div className="ax-fields">
               <Text label="What happens in this step" value={s.title} max={160} onChange={(v) => step(i, (o) => void (o.title = v))} />
+              {s.scene ? <p className="cx-muted">This step plays as an animated scene. The scene is kept as it is and is edited in the content files.</p> : null}
               <Area label="The reasoning" value={s.body} max={2000} rows={3} onChange={(v) => step(i, (o) => void (o.body = v))} />
               <More what="A picture, narration and a “what would you do next?” question" filled={filledCount(s.figure, s.say, s.audio, s.think)}>
                 <FigureField label="Picture" hint="Optional. The artifact at this point: the prompt as it now reads, the terminal, the file." value={s.figure} onChange={(f) => step(i, (o) => void (o.figure = f))} />
