@@ -472,7 +472,7 @@ components:
         progress: { type: object, properties: { done: { type: integer }, total: { type: integer } } }
         milestone: { type: [string, 'null'], description: Title of the milestone this module feeds }
         prerequisite: { type: boolean }
-        week: { type: integer, minimum: 1 }
+        week: { type: integer, minimum: 0 }
     SubmissionBrief:
       type: [object, 'null']
       properties:
@@ -4887,7 +4887,7 @@ paths:
       x-access: reviewer
       x-status: new
       x-feature: 008
-      description: Only approved media is served to learners. Refused for the person who uploaded or asked for it.
+      description: Only approved media is served to learners. 403 for the person who uploaded or asked for it. 409 until an upload's scan is clean.
       security:
         - sessionCookie: []
       parameters:

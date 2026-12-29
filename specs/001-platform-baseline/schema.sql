@@ -321,13 +321,19 @@ CREATE TABLE media_assets (
                  'text/csv', 'text/plain', 'text/markdown', 'application/json', 'text/html')),
   status       text NOT NULL DEFAULT 'pending'
                CHECK (status IN ('pending', 'ready', 'approved', 'failed')),
+  origin       text NOT NULL CHECK (origin IN ('upload', 'made', 'imported')),  -- imported: already in the course before the move
+  scan_status  text NOT NULL DEFAULT 'pending'
+               CHECK (scan_status IN ('pending', 'clean', 'infected', 'failed', 'not_needed')),
   created_by   uuid REFERENCES users (id),
   approved_by  uuid REFERENCES users (id),
   created_at   timestamptz NOT NULL DEFAULT now(),
   approved_at  timestamptz,
   -- pages are only ever slides we built ourselves, never an upload
   CONSTRAINT media_html_only_for_slides CHECK (mime <> 'text/html' OR kind = 'slides'),
-  CONSTRAINT media_second_person CHECK (approved_by IS NULL OR approved_by IS DISTINCT FROM created_by)
+  -- approved means: a second person said so, and an upload passed its scan. Anything unclear is refused
+  CONSTRAINT media_second_person CHECK (status <> 'approved' OR origin = 'imported' OR (
+    created_by IS NOT NULL AND approved_by IS NOT NULL AND approved_at IS NOT NULL AND approved_by <> created_by)),
+  CONSTRAINT media_scanned CHECK (status <> 'approved' OR scan_status = 'clean' OR (scan_status = 'not_needed' AND origin <> 'upload'))
 );
 
 -- one recording or picture can be used in several modules and field versions

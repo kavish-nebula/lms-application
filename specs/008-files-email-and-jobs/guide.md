@@ -45,7 +45,7 @@ Narration and slides in `public/media` and `public/slides` move to the media sto
 | `GET /api/studio/jobs` | admin | List recent and failed jobs |
 | `POST /api/studio/media` | author | Get a link to upload a picture, audio or video |
 | `POST /api/studio/media/{assetId}/finish` | author | Say the upload is finished |
-| `POST /api/studio/media/{assetId}/approve` | author | Approve a picture, recording, slides or video after checking it |
+| `POST /api/studio/media/{assetId}/approve` | reviewer | Approve a picture, recording, slides or video after checking it |
 
 ## Watch out for
 
