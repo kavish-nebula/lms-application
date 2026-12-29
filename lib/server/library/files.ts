@@ -74,7 +74,8 @@ export class Collection<T extends { id: string }> {
     return validId(id) ? readJson<T>(fileOf(this.kind, id)) : Promise.resolve(null)
   }
 
-  async list(): Promise<T[]> {
+  /** Every record. A damaged one is reported and left out, unless `strict`: then nobody gets an answer that quietly misses one. */
+  async list(strict = false): Promise<T[]> {
     let names: string[]
     try {
       names = await fs.readdir(path.join(LIBRARY_DIR, this.kind))
@@ -89,6 +90,7 @@ export class Collection<T extends { id: string }> {
         .map((n) =>
           readJson<T>(path.join(LIBRARY_DIR, this.kind, n)).catch((e) => {
             console.error(`[library] could not read ${this.kind}/${n}:`, (e as Error).message)
+            if (strict) throw e
             return null
           }),
         ),

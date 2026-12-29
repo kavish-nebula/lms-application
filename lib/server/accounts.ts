@@ -161,8 +161,17 @@ export class FormError extends Error {
   }
 }
 
-/** Whether this learner id is someone's account. Asked of the accounts themselves, so there is no mark on the record that could be missing. */
-export const hasAccount = async (lid: string) => (await accounts.list()).some((a) => a.learnerId === lid)
+/**
+ * Whether this learner id is someone's account. Asked of the accounts themselves, so there is no mark on the record
+ * that could be missing. If one account cannot be read the answer is not known, and "no" would open that person's
+ * progress to an old demo cookie: so it refuses instead.
+ */
+export async function hasAccount(lid: string): Promise<boolean> {
+  const all = await accounts.list(true).catch(() => {
+    throw new ApiError('We could not open your progress just now. Try again in a moment.', 503)
+  })
+  return all.some((a) => a.learnerId === lid)
+}
 
 export async function signUp(raw: { name: unknown; email: unknown; password: unknown; code: unknown }): Promise<Session> {
   const email = normal(raw.email)

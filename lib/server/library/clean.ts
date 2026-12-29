@@ -113,8 +113,9 @@ function cleanGuide(raw: unknown): GuideDoc | null {
         title: line(x.title, 90),
         body: str(x.body, 900),
         copy: str(x.copy, 1500),
-        // the browser saves it under this name, so it is a plain file name and nothing that can run
-        file: f && /^[\w-]+(\.[\w-]+)*\.(csv|txt|md|json|js|ts)$/.test(name) ? { name, text: str(f.text, 6000) } : null,
+        // the browser saves it under this name, so it is a plain file name with one ending, and never one a computer runs
+        // when it is opened (Windows runs a .js file on a double-click)
+        file: f && /^[\w-]+\.(csv|txt|md|json)$/.test(name) ? { name, text: str(f.text, 6000) } : null,
         pane: cleanPane(x.pane),
         recorded: x.recorded === true,
         stuck: str(x.stuck, 500),
