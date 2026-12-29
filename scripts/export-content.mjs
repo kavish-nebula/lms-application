@@ -45,7 +45,7 @@ for (const c of projects) {
 const text = [...files.values()].join('\n')
 const problems = []
 for (const id of new Set(text.match(/\bmod-[0-9a-f]{10}\b/g))) if (!ids.has(id)) problems.push(`refers to ${id}, which is not published`)
-for (const ref of new Set(text.match(/"\/(?:media|slides)\/[^"?]+/g))) if (!fs.existsSync(path.join('public', ref.slice(1)))) problems.push(`uses ${ref.slice(1)}, which is not in public/`)
+for (const ref of new Set(text.match(/"\/(?:media|slides)\/[^"?]+/g))) if (!fs.existsSync(path.join('apps', 'web', 'public', ref.slice(1)))) problems.push(`uses ${ref.slice(1)}, which is not in apps/web/public/`)
 if (!modules.length) problems.push('has no published modules')
 if (problems.length) {
   console.error(`Nothing written. The content ${problems.join('\n  and ')}.`)

@@ -18,7 +18,7 @@ import type { TestProject } from 'vitest/node'
    ones). Tests that need to change the stored files are then skipped. */
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
-const app = existsSync(path.join(root, 'apps/web')) ? path.join(root, 'apps/web') : root
+const app = path.join(root, 'apps/web')
 
 declare module 'vitest' {
   export interface ProvidedContext {

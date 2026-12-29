@@ -2,28 +2,22 @@
   "name": "nebula-knowlab",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
+    "dev": "npm run dev -w @knowlab/web --",
+    "build": "npm run build -w @knowlab/web",
+    "start": "npm run start -w @knowlab/web --",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tests && npm run typecheck --workspaces --if-present",
     "test": "npm run test:unit && npm run test:contract",
-    "test:unit": "node --test \"lib/**/*.test.mjs\" \"scripts/*.test.mjs\"",
-    "test:contract": "vitest run",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.23.0",
-    "motion": "^15.0.3",
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "server-only": "^0.0.1"
+    "test:unit": "node --test \"apps/web/lib/**/*.test.mjs\" \"scripts/*.test.mjs\"",
+    "test:contract": "vitest run"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
     "ajv": "^8.21.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",

@@ -1,6 +1,6 @@
 // Run with: node --test lib/library/
 // Personalised modules: matching a field, laying an edition over a module, private details, and the Ask panel.
-import '../../scripts/ts.mjs'
+import '../../../../scripts/ts.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'

@@ -5,7 +5,7 @@
 //   node scripts/slides/build.mjs prompt-engineering    only this module (and the list)
 //
 // Reads each module (scripts/content/ai) and its slide plan (scripts/slides/decks), makes sure every
-// part has a recording, works out when each sentence is spoken, and writes public/slides. A page holds
+// part has a recording, works out when each sentence is spoken, and writes apps/web/public/slides. A page holds
 // its own styles and code; recordings and fonts come from public/media/narration and public/slides/fonts,
 // so it needs no internet. A module's versions for a field of work (scripts/content/ai/editions) get decks of
 // their own when there is a plan for them, such as decks/prompt-engineering.health.mjs: same slides and design,
@@ -28,10 +28,10 @@ import { narrate } from '../narrate.mjs'
 import { build } from '../../.claude/skills/nebula-narrated-slides/scripts/build.mjs'
 
 const HERE = import.meta.dirname
-const PUBLIC = resolve(HERE, '../../public')
-const { parseFigure } = await import('../../lib/library/figure.ts')
-const { mergeEdition } = await import('../../lib/library/editions.ts')
-const { SECTORS, SECTOR_LABEL } = await import('../../lib/library/sectors.ts')
+const PUBLIC = resolve(HERE, '../../apps/web/public')
+const { parseFigure } = await import('../../apps/web/lib/library/figure.ts')
+const { mergeEdition } = await import('../../apps/web/lib/library/editions.ts')
+const { SECTORS, SECTOR_LABEL } = await import('../../apps/web/lib/library/sectors.ts')
 
 const course = (await import('./course.mjs')).default
 const only = process.argv.slice(2)
@@ -96,7 +96,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 // the app's own line icons, read from its source so the two never drift apart
 const ICONS = (() => {
-  const src = readFileSync(resolve(HERE, '../../components/module/icons.tsx'), 'utf8')
+  const src = readFileSync(resolve(HERE, '../../apps/web/components/module/icons.tsx'), 'utf8')
   const pts = []
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2
@@ -497,4 +497,4 @@ const sets = all
 // two sets for the same recordings could show a learner another field's slides
 const same = sets.find((a, i) => sets.findIndex((b) => b.story === a.story && b.audio.join() === a.audio.join()) !== i)
 if (same) throw new Error(`${same.page} has the same recordings as another set of slides`)
-writeFileSync(resolve(HERE, '../../lib/library/slides.json'), `${JSON.stringify(sets, null, 2)}\n`)
+writeFileSync(resolve(HERE, '../../apps/web/lib/library/slides.json'), `${JSON.stringify(sets, null, 2)}\n`)

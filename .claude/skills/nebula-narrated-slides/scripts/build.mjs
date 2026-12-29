@@ -3,7 +3,7 @@
 //   node .claude/skills/nebula-narrated-slides/scripts/build.mjs <deck.mjs> --out <page.html>            for the app
 //   node .claude/skills/nebula-narrated-slides/scripts/build.mjs <deck.mjs> --out <page.html> --single   one file to look at or share
 //
-// For the app, put the page in public/slides/<module>/: it links to the app's fonts and recordings.
+// For the app, put the page in apps/web/public/slides/<module>/: it links to the app's fonts and recordings.
 // --single puts the fonts and voice inside the page, so it opens anywhere without the internet.
 // Add --silent to try the pictures before recording: times are guessed from the length of the words.
 // scripts/slides/build.mjs uses `build` from here for the lessons of the course.
@@ -19,8 +19,8 @@ const SKILL = resolve(import.meta.dirname, '..')
 // the app is the nearest folder above the skill, or above where this runs, that has the narration script
 const up = (from) => { for (let d = from; ; d = dirname(d)) { if (existsSync(join(d, 'scripts/narrate.mjs'))) return d; if (dirname(d) === d) return null } }
 const APP = up(SKILL) ?? up(process.cwd())
-if (!APP) throw new Error('Run this inside lms-application: it needs scripts/narrate.mjs and public/.')
-const PUBLIC = join(APP, 'public')
+if (!APP) throw new Error('Run this inside lms-application: it needs scripts/narrate.mjs and apps/web/public/.')
+const PUBLIC = join(APP, 'apps/web/public')
 
 const asset = (f) => readFileSync(join(SKILL, 'assets', f), 'utf8')
 
