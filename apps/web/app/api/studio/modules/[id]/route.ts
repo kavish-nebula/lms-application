@@ -1,7 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { requireAdmin } from '@/lib/server/admin'
 import { deleteModule, getModule, issuesOf, listModules, saveDraft } from '@/lib/server/library/modules'
-import type { ModuleRecord } from '@/lib/library/types'
+import type { ModuleRecord } from '@knowlab/shared/types'
 import { errorResponse, jsonBody, noStore } from '@/lib/server/http'
 
 /** What the editor needs: the record, its publish checks, and the other modules (for the prerequisite picker). */

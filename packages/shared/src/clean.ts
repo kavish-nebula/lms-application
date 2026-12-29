@@ -1,8 +1,7 @@
-import 'server-only'
-import { ITEM_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type GuideDoc, type ItemDoc, type ItemKind, type Level, type MissionDoc, type ModuleDoc, type PromptPart, type SceneDoc, type StepDoc, type StepKind } from '@/lib/library/types'
-import { DEFAULT_PASS_PCT } from '@/lib/library/rules'
-import { FIGURE_KINDS, FIGURE_VARIANTS, type FigureDoc, type FigureKind } from '@/lib/library/figure'
-import { PANE_KINDS, SCENE_UIS, type PaneDoc, type PaneKind, type SceneUi } from '@/lib/library/screen'
+import { ITEM_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type GuideDoc, type ItemDoc, type ItemKind, type Level, type MissionDoc, type ModuleDoc, type PromptPart, type SceneDoc, type StepDoc, type StepKind } from './types.ts'
+import { DEFAULT_PASS_PCT } from './rules.ts'
+import { FIGURE_KINDS, FIGURE_VARIANTS, type FigureDoc, type FigureKind } from './figure.ts'
+import { PANE_KINDS, SCENE_UIS, type PaneDoc, type PaneKind, type SceneUi } from './screen.ts'
 
 /* ───────── Never trust what the Studio sends ─────────
    Every document that arrives from a browser is rebuilt field by field here:

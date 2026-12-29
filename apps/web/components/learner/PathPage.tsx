@@ -9,7 +9,7 @@ import { I, P, Ring, Svg } from '@/components/module/kit'
 import { api, day } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
 import { orbi } from '@/lib/orbi'
-import { LEVEL_LABEL, type CapstoneCard, type PathMilestone, type PathPayload, type PathStep } from '@/lib/library/types'
+import { LEVEL_LABEL, type CapstoneCard, type PathMilestone, type PathPayload, type PathStep } from '@knowlab/shared/types'
 import { Standing } from './LibraryPage'
 
 /* ───────── My path (/path) ─────────

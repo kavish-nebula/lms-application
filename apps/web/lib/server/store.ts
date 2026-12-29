@@ -1,9 +1,9 @@
 import 'server-only'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import type { LearnerProfile } from '@/lib/learner-types'
+import type { LearnerProfile } from '@knowlab/shared/learner-types'
 import type { CourseProgress } from '@/lib/course/types'
-import type { LearnerModule, LearnerPath, PlayerPrefs, ReviewState, SectorId } from '@/lib/library/types'
+import type { LearnerModule, LearnerPath, PlayerPrefs, ReviewState, SectorId } from '@knowlab/shared/types'
 
 /* ───────── Learner storage ─────────
    One record per learner: their onboarding profile and their progress in each

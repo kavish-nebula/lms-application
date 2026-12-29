@@ -1,12 +1,12 @@
 import 'server-only'
-import { SECTORS, SECTOR_LABEL, isSector, sectorOf, type SectorId } from '@/lib/library/sectors'
-import { coversOf, editionIssues, mergeEdition, moduleShape, sideBySide } from '@/lib/library/editions'
-import { errorsOf } from '@/lib/library/rules'
-import type { EditionRecord, EditionRow, EditionSummary, ModuleDoc } from '@/lib/library/types'
+import { SECTORS, SECTOR_LABEL, isSector, sectorOf, type SectorId } from '@knowlab/shared/sectors'
+import { coversOf, editionIssues, mergeEdition, moduleShape, sideBySide } from '@knowlab/shared/editions'
+import { errorsOf } from '@knowlab/shared/rules'
+import type { EditionRecord, EditionRow, EditionSummary, ModuleDoc } from '@knowlab/shared/types'
 import { ApiError } from '@/lib/server/errors'
 import type { LearnerRecord } from '@/lib/server/store'
 import { Collection } from './files'
-import { cleanEditionDoc } from './clean'
+import { cleanEditionDoc } from '@knowlab/shared/clean'
 import { getModule, liveModule, selfReviewAllowed, type LiveModule } from './modules'
 
 /* ───────── Editions: one module, set in different fields ─────────

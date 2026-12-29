@@ -1,6 +1,6 @@
-import { checkModule, gapsOf } from './rules'
-import { paneText } from './screen'
-import type { EditionDoc, EditionRow, FigureDoc, GuideDoc, Issue, ItemDoc, MissionDoc, ModuleDoc, PromptPart, SceneDoc } from './types'
+import { checkModule, gapsOf } from './rules.ts'
+import { paneText } from './screen.ts'
+import type { EditionDoc, EditionRow, FigureDoc, GuideDoc, Issue, ItemDoc, MissionDoc, ModuleDoc, PromptPart, SceneDoc } from './types.ts'
 
 /* ───────── Laying a field's edition over the core module ─────────
    Pure functions, shared by the server, the Studio and the content checker.

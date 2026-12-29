@@ -1,9 +1,9 @@
 import 'server-only'
-import type { CapstoneDoc, CapstoneRecord, CapstoneSummary, HistoryEntry } from '@/lib/library/types'
-import { checkCapstone, emptyCapstone, type CapstoneIssue } from '@/lib/library/rules'
+import type { CapstoneDoc, CapstoneRecord, CapstoneSummary, HistoryEntry } from '@knowlab/shared/types'
+import { checkCapstone, emptyCapstone, type CapstoneIssue } from '@knowlab/shared/rules'
 import { ApiError } from '@/lib/server/errors'
 import { Collection, newId } from './files'
-import { cleanCapstoneDoc, cleanLine } from './clean'
+import { cleanCapstoneDoc, cleanLine } from '@knowlab/shared/clean'
 import { liveModules } from './modules'
 
 /* ───────── Capstones: the goal projects learners work towards ─────────

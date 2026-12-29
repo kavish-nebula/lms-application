@@ -8,10 +8,10 @@ import { Badge, Dialog, LoadError, Loading, NotFound, oops, toast } from '@/comp
 import { I, P, Svg } from '@/components/module/kit'
 import { FIELDS } from '@/lib/data'
 import { HttpError, ago } from '@/lib/library/http'
-import { checkCapstone, type CapstoneIssue } from '@/lib/library/rules'
+import { checkCapstone, type CapstoneIssue } from '@knowlab/shared/rules'
 import { sapi } from '@/lib/library/studio'
 import { SAVE_TEXT, useDraft } from '@/lib/library/use-draft'
-import { LEVELS, LEVEL_LABEL, type CapstoneDoc, type CapstoneRecord } from '@/lib/library/types'
+import { LEVELS, LEVEL_LABEL, type CapstoneDoc, type CapstoneRecord } from '@knowlab/shared/types'
 import { CapstoneStatus } from './CapstoneList'
 import { Area, Blocks, Num, Pick, Text } from './fields'
 

@@ -1,6 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { requireAdmin } from '@/lib/server/admin'
-import { DOC_SECTIONS, type DocSection } from '@/lib/library/types'
+import { DOC_SECTIONS, type DocSection } from '@knowlab/shared/types'
 import { draftSection } from '@/lib/server/library/drafts'
 import { issuesOf } from '@/lib/server/library/modules'
 import { ApiError } from '@/lib/server/errors'

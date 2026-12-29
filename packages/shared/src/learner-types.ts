@@ -1,4 +1,7 @@
-import type { Chip } from '@/lib/types'
+export interface Chip {
+  label: string
+  topic: boolean
+}
 
 /** The onboarding answers, as saved against the learner (see lib/profile-sync.ts). */
 export interface LearnerProfile {

@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { Store, useStore } from '@/lib/store'
-import { nextStage } from './rules'
-import type { AskReply, EventResult, ModuleEvent, ModulePayload, PlayerPrefs, QuizResult, SeeRef, StageId } from './types'
+import { nextStage } from '@knowlab/shared/rules'
+import type { AskReply, EventResult, ModuleEvent, ModulePayload, PlayerPrefs, QuizResult, SeeRef, StageId } from '@knowlab/shared/types'
 
 /* ───────── Module player client state ─────────
    The server owns progress and grading. This store holds the latest payload

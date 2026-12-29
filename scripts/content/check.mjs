@@ -12,13 +12,13 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { bindEdition } from './helpers.mjs'
 
-const { criteriaMet } = await import('../../lib/library/match.ts')
-const { quotesIn } = await import('../../lib/library/mission.ts')
-const { figureIssues } = await import('../../lib/library/figure.ts')
-const { paneIssues, paneText } = await import('../../lib/library/screen.ts')
-const { judge } = await import('../../lib/library/guide.ts')
-const { cleanModuleDoc } = await import('../../lib/server/library/clean.ts')
-const { editionIssues, mergeEdition } = await import('../../lib/library/editions.ts')
+const { criteriaMet } = await import('@knowlab/shared/match')
+const { quotesIn } = await import('@knowlab/shared/mission')
+const { figureIssues } = await import('@knowlab/shared/figure')
+const { paneIssues, paneText } = await import('@knowlab/shared/screen')
+const { judge } = await import('@knowlab/shared/guide')
+const { cleanModuleDoc } = await import('@knowlab/shared/clean')
+const { editionIssues, mergeEdition } = await import('@knowlab/shared/editions')
 
 /** The field versions written for a module file, as [field, edition]. */
 export async function editionsFor(file) {

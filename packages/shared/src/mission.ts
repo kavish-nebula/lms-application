@@ -3,7 +3,7 @@
    ever read here, in the browser. No imports at run time, so the content
    checker can load it straight into Node. */
 
-import type { MissionDoc } from './types'
+import type { MissionDoc } from './types.ts'
 
 export const roughPrompt = (m: MissionDoc) => `${m.rough}\n\n${m.data}`
 

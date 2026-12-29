@@ -1,4 +1,4 @@
-import type { AskDoc } from './types'
+import type { AskDoc } from './types.ts'
 
 /* ───────── Matching a question to a checked answer ─────────
    The Ask panel answers from questions and answers people have written and

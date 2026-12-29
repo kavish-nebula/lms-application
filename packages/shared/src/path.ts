@@ -5,7 +5,7 @@
    first, puts everything in a valid learning order and spreads it over weeks.
    Kept free of runtime imports so it can be tested on its own (path.test.mjs). */
 
-import type { LearnerPath } from './types'
+import type { LearnerPath } from './types.ts'
 
 export interface PathModule {
   id: string

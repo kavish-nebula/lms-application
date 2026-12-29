@@ -1,13 +1,13 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
-import type { AskReply, ModuleDoc } from '@/lib/library/types'
-import { ASK_SURE, rankAsk } from '@/lib/library/ask'
-import { looksPrivate } from '@/lib/library/private'
-import { SECTOR_LABEL, type SectorId } from '@/lib/library/sectors'
+import type { AskReply, ModuleDoc } from '@knowlab/shared/types'
+import { ASK_SURE, rankAsk } from '@knowlab/shared/ask'
+import { looksPrivate } from '@knowlab/shared/private'
+import { SECTOR_LABEL, type SectorId } from '@knowlab/shared/sectors'
 import { aiStatus, cacheKey, generate } from '@/lib/server/ai'
 import { ApiError } from '@/lib/server/errors'
 import { logEvent } from './log'
-import { cleanText } from './clean'
+import { cleanText } from '@knowlab/shared/clean'
 import { placeIn, sourceForLearner } from './player'
 
 /* ───────── Ask Orbi about this module ─────────

@@ -2,9 +2,9 @@
 
 import { createContext, Fragment, useContext, useEffect, useState } from 'react'
 import { motion } from 'motion/react'
-import { boxesOf, buttonText, callsOf, cells, isRow, linesOf, paneLines, pressed, turnOf, type PaneDoc, type SceneUi, type ToneLine } from '@/lib/library/screen'
-import type { IconName } from '@/lib/library/figure'
-import type { PromptPart, SceneDoc } from '@/lib/library/types'
+import { boxesOf, buttonText, callsOf, cells, isRow, linesOf, paneLines, pressed, turnOf, type PaneDoc, type SceneUi, type ToneLine } from '@knowlab/shared/screen'
+import type { IconName } from '@knowlab/shared/figure'
+import type { PromptPart, SceneDoc } from '@knowlab/shared/types'
 import { FigIcon } from './icons'
 import { I, P, SPRING, Svg } from './kit'
 

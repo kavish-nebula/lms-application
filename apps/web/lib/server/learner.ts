@@ -1,7 +1,7 @@
 import 'server-only'
 import { cookies } from 'next/headers'
 import { FIELDS, STYLE_META, STYLE_N } from '@/lib/data'
-import type { LearnerProfile } from '@/lib/learner-types'
+import type { LearnerProfile } from '@knowlab/shared/learner-types'
 import { ApiError } from './errors'
 import { validLearnerId } from './store'
 import { currentSession, hasAccount, inDemo } from './accounts'

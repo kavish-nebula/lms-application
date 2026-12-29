@@ -1,4 +1,4 @@
-import '../../../../scripts/ts.mjs'
+import '../../../scripts/ts.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 

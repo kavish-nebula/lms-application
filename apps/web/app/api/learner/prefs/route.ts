@@ -1,8 +1,8 @@
 import { learnerId } from '@/lib/server/learner'
 import { learners } from '@/lib/server/store'
 import { prefsOf } from '@/lib/server/library/player'
-import { DEFAULT_PREFS } from '@/lib/library/rules'
-import type { PlayerPrefs } from '@/lib/library/types'
+import { DEFAULT_PREFS } from '@knowlab/shared/rules'
+import type { PlayerPrefs } from '@knowlab/shared/types'
 import { errorResponse, jsonBody, noStore } from '@/lib/server/http'
 
 /** The learner's player switches: their learning-style cards, plus anything they changed by hand. */

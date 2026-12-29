@@ -7,7 +7,7 @@ import { ago } from '@/lib/library/http'
 import { sapi } from '@/lib/library/studio'
 import { useLoad } from '@/lib/library/use-load'
 import { Fragment } from 'react'
-import { STAGES, STAGE_LABEL, type InsightsPayload, type StageId } from '@/lib/library/types'
+import { STAGES, STAGE_LABEL, type InsightsPayload, type StageId } from '@knowlab/shared/types'
 
 /* ───────── Studio · Insights: how the library is doing ─────────
    Counts from the last 90 days of learning events. It shows where a module

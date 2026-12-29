@@ -4,7 +4,7 @@ import { store } from './store'
 import { EMBED } from './env'
 import { STYLE_N } from './data'
 import { go } from './actions'
-import { questionsDone, type LearnerProfile } from './learner-types'
+import { questionsDone, type LearnerProfile } from '@knowlab/shared/learner-types'
 import type { OnboardingState } from './types'
 
 /* ───────── Saving the onboarding answers against the learner ─────────

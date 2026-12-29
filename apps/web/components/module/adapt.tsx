@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ask, draftKey, openSee, send, toggleAsk, useKept, usePlayer } from '@/lib/library/client'
-import type { ModulePayload, PublicModule, SectorId, SeeRef } from '@/lib/library/types'
+import type { ModulePayload, PublicModule, SectorId, SeeRef } from '@knowlab/shared/types'
 import { Btn, I, P, Rise, Svg, T, pop } from './kit'
 import { Figure } from './figure'
 import { ItemCard } from './stages'

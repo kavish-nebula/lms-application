@@ -1,4 +1,4 @@
-import type { IconName } from '@/lib/library/figure'
+import type { IconName } from '@knowlab/shared/figure'
 
 /* ───────── Figure icons ─────────
    One line icon for every name a figure box or block can carry (ICONS in

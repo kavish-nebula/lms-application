@@ -7,7 +7,7 @@ import { I, P, Svg } from '@/components/module/kit'
 import { ago, day } from '@/lib/library/http'
 import { loadSession, sapi } from '@/lib/library/studio'
 import { useLoad } from '@/lib/library/use-load'
-import type { SubmissionDetail, SubmissionSummary } from '@/lib/library/types'
+import type { SubmissionDetail, SubmissionSummary } from '@knowlab/shared/types'
 import { AttemptView, WorkStatus } from '@/components/shell/work'
 
 /* ───────── Studio · Submissions: reviewing what learners hand in ─────────

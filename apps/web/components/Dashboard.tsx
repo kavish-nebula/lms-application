@@ -10,7 +10,7 @@ import { esc } from '@/lib/env'
 import { openBrainGames } from '@/components/loader/boot'
 import { api } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
-import type { PathPayload } from '@/lib/library/types'
+import type { PathPayload } from '@knowlab/shared/types'
 import { Ic, css } from './Ic'
 
 function EditIc({ step, what }: { step: number; what: string }) {

@@ -9,7 +9,7 @@ import { I, P, Svg } from '@/components/module/kit'
 import { ago } from '@/lib/library/http'
 import { sapi, useStudio } from '@/lib/library/studio'
 import { useLoad } from '@/lib/library/use-load'
-import { LEVELS, LEVEL_LABEL, MODULE_STATUSES, type Level, STATUS_LABEL, type ModuleStatus, type ModuleSummary } from '@/lib/library/types'
+import { LEVELS, LEVEL_LABEL, MODULE_STATUSES, type Level, STATUS_LABEL, type ModuleStatus, type ModuleSummary } from '@knowlab/shared/types'
 
 /* ───────── Studio · Modules: everything in the library, and where each one is in the review flow ───────── */
 

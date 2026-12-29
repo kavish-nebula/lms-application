@@ -8,7 +8,7 @@ import { I, P, Svg } from '@/components/module/kit'
 import { ago } from '@/lib/library/http'
 import { sapi } from '@/lib/library/studio'
 import { useLoad } from '@/lib/library/use-load'
-import type { EditionRow, EditionSummary, SectorId } from '@/lib/library/types'
+import type { EditionRow, EditionSummary, SectorId } from '@knowlab/shared/types'
 
 /* ───────── Studio · Versions by field ─────────
    One module can be set in several fields. Here a person who knows the field

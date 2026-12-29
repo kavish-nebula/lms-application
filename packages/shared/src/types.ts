@@ -5,11 +5,11 @@
    versions. Learners only ever see a published version, and never an answer
    key: the Public* types below are what the browser receives. */
 
-import type { FigureDoc } from './figure'
-import type { PaneDoc, SceneUi } from './screen'
-import type { SectorId } from './sectors'
-export type { SectorId } from './sectors'
-export type { FigureDoc } from './figure'
+import type { FigureDoc } from './figure.ts'
+import type { PaneDoc, SceneUi } from './screen.ts'
+import type { SectorId } from './sectors.ts'
+export type { SectorId } from './sectors.ts'
+export type { FigureDoc } from './figure.ts'
 
 export const STAGES = ['hook', 'concept', 'worked', 'practice', 'scenario', 'quiz'] as const
 export type StageId = (typeof STAGES)[number]

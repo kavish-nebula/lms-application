@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tests && npm run typecheck --workspaces --if-present",
     "test": "npm run test:unit && npm run test:contract",
-    "test:unit": "node --test \"apps/web/lib/**/*.test.mjs\" \"scripts/*.test.mjs\"",
+    "test:unit": "node --test \"apps/web/lib/**/*.test.mjs\" \"packages/*/src/**/*.test.mjs\" \"scripts/*.test.mjs\"",
     "test:contract": "vitest run"
   },
   "devDependencies": {

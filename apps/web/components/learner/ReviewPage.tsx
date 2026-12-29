@@ -9,7 +9,7 @@ import { Options } from '@/components/module/stages'
 import { api, day } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
 import { orbi } from '@/lib/orbi'
-import type { ItemResult, ReviewPayload, ReviewSession } from '@/lib/library/types'
+import type { ItemResult, ReviewPayload, ReviewSession } from '@knowlab/shared/types'
 import { NAV_CHANGED } from './LearnerShell'
 
 /* ───────── Spaced review (/review) ─────────

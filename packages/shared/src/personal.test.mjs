@@ -1,12 +1,12 @@
 // Run with: node --test lib/library/
 // Personalised modules: matching a field, laying an edition over a module, private details, and the Ask panel.
-import '../../../../scripts/ts.mjs'
+import '../../../scripts/ts.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
-import { bindEdition } from '../../scripts/content/helpers.mjs'
-import { editionsFor } from '../../scripts/content/check.mjs'
+import { bindEdition } from '../../../scripts/content/helpers.mjs'
+import { editionsFor } from '../../../scripts/content/check.mjs'
 
 const { sectorOf, sectorFromText } = await import('./sectors.ts')
 const { looksPrivate } = await import('./private.ts')
@@ -14,14 +14,14 @@ const { findAnswer } = await import('./ask.ts')
 const { mergeEdition, moduleShape, editionIssues, sideBySide } = await import('./editions.ts')
 
 /* Every module that has versions by field. MODULE=mcp limits the run to one of them. */
-const AI = join(import.meta.dirname, '../../scripts/content/ai')
+const AI = join(import.meta.dirname, '../../../scripts/content/ai')
 const MODULES = []
 for (const file of readdirSync(AI).filter((f) => f.endsWith('.mjs') && (!process.env.MODULE || f === `${process.env.MODULE}.mjs`))) {
   const slug = file.slice(0, -4)
   const list = await editionsFor(join(AI, file))
   if (!list.length) continue
-  const core = (await import(`../../scripts/content/ai/${file}`)).default
-  MODULES.push({ slug, core, eds: Object.fromEntries(list.map(([f, e]) => [f, bindEdition(e, core)])), asked: (await import(`../../scripts/content/asked/${file}`)).default })
+  const core = (await import(`../../../scripts/content/ai/${file}`)).default
+  MODULES.push({ slug, core, eds: Object.fromEntries(list.map(([f, e]) => [f, bindEdition(e, core)])), asked: (await import(`../../../scripts/content/asked/${file}`)).default })
 }
 
 const errors = (core, ed) => editionIssues(core, ed).filter((i) => i.level === 'error')

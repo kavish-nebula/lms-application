@@ -1,7 +1,6 @@
-export interface Chip {
-  label: string
-  topic: boolean
-}
+import type { Chip } from '@knowlab/shared/learner-types'
+
+export type { Chip }
 
 export type RoleKind = 'pro' | 'lead' | 'student'
 

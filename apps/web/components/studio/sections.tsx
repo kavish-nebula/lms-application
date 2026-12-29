@@ -2,8 +2,8 @@
 
 import { useId, useState } from 'react'
 import { I, P, STAGE_ICON, Svg } from '@/components/module/kit'
-import { emptyItem, newKey, overviewLines } from '@/lib/library/rules'
-import { LEVELS, LEVEL_LABEL, type DocSection, type ItemDoc, type ModuleDoc, type StepDoc, type VideoDoc, type WorkedStepDoc } from '@/lib/library/types'
+import { emptyItem, newKey, overviewLines } from '@knowlab/shared/rules'
+import { LEVELS, LEVEL_LABEL, type DocSection, type ItemDoc, type ModuleDoc, type StepDoc, type VideoDoc, type WorkedStepDoc } from '@knowlab/shared/types'
 import { Area, Blocks, FigureField, ItemEditor, Items, Lines, More, NarrationFields, Num, Pick, SafePick, Tags, Text, Toggle, TypedText, filledCount } from './fields'
 
 /* ───────── The ten parts of a module, as forms ─────────

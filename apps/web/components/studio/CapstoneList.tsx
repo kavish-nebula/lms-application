@@ -9,7 +9,7 @@ import { I, P, Svg } from '@/components/module/kit'
 import { ago } from '@/lib/library/http'
 import { sapi } from '@/lib/library/studio'
 import { useLoad } from '@/lib/library/use-load'
-import { LEVEL_LABEL, type CapstoneSummary } from '@/lib/library/types'
+import { LEVEL_LABEL, type CapstoneSummary } from '@knowlab/shared/types'
 
 /* ───────── Studio · Capstones: the goal projects learners choose and work towards ───────── */
 

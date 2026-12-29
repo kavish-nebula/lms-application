@@ -7,7 +7,7 @@ import { I, P, Svg } from '@/components/module/kit'
 import { ago } from '@/lib/library/http'
 import { sapi } from '@/lib/library/studio'
 import { useLoad } from '@/lib/library/use-load'
-import { LEVEL_LABEL, type ModuleSummary } from '@/lib/library/types'
+import { LEVEL_LABEL, type ModuleSummary } from '@knowlab/shared/types'
 import { Flags } from './ModuleList'
 
 /* ───────── Studio · Module reviews: what is waiting for a subject-matter expert ───────── */

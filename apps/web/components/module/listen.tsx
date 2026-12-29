@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { currentVoice, overviewChannel, setMusic, speak, stopVoice, useAudio } from '@/lib/library/audio'
-import type { PublicModule, PublicOverview } from '@/lib/library/types'
+import type { PublicModule, PublicOverview } from '@knowlab/shared/types'
 import { I, P, Svg } from './kit'
 import { Talking } from './hands'
 

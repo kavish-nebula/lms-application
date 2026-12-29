@@ -1,5 +1,5 @@
 import 'server-only'
-import { REVIEW_DAYS, type ItemResult, type ReviewPayload, type ReviewSession } from '@/lib/library/types'
+import { REVIEW_DAYS, type ItemResult, type ReviewPayload, type ReviewSession } from '@knowlab/shared/types'
 import { ApiError } from '@/lib/server/errors'
 import { learners, type LearnerRecord } from '@/lib/server/store'
 import { editionFor } from './editions'

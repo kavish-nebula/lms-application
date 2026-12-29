@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { Badge, Empty, LoadError, Loading, PageHead } from '@/components/shell/ui'
 import { Bar, I, P, Svg } from '@/components/module/kit'
 import { useLoad } from '@/lib/library/use-load'
-import { LEVEL_LABEL, type CatalogModule, type ModuleStanding } from '@/lib/library/types'
+import { LEVEL_LABEL, type CatalogModule, type ModuleStanding } from '@knowlab/shared/types'
 
 /* ───────── Library (/library): every published module, and where you stand in each ───────── */
 

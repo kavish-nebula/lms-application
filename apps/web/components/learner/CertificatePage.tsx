@@ -7,7 +7,7 @@ import { LoadError, Loading, NotFound } from '@/components/shell/ui'
 import { I, P, Svg } from '@/components/module/kit'
 import { day } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
-import type { Certificate } from '@/lib/library/types'
+import type { Certificate } from '@knowlab/shared/types'
 
 /* ───────── Certificate (/certificate/[id]) ─────────
    A page of its own, made to be printed or saved as a PDF. It says what was

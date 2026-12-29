@@ -1,14 +1,14 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
-import type { Certificate, Submission, SubmissionAttempt, SubmissionDetail, SubmissionPart, SubmissionSummary } from '@/lib/library/types'
-import { finishedOrKnown } from '@/lib/library/rules'
+import type { Certificate, Submission, SubmissionAttempt, SubmissionDetail, SubmissionPart, SubmissionSummary } from '@knowlab/shared/types'
+import { finishedOrKnown } from '@knowlab/shared/rules'
 import { ApiError } from '@/lib/server/errors'
 import { learners } from '@/lib/server/store'
 import { Collection } from './files'
-import { cleanText } from './clean'
+import { cleanText } from '@knowlab/shared/clean'
 import { liveCapstone } from './capstones'
 import { liveModules, selfReviewAllowed } from './modules'
-import { buildPath } from '@/lib/library/path'
+import { buildPath } from '@knowlab/shared/path'
 import { logEvent } from './log'
 
 /* ───────── Capstone work: what learners hand in, and its review ─────────

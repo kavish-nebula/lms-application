@@ -29,9 +29,9 @@ import { build } from '../../.claude/skills/nebula-narrated-slides/scripts/build
 
 const HERE = import.meta.dirname
 const PUBLIC = resolve(HERE, '../../apps/web/public')
-const { parseFigure } = await import('../../apps/web/lib/library/figure.ts')
-const { mergeEdition } = await import('../../apps/web/lib/library/editions.ts')
-const { SECTORS, SECTOR_LABEL } = await import('../../apps/web/lib/library/sectors.ts')
+const { parseFigure } = await import('@knowlab/shared/figure')
+const { mergeEdition } = await import('@knowlab/shared/editions')
+const { SECTORS, SECTOR_LABEL } = await import('@knowlab/shared/sectors')
 
 const course = (await import('./course.mjs')).default
 const only = process.argv.slice(2)

@@ -1,6 +1,6 @@
 import 'server-only'
-import { STAGES, type InsightsPayload, type LogEvent, type StageId } from '@/lib/library/types'
-import { SECTORS, SECTOR_LABEL, type SectorId } from '@/lib/library/sectors'
+import { STAGES, type InsightsPayload, type LogEvent, type StageId } from '@knowlab/shared/types'
+import { SECTORS, SECTOR_LABEL, type SectorId } from '@knowlab/shared/sectors'
 import { listModules } from './modules'
 import { recentEvents } from './log'
 

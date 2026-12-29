@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { currentVoice, speak, stopVoice, useAudio } from '@/lib/library/audio'
-import type { CodeCheck, ModulePayload, PublicItem, PublicStep } from '@/lib/library/types'
+import type { CodeCheck, ModulePayload, PublicItem, PublicStep } from '@knowlab/shared/types'
 import { Figure } from './figure'
 import { Btn, I, P, Svg, T, pop } from './kit'
 

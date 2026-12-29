@@ -2,7 +2,7 @@ import type { NextRequest } from 'next/server'
 import { requireAdmin } from '@/lib/server/admin'
 import { capstoneIssues, deleteCapstone, getCapstone, saveCapstoneDraft } from '@/lib/server/library/capstones'
 import { listModules } from '@/lib/server/library/modules'
-import type { CapstoneRecord } from '@/lib/library/types'
+import type { CapstoneRecord } from '@knowlab/shared/types'
 import { errorResponse, jsonBody, noStore } from '@/lib/server/http'
 
 /** The record, its publish checks, and the modules a milestone can be built from. */

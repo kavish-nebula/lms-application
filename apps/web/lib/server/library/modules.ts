@@ -1,9 +1,9 @@
 import 'server-only'
-import { DOC_SECTIONS, LEVELS, type DocSection, type Level, type HistoryEntry, type Issue, type ModuleDoc, type ModuleRecord, type ModuleSummary, type ModuleVersion } from '@/lib/library/types'
-import { checkModule, emptyDoc, errorsOf } from '@/lib/library/rules'
+import { DOC_SECTIONS, LEVELS, type DocSection, type Level, type HistoryEntry, type Issue, type ModuleDoc, type ModuleRecord, type ModuleSummary, type ModuleVersion } from '@knowlab/shared/types'
+import { checkModule, emptyDoc, errorsOf } from '@knowlab/shared/rules'
 import { ApiError } from '@/lib/server/errors'
 import { Collection, newId, readVersion, writeVersion } from './files'
-import { cleanLine, cleanModuleDoc, cleanText } from './clean'
+import { cleanLine, cleanModuleDoc, cleanText } from '@knowlab/shared/clean'
 
 /* ───────── The module library ─────────
    One record per module: its working draft, where that draft is in the review

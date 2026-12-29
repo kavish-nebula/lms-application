@@ -1,8 +1,8 @@
-import { criteriaMet } from './match'
-import { figureIssues } from './figure'
-import { judge } from './guide'
-import { paneIssues } from './screen'
-import { STAGES, type CapstoneDoc, type FigureDoc, type DocSection, type Issue, type ItemDoc, type LearnerModule, type ModuleDoc, type ModuleProgress, type PlayerPrefs, type StageId } from './types'
+import { criteriaMet } from './match.ts'
+import { figureIssues } from './figure.ts'
+import { judge } from './guide.ts'
+import { paneIssues } from './screen.ts'
+import { STAGES, type CapstoneDoc, type FigureDoc, type DocSection, type Issue, type ItemDoc, type LearnerModule, type ModuleDoc, type ModuleProgress, type PlayerPrefs, type StageId } from './types.ts'
 
 /* ───────── Module rules shared by the server, the player and the Studio ─────────
    Pure functions only: no storage, no network. */

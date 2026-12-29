@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0",
+    "@knowlab/shared": "*",
     "motion": "^15.0.3",
     "next": "16.5.1",
     "react": "19.3.1",

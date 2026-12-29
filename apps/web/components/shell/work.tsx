@@ -2,7 +2,7 @@
 
 import { Badge } from './ui'
 import { I, Svg } from '@/components/module/kit'
-import type { Submission, SubmissionAttempt, SubmissionStatus } from '@/lib/library/types'
+import type { Submission, SubmissionAttempt, SubmissionStatus } from '@knowlab/shared/types'
 
 /* ───────── Handed-in work, shown the same way to the learner and the reviewer ───────── */
 

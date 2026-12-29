@@ -2,7 +2,7 @@
 
 import { motion } from 'motion/react'
 import { send, usePlayer } from '@/lib/library/client'
-import type { ModulePayload, PublicItem } from '@/lib/library/types'
+import type { ModulePayload, PublicItem } from '@knowlab/shared/types'
 import { P, Svg, T, pop } from './kit'
 
 /* ───────── Help with a task ─────────

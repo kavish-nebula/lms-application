@@ -1,7 +1,7 @@
 'use client'
 
 import { motion, type Variants } from 'motion/react'
-import type { Slot, StageId } from '@/lib/library/types'
+import type { Slot, StageId } from '@knowlab/shared/types'
 
 /* ───────── Shared building blocks for the module player, the learner pages and the Studio ─────────
    One icon family, one set of motion presets and the small primitives (button,

@@ -5,7 +5,7 @@ import { PageHead, toast } from '@/components/shell/ui'
 import { I, P, Svg } from '@/components/module/kit'
 import { Figure } from '@/components/module/figure'
 import { FigIcon } from '@/components/module/icons'
-import { ICONS, TONES, emptyFigure, type FigureDoc, type FigureKind } from '@/lib/library/figure'
+import { ICONS, TONES, emptyFigure, type FigureDoc, type FigureKind } from '@knowlab/shared/figure'
 
 /* ───────── Studio · Figure guide ─────────
    Every kind of figure and every variant, drawn from real sample text about AI

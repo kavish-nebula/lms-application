@@ -1,5 +1,5 @@
 // Lets the scripts load the app's own TypeScript files, which import each other without a file ending.
-//   import './ts.mjs'   (then use `await import('../apps/web/lib/library/….ts')`)
+//   import './ts.mjs'   (then use `await import('@knowlab/shared/…')`)
 // It also understands the app's own "@/…" addresses and its server-only files.
 import { registerHooks } from 'node:module'
 

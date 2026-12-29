@@ -1,5 +1,5 @@
 import 'server-only'
-import type { LogEvent } from '@/lib/library/types'
+import type { LogEvent } from '@knowlab/shared/types'
 import { appendLine, readLines } from './files'
 
 /* ───────── Learning event log ─────────

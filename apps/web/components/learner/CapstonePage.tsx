@@ -8,7 +8,7 @@ import { I, P, Svg } from '@/components/module/kit'
 import { HttpError, api, ago, postForm } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
 import { orbi } from '@/lib/orbi'
-import { LEVEL_LABEL, type CapstonePayload, type PathPayload, type RubricRowDoc, type Submission, type SubmissionKind } from '@/lib/library/types'
+import { LEVEL_LABEL, type CapstonePayload, type PathPayload, type RubricRowDoc, type Submission, type SubmissionKind } from '@knowlab/shared/types'
 import { Standing } from './LibraryPage'
 
 /* ───────── A goal project (/capstone/[id]) ─────────

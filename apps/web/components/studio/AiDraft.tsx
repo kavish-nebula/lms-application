@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Dialog } from '@/components/shell/ui'
 import { I, P, Svg, pop } from '@/components/module/kit'
 import { sapi } from '@/lib/library/studio'
-import { SECTION_LABEL, type DocSection, type ModuleDoc, type ModuleRecord } from '@/lib/library/types'
+import { SECTION_LABEL, type DocSection, type ModuleDoc, type ModuleRecord } from '@knowlab/shared/types'
 import { hasContent } from './sections'
 
 /* ───────── Draft with AI ─────────

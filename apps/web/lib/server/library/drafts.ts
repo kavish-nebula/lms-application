@@ -1,13 +1,13 @@
 import 'server-only'
-import type { DocSection, FigureDoc, ModuleDoc, ModuleRecord } from '@/lib/library/types'
-import { LEVEL_LABEL } from '@/lib/library/types'
-import { FIGURE_VARIANTS, ICONS, TONES, figureIssues, parseFigure } from '@/lib/library/figure'
-import { criteriaMet } from '@/lib/library/match'
-import { itemErrors } from '@/lib/library/rules'
+import type { DocSection, FigureDoc, ModuleDoc, ModuleRecord } from '@knowlab/shared/types'
+import { LEVEL_LABEL } from '@knowlab/shared/types'
+import { FIGURE_VARIANTS, ICONS, TONES, figureIssues, parseFigure } from '@knowlab/shared/figure'
+import { criteriaMet } from '@knowlab/shared/match'
+import { itemErrors } from '@knowlab/shared/rules'
 import { generate } from '@/lib/server/ai'
 import { ApiError } from '@/lib/server/errors'
 import { applyAiDraft, getModule } from './modules'
-import { cleanModuleDoc, cleanText } from './clean'
+import { cleanModuleDoc, cleanText } from '@knowlab/shared/clean'
 
 /* ───────── Draft with AI ─────────
    Writes a first draft of one part of a module from its brief (title,

@@ -26,11 +26,11 @@ import {
   type SeeRef,
   type Slot,
   type StageId,
-} from '@/lib/library/types'
-import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromStyles, stagesOf } from '@/lib/library/rules'
-import { judge } from '@/lib/library/guide'
-import { SECTORS, SECTOR_LABEL, isSector, sectorOf } from '@/lib/library/sectors'
-import { looksPrivate } from '@/lib/library/private'
+} from '@knowlab/shared/types'
+import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromStyles, stagesOf } from '@knowlab/shared/rules'
+import { judge } from '@knowlab/shared/guide'
+import { SECTORS, SECTOR_LABEL, isSector, sectorOf } from '@knowlab/shared/sectors'
+import { looksPrivate } from '@knowlab/shared/private'
 import { learners, type LearnerRecord } from '@/lib/server/store'
 import { ApiError } from '@/lib/server/errors'
 import { getModule, liveModule, liveModules, type LiveModule } from './modules'

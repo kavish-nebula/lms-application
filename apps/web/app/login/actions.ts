@@ -5,7 +5,7 @@ import { FormError, endSession, signInAccount, signUp, startDemo, type FieldErro
 import { ApiError } from '@/lib/server/errors'
 import { learners } from '@/lib/server/store'
 import { landing } from '@/lib/landing'
-import { questionsDone } from '@/lib/learner-types'
+import { questionsDone } from '@knowlab/shared/learner-types'
 
 /* ───────── Sign in and create account ─────────
    Both forms post here. The server checks everything, starts the session and

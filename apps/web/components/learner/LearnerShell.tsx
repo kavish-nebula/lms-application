@@ -5,7 +5,7 @@ import AppShell, { type NavGroup } from '@/components/shell/AppShell'
 import { I, Svg } from '@/components/module/kit'
 import { signOut } from '@/lib/library/studio'
 import { useLoad } from '@/lib/library/use-load'
-import type { ReviewPayload } from '@/lib/library/types'
+import type { ReviewPayload } from '@knowlab/shared/types'
 
 /* ───────── The learner's frame: their path, the library and their reviews ───────── */
 

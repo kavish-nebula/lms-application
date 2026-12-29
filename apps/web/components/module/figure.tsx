@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { FIGURE_KINDS, parseFigure, type FigLine, type FigLink, type FigNode, type FigSide, type FigureDoc, type LineRole, type ParsedFigure } from '@/lib/library/figure'
+import { FIGURE_KINDS, parseFigure, type FigLine, type FigLink, type FigNode, type FigSide, type FigureDoc, type LineRole, type ParsedFigure } from '@knowlab/shared/figure'
 import { FigIcon, ICON_PATHS } from './icons'
 
 /* ───────── Figures, drawn ─────────
