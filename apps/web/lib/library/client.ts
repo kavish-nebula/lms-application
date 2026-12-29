@@ -80,6 +80,24 @@ export function useKept<T>(key: string, first: () => T) {
   return [v, setV] as const
 }
 
+/** Another person may sign in on this page next: forget what the last one had open, typed or picked. */
+export function forgetLearner() {
+  drafts.clear()
+  // a reply still on its way belongs to the last person too
+  opened++
+  player.update((s) => {
+    s.data = null
+    s.chat = []
+    s.quizResult = null
+    s.precheckResult = null
+  })
+  try {
+    for (const k of Object.keys(sessionStorage)) if (k.startsWith('nkl-mission-')) sessionStorage.removeItem(k)
+  } catch {
+    // storage is switched off, so nothing was kept there
+  }
+}
+
 /** One card's drafts belong to one module, one version of it and one field. */
 export const draftKey = (d: ModulePayload, what: string) => `${d.module.id}@${d.module.version}/${d.edition?.sector ?? ''}/${what}`
 

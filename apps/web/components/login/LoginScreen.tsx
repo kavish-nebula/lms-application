@@ -7,6 +7,7 @@ import { landing } from '@/lib/landing'
 import { toggleTheme } from '@/lib/theme'
 import { pointer } from '@/lib/pointer'
 import { store } from '@/lib/store'
+import { forgetLearner } from '@/lib/library/client'
 import { ARROW_P } from '@/lib/data'
 import { Ic } from '@/components/Ic'
 import { NovaBot } from '@/components/Orbi'
@@ -64,7 +65,10 @@ export default function LoginScreen() {
   const [from, setFrom] = useState('')
   const [devCode, setDevCode] = useState<string | null>(null)
   // when a session ends in an open tab, the last person's answers are still in memory: they must not greet, or be saved for, the next one
-  useEffect(() => store.reset(), [])
+  useEffect(() => {
+    store.reset()
+    forgetLearner()
+  }, [])
   useEffect(() => {
     const wanted = new URLSearchParams(location.search).get('from') ?? ''
     let live = true
