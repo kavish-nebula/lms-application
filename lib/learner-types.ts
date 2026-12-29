@@ -21,3 +21,6 @@ export interface LearnerProfile {
   /** highest onboarding step reached */
   max: number
 }
+
+/** Whether they have been through the first questions (name, field, role and so on) as far as their dashboard, which is step 7. */
+export const questionsDone = (p: LearnerProfile | null | undefined) => !!p && p.max >= 7

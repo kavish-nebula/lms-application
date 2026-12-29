@@ -2,7 +2,7 @@ import 'server-only'
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { cookies, headers } from 'next/headers'
 import { ApiError } from './errors'
-import { validLearnerId } from './store'
+import { learners, validLearnerId } from './store'
 import { Collection, serverSecret } from './library/files'
 
 /* ───────── Accounts and sign-in ─────────
@@ -173,6 +173,19 @@ export async function hasAccount(lid: string): Promise<boolean> {
   return all.some((a) => a.learnerId === lid)
 }
 
+/**
+ * A new account that takes over a demo is still a new learner, so it goes through the first questions like any other: under
+ * the name they signed up with, and with the demo's answers filled in, to keep or change. What they learned is kept.
+ */
+async function askAgain(lid: string, name: string) {
+  if (!(await learners.get(lid))?.profile) return
+  await learners.update(lid, (r) => {
+    if (r.profile) r.profile = { ...r.profile, name, max: -1 }
+    // their own answer decides which field they see, not one picked in a module during the demo
+    delete r.sector
+  })
+}
+
 export async function signUp(raw: { name: unknown; email: unknown; password: unknown; code: unknown }): Promise<Session> {
   const email = normal(raw.email)
   const name = (typeof raw.name === 'string' ? raw.name : '').replace(/[^\p{L}\p{M}\p{N} .'’-]/gu, '').trim().slice(0, 40)
@@ -219,6 +232,7 @@ export async function signUp(raw: { name: unknown; email: unknown; password: unk
   } catch {
     throw new FormError({ email: 'There is already an account with this email. Sign in instead.' })
   }
+  if (anon) await askAgain(anon, name).catch((e) => console.error('[accounts] could not reset the first questions:', (e as Error).message))
   await startSession(account)
   return { accountId: account.id, learnerId: account.learnerId, role, name, email }
 }

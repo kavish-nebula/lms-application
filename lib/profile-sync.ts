@@ -4,7 +4,7 @@ import { store } from './store'
 import { EMBED } from './env'
 import { STYLE_N } from './data'
 import { go } from './actions'
-import type { LearnerProfile } from './learner-types'
+import { questionsDone, type LearnerProfile } from './learner-types'
 import type { OnboardingState } from './types'
 
 /* ───────── Saving the onboarding answers against the learner ─────────
@@ -128,7 +128,7 @@ export function startProfileSync(): () => void {
         if (d.profile && !answering) {
           restore(d.profile)
           // someone who finished onboarding comes back to their dashboard, not to the welcome screen
-          if (d.profile.max >= 7 && store.get().step === -1) go(7)
+          if (questionsDone(d.profile) && store.get().step === -1) go(7)
         }
         listen(!answering)
       })

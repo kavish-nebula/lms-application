@@ -3,12 +3,14 @@
 import { redirect } from 'next/navigation'
 import { FormError, endSession, signInAccount, signUp, startDemo, type FieldErrors } from '@/lib/server/accounts'
 import { ApiError } from '@/lib/server/errors'
+import { learners } from '@/lib/server/store'
 import { landing } from '@/lib/landing'
+import { questionsDone } from '@/lib/learner-types'
 
 /* ───────── Sign in and create account ─────────
    Both forms post here. The server checks everything, starts the session and
    sends the person to their side of the app: admins to the Content Studio,
-   learners to their home. */
+   learners to their home, which asks a new learner the first questions. */
 
 export interface SignInState {
   status: 'idle' | 'invalid' | 'failed'
@@ -32,7 +34,9 @@ export async function authenticate(_prev: SignInState, form: FormData): Promise<
       await endSession()
       return { status: 'failed', email, name, errors: {}, message: 'This is a learner account. Use the Learner tab to sign in.' }
     }
-    to = landing(form.get('from'), session.role)
+    // a record that cannot be read just now is no reason to ask everything again
+    const ready = await learners.get(session.learnerId).then((r) => questionsDone(r?.profile), () => true)
+    to = landing(form.get('from'), session.role, ready)
   } catch (e) {
     if (e instanceof FormError) return { status: Object.keys(e.fields).length ? 'invalid' : 'failed', email, name, errors: e.fields, message: e.message }
     if (e instanceof ApiError) return { status: 'failed', email, name, errors: {}, message: e.message }

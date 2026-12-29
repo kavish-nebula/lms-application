@@ -14,7 +14,7 @@ export class Store<T extends object> {
   private state: T
   private listeners = new Set<() => void>()
 
-  constructor(initial: T) {
+  constructor(private initial: T) {
     this.state = initial
   }
 
@@ -24,6 +24,12 @@ export class Store<T extends object> {
     const draft = { ...this.state }
     mutate(draft)
     this.state = draft
+    this.listeners.forEach((l) => l())
+  }
+
+  /** Back to how it was when the page loaded. */
+  reset = (): void => {
+    this.state = this.initial
     this.listeners.forEach((l) => l())
   }
 
