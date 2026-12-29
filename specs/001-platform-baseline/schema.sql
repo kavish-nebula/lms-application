@@ -316,13 +316,18 @@ CREATE TABLE media_assets (
   storage_key  text NOT NULL UNIQUE,      -- path in the media bucket, named by content hash
   content_hash text NOT NULL,
   bytes        bigint NOT NULL CHECK (bytes >= 0),
-  mime         text NOT NULL,
+  mime         text NOT NULL CHECK (mime IN (
+                 'image/png', 'image/jpeg', 'image/webp', 'audio/mpeg', 'audio/mp4', 'video/mp4', 'text/vtt',
+                 'text/csv', 'text/plain', 'text/markdown', 'application/json', 'text/html')),
   status       text NOT NULL DEFAULT 'pending'
                CHECK (status IN ('pending', 'ready', 'approved', 'failed')),
   created_by   uuid REFERENCES users (id),
   approved_by  uuid REFERENCES users (id),
   created_at   timestamptz NOT NULL DEFAULT now(),
-  approved_at  timestamptz
+  approved_at  timestamptz,
+  -- pages are only ever slides we built ourselves, never an upload
+  CONSTRAINT media_html_only_for_slides CHECK (mime <> 'text/html' OR kind = 'slides'),
+  CONSTRAINT media_second_person CHECK (approved_by IS NULL OR approved_by IS DISTINCT FROM created_by)
 );
 
 -- one recording or picture can be used in several modules and field versions

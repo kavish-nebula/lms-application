@@ -90,7 +90,7 @@ An admin reads the audit log.
 - **007-R02**: Invitations MUST work once, for 7 days, only for the invited email. (FR-085)
 - **007-R03**: Staff MUST pass a second step before any staff operation works, even with a role granted a moment ago, and staff sessions MUST last 12 hours. (FR-007, FR-008)
 - **007-R04**: Admins MUST be able to create organisations and name managers; managers MUST be able to invite and remove their learners. (FR-087)
-- **007-R05**: A manager's view MUST show only their members and only the baseline's figures, through one shared check. (FR-088)
+- **007-R05**: A manager's view MUST show only their members and only the baseline's figures, through one shared check. Exported tables are safe to open in a spreadsheet. (FR-088, FR-094)
 - **007-R06**: Sensitive staff actions MUST be in the audit log. (FR-102)
 - **007-R07**: An admin MUST be able to reset another staff member's second step. (FR-008)
 

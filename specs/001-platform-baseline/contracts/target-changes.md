@@ -23,6 +23,7 @@ Today "learner" covers demo visitors everywhere. In the backend, `POST /api/caps
 | Create, save, delete, archive, restore and send for review: modules, field versions, goal projects. AI drafts, narration, media | author |
 | List, open and preview any module, field version or goal project; comment | author or reviewer |
 | Ask for changes, publish, approve or take down | reviewer, and never anyone who changed the draft or sent it |
+| Approve pictures, recordings and slides | reviewer, and never the person who uploaded or asked for them |
 | List and mark submissions | reviewer, and never the learner themself |
 | Insights | author or reviewer |
 

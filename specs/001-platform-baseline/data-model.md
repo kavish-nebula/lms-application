@@ -267,6 +267,7 @@ erDiagram
 - A field version is served only while its `core_shape` equals the live module version's `shape`.
 - Content documents keep today's shapes (`ModuleDoc`, `EditionDoc`, `CapstoneDoc` in `lib/library/types.ts`) and are rebuilt by the existing cleaners on every read, so older rows are brought up to the current shape.
 - `media_uses` says where a recording or picture is used. The same sentence in two modules shares one recording.
+- Uploaded media may only be a listed type (never html, svg or scripts), and is checked by its first bytes and scanned. The person who uploaded or asked for it cannot approve it.
 - Media is approved by a person before learners get it (`media_assets.status = 'approved'`).
 
 ## 5. Project results

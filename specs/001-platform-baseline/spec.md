@@ -551,7 +551,7 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 - **FR-079**: Drafting and narration MUST run in the background, survive the author leaving the page, show progress, and report failure with a reason.
 - **FR-080**: Every AI-drafted part MUST be marked unchecked until a person confirms it.
 - **FR-081**: Narration and narrated slides MUST be produced in one narrator voice, with no logo on slides, re-recording only what changed, and MUST be approved by a person before learners hear them.
-- **FR-082**: Authors MUST be able to upload pictures, audio and video for a module in the Studio.
+- **FR-082**: Authors MUST be able to upload pictures, audio and video for a module in the Studio. Only listed file types are accepted, each file is checked and scanned, and a second person approves it.
 
 **People, roles and organisations**
 
@@ -569,6 +569,7 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 
 **Account and privacy**
 
+- **FR-094**: Names MUST hold only letters, numbers, spaces and . ' - so they are safe everywhere they are shown or exported. Exported tables MUST NOT contain text a spreadsheet would run.
 - **FR-095**: A person MUST be able to change their name and email (confirmed by a code at the new address), see and end their signed-in devices, download their data, and delete their account.
 - **FR-096**: Data MUST be kept for these periods: demo data 7 days; sign-in codes 1 day; ended sessions 30 days; data downloads 7 days; email records, notices and closed invitations 90 days; finished background jobs 30 days; limit counters 1 day; learning events 24 months, then only totals; audit log 24 months; a deleted account's personal details and uploads removed within 30 days.
 - **FR-097**: Personal details MUST never be sent to an AI model.

@@ -4511,7 +4511,7 @@ paths:
       x-access: manager
       x-status: new
       x-feature: '007'
-      description: The same figures as the members list.
+      description: The same figures as the members list. A text cell that starts with = + - @, a tab or a line break gets a leading apostrophe, so a spreadsheet never runs it.
       security:
         - sessionCookie: []
       responses:
@@ -4733,7 +4733,10 @@ paths:
       x-access: author
       x-status: new
       x-feature: 008
-      description: The link accepts one file of the stated type and size, for 15 minutes.
+      description: >-
+        The link accepts one file of the stated type and size, for 15 minutes. Allowed types only:
+        picture png, jpeg, webp; overview mp3, m4a; video mp4; captions vtt; file csv, txt, md, json.
+        Never html, svg, xml or scripts.
       security:
         - sessionCookie: []
       requestBody:
@@ -4759,6 +4762,7 @@ paths:
                   maximum: 524288000
                 mime:
                   type: string
+                  enum: [image/png, image/jpeg, image/webp, audio/mpeg, audio/mp4, video/mp4, text/vtt, text/csv, text/plain, text/markdown, application/json]
                 moduleId:
                   type: string
               required:
@@ -4812,7 +4816,9 @@ paths:
       x-access: author
       x-status: new
       x-feature: 008
-      description: The backend checks that the file arrived with the stated size and type.
+      description: >-
+        The backend checks the size and the first bytes against the stated type, then queues a scan.
+        A file that fails is deleted. Media is served with nosniff, and "file" always as a download.
       security:
         - sessionCookie: []
       parameters:
@@ -4878,10 +4884,10 @@ paths:
       summary: Approve a picture, recording, slides or video after checking it
       tags:
         - Studio media
-      x-access: author
+      x-access: reviewer
       x-status: new
       x-feature: 008
-      description: Only approved media is served to learners.
+      description: Only approved media is served to learners. Refused for the person who uploaded or asked for it.
       security:
         - sessionCookie: []
       parameters:
@@ -5695,7 +5701,7 @@ paths:
       x-access: admin
       x-status: new
       x-feature: '007'
-      description: The same figures as the members list.
+      description: The same figures as the members list. A text cell that starts with = + - @, a tab or a line break gets a leading apostrophe, so a spreadsheet never runs it.
       security:
         - sessionCookie: []
       responses:
