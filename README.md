@@ -1,72 +1,49 @@
-# Nebula KnowLab — Onboarding (Next.js + TypeScript)
+# Nebula KnowLab
 
-A Next.js (App Router) + TypeScript port of the original single-file
-`nebula_knowlab_onboarding.html` onboarding experience: an interactive,
-multi-step flow with a live starfield, a mascot guide (Orbi), light/dark
-theming, a swipe deck, and a learner dashboard.
+A learning platform made of small modules. A learner answers a few questions, chooses a goal project and gets a personal path of modules that leads to it. Every module teaches the same core ideas, set in examples from the learner's own field. People write and check all content in the Content Studio, and a person reviews every project.
 
-## Run it
+The platform is being moved to its own backend and database in eleven phases. The plan is in [specs/README.md](specs/README.md).
 
-```bash
-npm install   # already done if you scaffolded from here
-npm run dev   # http://localhost:3000
-```
+## Start it
 
-Production:
+You need Node.js 24 or newer.
 
 ```bash
-npm run build
-npm start
+npm install
+npm run dev
 ```
 
-## What the flow does
+Open http://localhost:3000. On a new computer the library is empty; `docs/CHANGES.md`, section 13, says how to load the course.
 
-1. **Welcome** → 2. **Meet Orbi** (your name) → 3. **Field** → 4. **Role** →
-5. **A problem to solve** (parsed into topic chips) → 6. **Your week** (hours/week
-sliders drive a "future you" projection) → 7. **Learning style** (swipe deck:
-right = yes, left = no, up = skip) → 8. **Dashboard**.
+`npm run dev` starts three parts: the web app (3000), the new backend (4000) and the background worker. For now the web app still answers everything itself. For another port: `npm run dev -- --port 3001`.
 
-Extras: progress segments in the header, a dashboard drawer (`D`), theme toggle
-(`T`), keyboard navigation (number keys pick cards, arrows swipe), and Orbi —
-a mascot that speaks context-aware lines and avoids covering page content.
+Settings are optional. Copy `.env.example` to `.env.local` to change them.
 
-## Structure
+## Where things are
 
-```
-app/
-  layout.tsx       root layout: fonts (next/font), pre-paint theme script
-  page.tsx         renders the client <Onboarding/> component
-  globals.css      the full design system, ported 1:1 from the original
-components/
-  Onboarding.tsx   app shell: screens, global keyboard + pointer listeners
-  Header.tsx       back button, progress, dashboard ring avatar, theme button
-  Sky.tsx          animated starfield canvas
-  Orbi.tsx         the mascot (SVG) + speech bubble; NovaBot is reused large
-  Drawer.tsx       the dashboard drawer
-  Dashboard.tsx    dashboard content, shared by the page and the drawer
-  screens/         one component per onboarding step
-lib/
-  store.ts         tiny external store consumed via useSyncExternalStore
-  actions.ts       navigation, step-entry effects, swipe deck, tutorial, drawer
-  orbi.ts          Orbi controller: moods, typing speech, overlap avoidance
-  data.ts          fields, roles, style cards, goal-parsing rules, icons
-  theme.ts         light/dark theme with persistence
-  types.ts, env.ts, pointer.ts
-public/
-  logo.png         the Nebula KnowLab mark (extracted from the original file)
+| Folder | What it is |
+|---|---|
+| `apps/web` | The web app: learner pages and Content Studio (Next.js) |
+| `apps/api` | The new backend (NestJS). Empty until phase 3 |
+| `apps/worker` | Slow jobs in the background. Empty until phase 7 |
+| `packages/shared` | Types and rules that the web app and the backend both use |
+| `tests/contract` | How the API behaves, checked against the API contract |
+| `e2e` | Whole journeys in a real browser |
+| `deploy` | The published course, and what a host runs |
+| `scripts` | Tools that make the course: content, narration, slides |
+| `specs` | What the platform must do, and how it is built |
+| `docs` | History and guides, such as hosting on Railway |
+
+Accounts and progress are saved in `.data`, which Git ignores.
+
+## Check it
+
+```bash
+npm run typecheck
+npm run lint
+npm run build        # needed before the tests below
+npm test             # rules, API behaviour and the new backend
+npm run test:e2e     # whole journeys; uses your installed Chrome
 ```
 
-## Porting notes
-
-- The original mutated one global state object and re-rendered via the DOM;
-  here that state lives in a small external store (`lib/store.ts`) that React
-  components subscribe to with `useSyncExternalStore`, so the original logic
-  ports almost verbatim while rendering is React-driven.
-- Class names and ids match the original markup, so `globals.css` is a direct
-  port (fonts via `next/font` variables, the logo served from `/logo.png`).
-- The theme is set by a `beforeInteractive` inline script in the root layout —
-  same pre-paint, no-flash behavior as the original.
-- Genuinely imperative pieces (starfield, drag-to-swipe, the animated swipe
-  tutorial, Orbi's speech timing) are kept imperative and live behind refs —
-  same techniques as the source, just organized into modules.
-- `?embed=1` still works: theme changes are not persisted in embed mode.
+The tests start their own copy of the app with an empty temporary data folder, so your accounts and progress are never touched. GitHub runs the same checks on every pull request.

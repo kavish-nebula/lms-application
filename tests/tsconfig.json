@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["**/*.ts", "../vitest.config.mts"]
+  "include": ["**/*.ts", "../e2e/**/*.ts", "../vitest.config.mts", "../playwright.config.ts"]
 }

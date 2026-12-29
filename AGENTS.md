@@ -9,8 +9,9 @@ A learning platform in one repository. Start with `specs/README.md` (the plan) a
 | `apps/worker` | Slow jobs in the background. Empty until phase 7 |
 | `packages/shared` | Types and rules used by the web app and the backend. No network, database or file access |
 | `tests/contract` | How the API behaves, checked against `specs/001-platform-baseline/contracts/openapi.yaml` |
+| `e2e` | Whole journeys in a real browser |
 | `deploy`, `scripts` | The published course, and the tools that make it |
 
 - Work on a branch, never on `main`.
-- Before calling something done: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`.
+- Before calling something done: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`, `npm run test:e2e`.
 - When a decision changes, change the specification first.

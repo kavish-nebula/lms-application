@@ -15,9 +15,11 @@
     "test": "npm run test:unit && vitest run",
     "test:unit": "node --test \"apps/web/lib/**/*.test.mjs\" \"packages/*/src/**/*.test.mjs\" \"scripts/*.test.mjs\"",
     "test:contract": "vitest run --project contract",
-    "test:api": "vitest run --project api"
+    "test:api": "vitest run --project api",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "ajv": "^8.21.0",
     "eslint": "^10",

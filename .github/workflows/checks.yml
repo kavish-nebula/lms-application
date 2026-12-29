@@ -1,0 +1,75 @@
+# Runs on every pull request. All four jobs must pass before a change is merged into main.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# a newer push makes the older run pointless
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: 1
+
+jobs:
+  code:
+    name: Types, lint and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      # Next.js writes the types of the pages before they can be checked
+      - run: npm exec -w @knowlab/web -- next typegen
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test:unit
+
+  api:
+    name: API behaviour
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx vitest run
+
+  journeys:
+    name: Whole journeys in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm run build -w @knowlab/web
+      # Chrome is already on GitHub's machines
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: journeys, path: test-results, retention-days: 7 }
+
+  container:
+    name: Container
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t knowlab .
+      - name: It starts and serves the course
+        run: |
+          docker run -d --name app -p 3000:3000 knowlab
+          for i in $(seq 30); do curl -sf localhost:3000/api/library | grep -q mod- && exit 0; sleep 1; done
+          docker logs app; exit 1
