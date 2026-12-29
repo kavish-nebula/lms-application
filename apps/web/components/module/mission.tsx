@@ -69,10 +69,11 @@ export function CopyPrompt({ text, label, quiet }: { text: string; label: string
   )
 }
 
-const Tools = ({ fresh }: { fresh?: boolean }) => (
+/** Their own tool comes first, when they told us which one they can use. */
+const Tools = ({ fresh, mine }: { fresh?: boolean; mine: string | null }) => (
   <div className="mi-tools">
     <span>{fresh ? 'Start a new chat in' : 'Open'}</span>
-    {TOOLS.map(([name, href]) => (
+    {[...TOOLS].sort((a, b) => Number(b[0].toLowerCase() === mine) - Number(a[0].toLowerCase() === mine)).map(([name, href]) => (
       <a key={name} href={href} target="_blank" rel="noopener noreferrer">
         {name} <Svg d={I.external} />
         <span className="sr-only"> (opens in a new tab)</span>
@@ -196,7 +197,7 @@ export function Mission({ d, it, n }: { d: ModulePayload; it: PublicItem; n: num
                   </details>
                   <CopyPrompt text={roughPrompt(m)} label="Copy prompt and data" />
                 </div>
-                <Tools />
+                <Tools mine={d.tool} />
                 <Paste value={w.rough} onChange={(rough) => change({ rough })} onSample={() => change({ rough: m.sampleRough, sample: true })} />
               </>
             ) : w.at === 1 ? (
@@ -227,7 +228,7 @@ export function Mission({ d, it, n }: { d: ModulePayload; it: PublicItem; n: num
                 </div>
                 {picked >= 2 ? (
                   <>
-                    <Tools fresh />
+                    <Tools fresh mine={d.tool} />
                     <Paste value={w.better} onChange={(better) => change({ better })} onSample={() => change({ better: m.sampleBetter, sample: true })} />
                   </>
                 ) : null}

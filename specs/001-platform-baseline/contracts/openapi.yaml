@@ -4,8 +4,8 @@ info:
   version: 1.0.0-draft
   description: |
     The contract for the platform's backend. Two kinds of operation, told apart by `x-status`:
-    - built: what the API of the Next.js app does today, read from the code (29 route files under
-      app/api, 48 operations). The new backend must behave the same, except for the planned
+    - built: what the API of the Next.js app does today, read from the code (30 route files under
+      app/api, 49 operations; recommendations were added on 2026-12-29). The new backend must behave the same, except for the planned
       differences listed in target-changes.md.
     - new: operations the finished platform adds. `x-feature` names the feature that builds each one.
     Everything below about cookies, access levels and shared rules describes the built operations.
@@ -183,7 +183,7 @@ components:
     LearnerProfile:
       type: object
       description: The first answers a learner gives (lib/learner-types.ts:4). Cleaned by cleanProfile in lib/server/learner.ts
-      required: [name, field, fieldOther, role, roleOther, goalText, chips, hours, weeks, rhythmDone, styles, styleIdx, deckDone, tutSeen, enrolled, max]
+      required: [name, field, fieldOther, role, roleOther, goalText, chips, hours, weeks, rhythmDone, styles, enrolled, max]
       properties:
         name: { type: string, maxLength: 40 }
         field: { type: [string, 'null'], description: 'One of health, finance, it, mfg, mkt, edu, pub, other. Anything else is saved as null' }
@@ -197,19 +197,54 @@ components:
         rhythmDone: { type: boolean }
         styles:
           type: object
-          description: 'Learning-style card id to 0, 1 or null. Known ids include expert, short, cheat, testout, tryfirst, spaced, practice; unknown ids are dropped'
+          description: 'Answers to the learning-style cards that the seven questions replaced; no longer asked, still respected. Card id to 0, 1 or null. Known ids include expert, short, cheat, testout, tryfirst, spaced, practice; unknown ids are dropped'
           additionalProperties: { type: [integer, 'null'], enum: [0, 1, null] }
-        styleIdx: { type: integer, minimum: 0 }
-        deckDone: { type: boolean }
-        tutSeen: { type: boolean }
+        needs:
+          type: object
+          description: 'The seven questions (packages/shared/src/needs.ts): question id to picked option ids; an empty list means skipped. Unknown questions and options are dropped, and extra picks are cut. Missing for learners from before the questions existed'
+          properties:
+            experience: { type: array, maxItems: 1, items: { type: string, enum: [never, few, weekly, build] } }
+            aim: { type: array, maxItems: 2, items: { type: string, enum: [write, analyse, automate, connect, build] } }
+            trouble: { type: array, maxItems: 1, items: { type: string, enum: [ask, wrong, tries, privacy, none] } }
+            technical: { type: array, maxItems: 1, items: { type: string, enum: [avoid, steps, some, coder] } }
+            tool: { type: array, maxItems: 1, items: { type: string, enum: [chatgpt, claude, gemini, copilot, none] } }
+            data: { type: array, maxItems: 1, items: { type: string, enum: [public, internal, people, money] } }
+            success: { type: array, maxItems: 1, items: { type: string, enum: [daily, project, lead, explore] } }
         enrolled:
           type: object
           description: 'At most 50 keys matching ^[a-z0-9-]{1,32}$, each true'
           additionalProperties: { type: boolean }
         max: { type: integer, minimum: -1, maximum: 8, default: -1, description: Highest onboarding step reached. 7 or more means the first questions are done }
+    Recommendations:
+      type: object
+      description: What to take next (Recommendations in packages/shared/src/types.ts)
+      required: [asked, modules, project, noProject, allDone]
+      properties:
+        asked: { type: boolean, description: The learner has been through the seven questions }
+        modules:
+          type: array
+          maxItems: 3
+          description: Best first
+          items:
+            type: object
+            required: [id, title, minutes, level, started, reasons, lesson]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              minutes: { type: integer }
+              level: { type: string, enum: [beginner, intermediate, advanced] }
+              started: { type: boolean }
+              reasons: { type: array, minItems: 1, maxItems: 2, items: { type: string } }
+              lesson: { type: [string, 'null'], description: The lesson that answers what usually goes wrong for them }
+        project:
+          type: [object, 'null']
+          required: [id, title]
+          properties: { id: { type: string }, title: { type: string } }
+        noProject: { type: boolean, description: They want a project but none suits their field yet }
+        allDone: { type: boolean }
     PlayerPrefs:
       type: object
-      description: Player switches (lib/library/types.ts:672). Defaults come from the style cards
+      description: Player switches (lib/library/types.ts:672). Defaults come from the experience question, or from the old style cards
       required: [offerPrecheck, tryFirst, cheatSheet, spacedReview, captions, transcript]
       properties:
         offerPrecheck: { type: boolean }
@@ -344,7 +379,7 @@ components:
     ModulePayload:
       type: object
       description: ModulePayload in lib/library/types.ts:741
-      required: [module, progress, reveals, state, edition, lock, prefs, preview, path]
+      required: [module, progress, reveals, state, edition, lock, prefs, tool, preview, path]
       properties:
         module: { $ref: '#/components/schemas/PublicModule' }
         progress: { $ref: '#/components/schemas/ModuleProgress' }
@@ -383,6 +418,7 @@ components:
               type: array
               items: { type: object, properties: { id: { type: string }, title: { type: string } } }
         prefs: { $ref: '#/components/schemas/PlayerPrefs' }
+        tool: { type: [string, 'null'], enum: [chatgpt, claude, gemini, copilot, none, null], description: The AI tool the learner said they can use }
         preview: { type: boolean, description: True in the Studio preview }
         path:
           type: [object, 'null']
@@ -1362,6 +1398,25 @@ paths:
         '404': { $ref: '#/components/responses/Error', description: 'No such module, or the module has no checked questions' }
         '413': { $ref: '#/components/responses/Error', description: 'Body over 16,000 bytes' }
         '415': { $ref: '#/components/responses/Error', description: Content-Type is not application/json }
+        '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
+        '500': { $ref: '#/components/responses/Error' }
+  /api/recommendations:
+    get:
+      operationId: getRecommendations
+      summary: Recommend modules for this learner, with reasons
+      tags: [Library]
+      x-access: optional
+      x-status: built
+      x-source: app/api/recommendations/route.ts
+      description: Fixed rules over the seven questions and what authors write about each module; no AI is asked. Leaves out what is finished, known or locked. Empty until at least one question is answered.
+      security: [{}, { sessionCookie: [] }, { demoCookie: [] }]
+      parameters: []
+      responses:
+        '200':
+          description: Up to three modules, best first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Recommendations' }
         '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
         '500': { $ref: '#/components/responses/Error' }
   /api/review:

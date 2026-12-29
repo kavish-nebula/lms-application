@@ -1,3 +1,5 @@
+import type { Needs } from './needs.ts'
+
 export interface Chip {
   label: string
   topic: boolean
@@ -15,11 +17,10 @@ export interface LearnerProfile {
   hours: number
   weeks: number
   rhythmDone: boolean
+  /** the seven questions about what they need (needs.ts) */
+  needs?: Needs
+  /** answers to the learning-style cards that the seven questions replaced: still respected, no longer asked */
   styles: Record<string, 0 | 1 | null>
-  /** how far through the style deck they got (mirrors OnboardingState.idx) */
-  styleIdx: number
-  deckDone: boolean
-  tutSeen: boolean
   enrolled: Record<string, true>
   /** highest onboarding step reached */
   max: number

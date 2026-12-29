@@ -763,6 +763,8 @@ export interface ModulePayload {
   } | null
   lock: ModuleLock | null
   prefs: PlayerPrefs
+  /** the AI tool they said they can use (needs.ts), 'none', or null when they did not say */
+  tool: string | null
   /** true in the Studio preview: progress is a sandbox and nothing is logged */
   preview: boolean
   /** where this module sits on the learner's path, when it is on it */
@@ -880,6 +882,19 @@ export interface CapstoneSummary {
   modules: number
   updatedAt: string
   errors: number
+}
+
+/** What to take next, from the seven questions (needs.ts). */
+export interface Recommendations {
+  /** they have been through the questions, so an empty list is not for lack of asking */
+  asked: boolean
+  modules: { id: string; title: string; minutes: number; level: Level; started: boolean; reasons: string[]; lesson: string | null }[]
+  /** a goal project that suits them, when a project is what they want and they have none */
+  project: { id: string; title: string } | null
+  /** they want a project, but none is made for their field yet */
+  noProject: boolean
+  /** every module is finished or known */
+  allDone: boolean
 }
 
 /** A published capstone as a learner sees it in the goal picker. */

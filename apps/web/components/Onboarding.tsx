@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { store, useStore } from '@/lib/store'
-import { go, swipe, openDrawer, closeDrawer } from '@/lib/actions'
+import { go, openDrawer, closeDrawer } from '@/lib/actions'
 import { toggleTheme } from '@/lib/theme'
 import { EMBED, $, $$ } from '@/lib/env'
 import { orbi } from '@/lib/orbi'
@@ -19,7 +19,7 @@ import FieldStep from './screens/FieldStep'
 import RoleStep from './screens/RoleStep'
 import GoalStep from './screens/GoalStep'
 import RhythmStep from './screens/RhythmStep'
-import StyleStep from './screens/StyleStep'
+import NeedsStep from './screens/NeedsStep'
 import DashboardStep from './screens/DashboardStep'
 
 const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
@@ -29,7 +29,7 @@ const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: 2, label: 'Your role', children: <RoleStep /> },
   { step: 3, label: 'A problem you want to solve', children: <GoalStep /> },
   { step: 5, label: 'Your week', children: <RhythmStep /> },
-  { step: 6, label: 'Learning style', children: <StyleStep /> },
+  { step: 6, label: 'What you need', children: <NeedsStep /> },
   { step: 7, label: 'Your dashboard', children: <DashboardStep /> },
 ]
 
@@ -53,7 +53,7 @@ export default function Onboarding() {
     // answers are saved against the learner and restored on return (no UI change)
     const stopSync = startProfileSync()
 
-    // keyboard: T theme · D dashboard · numbers pick a card · arrows swipe
+    // keyboard: T theme · D dashboard · numbers pick a card
     const onKey = (e: KeyboardEvent) => {
       if (loaderActive()) return
       const S = store.get()
@@ -74,20 +74,12 @@ export default function Onboarding() {
         return
       }
       if (S.drawerOpen) return
-      const grid = ({ 1: '#fieldGrid', 2: '#roleGrid' } as Record<number, string>)[S.step]
+      const grid = ({ 1: '#fieldGrid', 2: '#roleGrid', 6: '#needGrid' } as Record<number, string>)[S.step]
       if (grid && /^[1-9]$/.test(e.key)) {
         const b = $$('.ocard', $(grid) ?? document)[+e.key - 1]
         if (b) {
           b.focus({ preventScroll: true })
           b.click()
-        }
-        return
-      }
-      if (S.step === 6) {
-        const m = ({ ArrowRight: 'yes', ArrowLeft: 'no', ArrowUp: 'pass' } as Record<string, 'yes' | 'no' | 'pass'>)[e.key]
-        if (m) {
-          e.preventDefault()
-          swipe(m)
         }
       }
     }

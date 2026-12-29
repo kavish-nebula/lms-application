@@ -1,4 +1,5 @@
 import type { Chip } from '@knowlab/shared/learner-types'
+import type { Needs } from '@knowlab/shared/needs'
 
 export type { Chip }
 
@@ -17,24 +18,6 @@ export interface Field {
   icon: string
   roles: Role[]
   tools: string[]
-}
-
-export type SwipeDir = 'yes' | 'no' | 'pass'
-
-export type StyleArt = 'compare' | 'timer' | 'sheet' | 'leap' | 'attempt' | 'spaced' | 'drill'
-
-export interface StyleMeta {
-  id: string
-  name: string
-  gets: string
-  art: StyleArt
-  g: [string, string]
-}
-
-export interface StyleCard extends StyleMeta {
-  tag: string
-  title: string
-  body: string
 }
 
 /** The whole onboarding flow lives in one state object. */
@@ -58,12 +41,11 @@ export interface OnboardingState {
   rhythmDone: boolean
   /** bumped every time the rhythm screen is entered, restarting the timeline grow animation */
   rhythmKey: number
-  /** learning-style answers: 1 = yes, 0 = no, null = skipped; missing key = not seen yet */
+  /** the seven questions about what they need, and which one is on screen (NEEDS.length = the closing card) */
+  needs: Needs
+  needAt: number
+  /** answers to the learning-style cards of before: kept as they were, no longer asked */
   styles: Record<string, 0 | 1 | null>
-  idx: number
-  deckDone: boolean
-  tutoring: boolean
-  tutSeen: boolean
   /** where to return after an edit jump */
   returnTo: number | null
   snap: Record<number, boolean>

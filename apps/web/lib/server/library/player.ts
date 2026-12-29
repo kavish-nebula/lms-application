@@ -27,7 +27,7 @@ import {
   type Slot,
   type StageId,
 } from '@knowlab/shared/types'
-import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromStyles, stagesOf } from '@knowlab/shared/rules'
+import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromAnswers, stagesOf } from '@knowlab/shared/rules'
 import { judge } from '@knowlab/shared/guide'
 import { SECTORS, SECTOR_LABEL, isSector, sectorOf } from '@knowlab/shared/sectors'
 import { looksPrivate } from '@knowlab/shared/private'
@@ -404,7 +404,7 @@ function moduleFor(rec: LearnerRecord, src: Src, bucket: Bucket, out: Omit<LogEv
   return lm
 }
 
-const prefsOf = (rec: LearnerRecord): PlayerPrefs => ({ ...prefsFromStyles(rec.profile?.styles), ...(rec.prefs ?? {}) })
+const prefsOf = (rec: LearnerRecord): PlayerPrefs => ({ ...prefsFromAnswers(rec.profile?.styles, rec.profile?.needs), ...(rec.prefs ?? {}) })
 
 /** Prerequisites that are published and not yet finished by this learner. A module they already finished never locks again. */
 function lockOf(rec: LearnerRecord, prereqs: LiveModule[], id: string): ModuleLock | null {
@@ -457,6 +457,7 @@ async function payloadFor(lid: string, src: Src, rec: LearnerRecord, bucket: Buc
     edition: editionOf(src, rec, bucket),
     lock,
     prefs: prefsOf(rec),
+    tool: rec.profile?.needs?.tool?.[0] ?? null,
     preview: bucket === 'previews',
     path: bucket === 'modules' ? await pathNav(rec, src.id) : null,
   }

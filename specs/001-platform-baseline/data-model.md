@@ -115,6 +115,7 @@ erDiagram
     jsonb topics
     smallint hours_per_week
     smallint weeks
+    jsonb needs
     jsonb styles
     text chosen_sector
     jsonb preferences
@@ -394,9 +395,10 @@ Today's data is JSON files under `.data` (types in `lib/library/types.ts`, `lib/
 | `profile.field`, `fieldOther`, `role`, `roleOther`, `goalText` | same-named columns | |
 | `profile.chips` | `learner_profiles.topics` | |
 | `profile.hours`, `weeks` | `hours_per_week`, `weeks` | |
-| `profile.styles` | `learner_profiles.styles` | |
+| `profile.needs` | `learner_profiles.needs` | The seven questions |
+| `profile.styles` | `learner_profiles.styles` | Old learning-style cards: no longer asked, still respected |
 | `profile.max` | `learner_profiles.onboarding_step` | |
-| `profile.rhythmDone`, `styleIdx`, `deckDone`, `tutSeen` | `learner_profiles.onboarding_flags` | |
+| `profile.rhythmDone` (and `styleIdx`, `deckDone`, `tutSeen` in older records, dropped) | `learner_profiles.onboarding_flags` | |
 | `profile.enrolled`, record `courses` | dropped | Always empty; leftovers of the old course catalogue |
 | `prefs` | `learner_profiles.preferences` | |
 | `sector` | `learner_profiles.chosen_sector` | |

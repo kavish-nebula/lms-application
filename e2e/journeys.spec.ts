@@ -68,6 +68,98 @@ test('a new learner who came for the library is asked the first questions, and i
   await expect.poll(async () => (await page.request.get(at('/api/learner'))).json()).toMatchObject({ profile: { name: 'Bela', field: 'finance' } })
 })
 
+test('seven questions lead to recommendations with reasons, and changing an answer changes them', async ({ page }) => {
+  await page.goto(at('/login'))
+  await signUp(page, 'Fatima Example')
+  await firstAnswers(page, 'Fatima', 'Healthcare')
+  await page.getByRole('button', { name: /skip|later|not now/i }).first().click()
+  await page.locator('.screen.active').getByRole('button', { name: /Continue/ }).click()
+
+  const pick = async (question: string, ...answers: string[]) => {
+    await expect(page.getByRole('heading', { name: question })).toBeVisible()
+    for (const a of answers) await page.getByRole(answers.length > 1 ? 'checkbox' : 'radio', { name: a, exact: true }).click()
+    if (answers.length > 1) await page.locator('.needs-foot').getByRole('button', { name: 'Continue' }).click()
+  }
+  await pick('How much have you used AI tools so far?', 'A few times')
+  await pick('What do you most want AI to help you do?', 'Write and summarise', 'Make sense of information')
+  await pick('What usually goes wrong when you use AI?', 'Answers are wrong or made up')
+  await pick('How comfortable are you with technical tools?', 'I avoid them')
+  await page.getByRole('button', { name: 'Skip this one' }).click()
+  await pick('What information do you work with most?', 'Customer or patient details')
+  await pick('What would success look like for you?', 'Save time every day')
+  await page.getByRole('button', { name: 'See my dashboard' }).click()
+
+  const reco = page.getByRole('region', { name: 'Recommended for you' })
+  await expect(reco.locator('.reco-list > li').first()).toContainText('Prompt engineering')
+  await expect(reco).toContainText('It helps when answers are wrong or made up')
+  await expect(reco).not.toContainText('Claude Code')
+  await page.screenshot({ path: `test-results/dashboard-${test.info().project.name}.png`, fullPage: true })
+  await page.evaluate(() => void (document.documentElement.dataset.theme = 'dark'))
+
+  await reco.getByRole('button', { name: 'Change my answers' }).click()
+  await page.getByRole('button', { name: /^Technical tools: / }).click()
+  await page.getByRole('radio', { name: 'I code for a living' }).click()
+  await page.getByRole('button', { name: /^AI should help me: / }).click()
+  await page.getByRole('checkbox', { name: 'Write and summarise' }).click()
+  await page.getByRole('checkbox', { name: 'Make sense of information' }).click()
+  await page.getByRole('checkbox', { name: 'Build an app or tool' }).click()
+  await page.waitForTimeout(700)
+  await page.screenshot({ path: `test-results/question-${test.info().project.name}.png` })
+  await page.locator('.needs-foot').getByRole('button', { name: 'Continue' }).click()
+  await page.getByRole('button', { name: 'See my dashboard' }).click()
+  await expect(reco.locator('.reco-list > li').first()).toContainText(/Claude Code|Antigravity/)
+
+  // still there after coming back
+  await page.reload()
+  await expect(reco.locator('.reco-list > li').first()).toContainText(/Claude Code|Antigravity/)
+})
+
+test('on a shared computer, the next person does not see what the last one was typing', async ({ page, context }) => {
+  await page.goto(at('/login'))
+  await signUp(page, 'Dana Example')
+  await page.goto(at('/library'))
+  await page.locator(`a[href="/module/${MODULE.agents}"]`).click()
+  await page.getByRole('button', { name: 'Skip the pre-check' }).click()
+  const openPractice = async () => {
+    const menu = page.getByRole('button', { name: 'Open the module menu' })
+    if (await menu.isVisible()) await menu.click()
+    await page.getByRole('button', { name: /Guided practice/ }).first().click()
+  }
+  await openPractice()
+  await page.locator('textarea').first().fill('Dana wrote something private here')
+  await page.evaluate(() => sessionStorage.setItem('nkl-mission-test', 'private'))
+  // the page is never reloaded from here on: that alone would clear it
+  await page.evaluate(() => void Object.assign(window, { samePage: true }))
+
+  const menu = page.getByRole('button', { name: 'Open the module menu' })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('link', { name: 'Back to Library' }).click()
+  const hubMenu = page.getByRole('button', { name: 'Open the menu' })
+  await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible()
+  if (await hubMenu.isVisible()) await hubMenu.click()
+  await page.getByRole('link', { name: 'My path' }).first().click()
+  const brief = page.locator('a[href^="/capstone/"]').first()
+  await brief.waitFor()
+  // the sign-in runs out, and the next link leads to the sign-in page
+  await context.clearCookies()
+  await brief.click()
+  await page.waitForURL(/login/)
+  await signUp(page, 'Eli Example')
+  expect(await page.evaluate(() => sessionStorage.getItem('nkl-mission-test'))).toBeNull()
+  await page.locator('#startBtn').click()
+  await page.locator('#skipAll').click()
+  await page.getByRole('link', { name: /library/i }).first().click()
+  await page.locator(`a[href="/module/${MODULE.agents}"]`).click()
+  // on a phone the module's menu is still open, as Dana left it
+  await expect(page.getByRole('button', { name: 'Skip the pre-check' })).toBeVisible()
+  const close = page.getByRole('button', { name: 'Close the module menu' })
+  if (await close.isVisible()) await close.click()
+  await page.getByRole('button', { name: 'Skip the pre-check' }).click()
+  await openPractice()
+  await expect(page.locator('textarea').first()).not.toHaveValue(/Dana/)
+  expect(await page.evaluate(() => 'samePage' in window)).toBe(true)
+})
+
 test('staff open the Studio and preview a module', async ({ page }) => {
   await page.goto(at('/studio'))
   await signUp(page, 'Chitra Example', process.env.E2E_ADMIN_CODE)

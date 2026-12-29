@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react'
 import { store, useStore } from '@/lib/store'
 import { go, before, LAST, completeness, closeDrawer, openDrawer, edit, fieldName, roleName, replay, setCatalog, catalogTopic, catalogGoal } from '@/lib/actions'
 import { toggleTheme } from '@/lib/theme'
-import { PERSON_P, STYLE_N, CLOCK_P, NEBULA_COURSES, CATALOG_TOPICS, CHECK_P, SEARCH_P } from '@/lib/data'
+import { PERSON_P, CLOCK_P, NEBULA_COURSES, CATALOG_TOPICS, CHECK_P, SEARCH_P } from '@/lib/data'
+import { NEEDS } from '@knowlab/shared/needs'
 import { Ic, css } from './Ic'
 
 const GOALS: Array<{ id: 'cert' | 'expert' | 'short' | 'cheat'; label: string }> = [
@@ -17,7 +18,7 @@ const GOALS: Array<{ id: 'cert' | 'expert' | 'short' | 'cheat'; label: string }>
 const GROUPS = [
   { n: 1, label: 'About you' },
   { n: 5, label: 'Your week' },
-  { n: 6, label: 'Style' },
+  { n: 6, label: 'Your needs' },
 ]
 
 export default function Header() {
@@ -97,7 +98,7 @@ export default function Header() {
   const fill = [
     ((S.field ? 1 : 0) + (S.role ? 1 : 0) + (S.chips.length ? 1 : 0)) / 3 * 100,
     S.rhythmDone ? 100 : 0,
-    (S.idx / STYLE_N) * 100,
+    (NEEDS.filter((q) => S.needs[q.id]).length / NEEDS.length) * 100,
   ]
   const grp = S.step >= 1 && S.step <= 3 ? 0 : S.step === 5 ? 1 : S.step === 6 ? 2 : -1
   const s = S.step

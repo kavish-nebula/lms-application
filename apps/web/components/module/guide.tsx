@@ -29,13 +29,14 @@ interface Draft {
   finished: boolean
 }
 
-function load(key: string, g: Task, finished: boolean): Draft {
+function load(key: string, g: Task, finished: boolean, tool: string | null): Draft {
   try {
     const w = JSON.parse(sessionStorage.getItem(key) ?? '') as Draft
     // "Practise again" starts from nothing
     if (w.finished === finished && w.did.every((i) => i < g.steps.length)) return w
   } catch {}
-  return { way: 'own', open: finished ? -1 : 0, did: finished ? g.steps.map((_, i) => i) : [], answer: '', finished }
+  // without a tool of their own they start with the prepared sample; they can still switch
+  return { way: tool === 'none' ? 'sample' : 'own', open: finished ? -1 : 0, did: finished ? g.steps.map((_, i) => i) : [], answer: '', finished }
 }
 
 /** A practice file, saved from the page itself: nothing is fetched. */
@@ -107,7 +108,7 @@ export function Guide({ d, it, n }: { d: ModulePayload; it: PublicItem; n: numbe
   const finished = !!(st?.correct || st?.revealed)
   // one draft for each field’s version, like the prompt task (mission.tsx): signing out clears both
   const store = `nkl-mission-${it.stepId}-${d.edition?.sector ?? ''}`
-  const [w, setW] = useState<Draft>(() => load(store, g, finished))
+  const [w, setW] = useState<Draft>(() => load(store, g, finished, d.tool))
   const [last, setLast] = useKept<{ said: string; res: ItemResult | null } | null>(draftKey(d, `${it.stepId}/guide`), () => null)
   const id = useId()
   const box = useRef<HTMLDivElement>(null)

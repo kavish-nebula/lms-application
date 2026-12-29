@@ -39,10 +39,8 @@ Each sentence and card does what it says.
 
 **Acceptance Scenarios**:
 
-1. **Given** the "Short lessons" card answered yes, **When** a module opens, **Then** lessons open as recaps, with the full lesson one click away.
-2. **Given** the "Expert answers" card answered yes, **When** a question is answered, **Then** the expert explanation opens by itself.
-3. **Given** the sentence about rest days, **When** the learner reads it, **Then** it says what the plan really does.
-4. **Given** "Start session", **When** it is pressed, **Then** it opens the next module, and the words around it say so.
+1. **Given** the sentence about rest days, **When** the learner reads it, **Then** it says what the plan really does.
+2. **Given** "Start session", **When** it is pressed, **Then** it opens the next module, and the words around it say so.
 
 ---
 
@@ -84,7 +82,7 @@ A learner opens a panel with what is new.
 ### Functional Requirements
 
 - **011-R01**: Learners MUST have a list of certificates and the public page MUST show when one was withdrawn. (FR-062, FR-063)
-- **011-R02**: Each learning-style card and sentence MUST be true. (FR-014)
+- **011-R02**: Each question and sentence in the first questions MUST be true. The learning-style cards were replaced on 2026-12-29. (FR-014)
 - **011-R03**: The library MUST gain a level filter. (FR-020)
 - **011-R04**: Notices MUST be shown in the app. (FR-090)
 - **011-R05**: Error, not-found and waiting pages MUST be plain and helpful. (FR-110)
@@ -104,4 +102,3 @@ Certificate, Notification. Described in the [data model](../001-platform-baselin
 
 ## Assumptions
 
-- The two cards without an effect get one, as described above. Removing them instead is the project owner's choice.

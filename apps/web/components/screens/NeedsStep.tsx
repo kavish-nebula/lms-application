@@ -1,143 +1,117 @@
 'use client'
 
-import { useLayoutEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { NEEDS, needLabels, needsDone } from '@knowlab/shared/needs'
 import { store, useStore } from '@/lib/store'
-import { layoutDeck, deckDown, deckMove, deckEnd, swipe, endTutorial, topStyles } from '@/lib/actions'
-import { ART, STYLE_META, STYLE_N, styleCards } from '@/lib/data'
-import { css } from '@/components/Ic'
+import { needGo, needNext, needPrevious, pickNeed, skipNeed } from '@/lib/actions'
+import { ARROW_P, CHECK_P } from '@/lib/data'
+import { Ic, css } from '@/components/Ic'
 import { NextButton } from '@/components/NextButton'
 
-export default function StyleStep() {
+/** Seven short questions, one at a time. Each answer decides something the learner will see (packages/shared/src/needs.ts). */
+export default function NeedsStep() {
   const S = useStore(store)
-  // the deck is positioned imperatively (transforms, z-index, stamps), like the original
-  useLayoutEffect(() => {
-    layoutDeck()
-  }, [S.idx, S.styles])
+  const n = NEEDS.length
+  const at = Math.min(S.needAt, n)
+  const q = NEEDS[at]
+  const given = q ? S.needs[q.id] : undefined
+  const done = needsDone(S.needs)
+  const count = NEEDS.filter((x) => S.needs[x.id]).length
+  const several = q?.max === 2
 
-  const cards = styleCards()
-  const seen = STYLE_META.filter((m) => m.id in S.styles)
-  const topNames = topStyles().map((m) => m.name)
-  const names = topNames.length ? topNames : ['Standard lessons']
+  // the next question replaces this one, so whoever uses a keyboard or a screen reader is taken to it
+  const title = useRef<HTMLHeadingElement>(null)
+  const before = useRef(at)
+  useEffect(() => {
+    if (before.current !== at && store.get().step === 6) title.current?.focus({ preventScroll: true })
+    before.current = at
+  }, [at])
 
   return (
     <>
-      <h2 className="title">
-        How do you like to <em>learn</em>?
-      </h2>
-      <p className="sub">Swipe right for yes, left for no, or up to skip.</p>
-      <div className="taste-grid">
-        <div className={`deck-wrap${S.deckDone ? ' done' : ''}${S.tutoring ? ' tutoring' : ''}`} id="deckWrap">
-          <div className="deck-zone" id="deckZone">
-            <div
-              className="deck"
-              id="deck"
-              onPointerDown={deckDown}
-              onPointerMove={deckMove}
-              onPointerUp={deckEnd}
-              onPointerCancel={deckEnd}
-            >
-              {cards.map((c, k) => (
-                <article className="card" data-k={k} key={c.id}>
-                  <div
-                    className="card-art"
-                    style={{ background: `linear-gradient(135deg,${c.g[0]},${c.g[1]})` }}
-                    dangerouslySetInnerHTML={{ __html: ART[c.art] }}
-                  />
-                  <div className="card-body">
-                    <span className="tag">{c.tag}</span>
-                    <h3>{c.title}</h3>
-                  </div>
-                  <span className="stamp s-yes">Yes</span>
-                  <span className="stamp s-no">No</span>
-                  <span className="stamp s-pass">Skip</span>
-                </article>
-              ))}
+      <div className="needs-grid">
+        <div className="needs-main">
+          {q ? (
+            <div className="needs-q" key={q.id}>
+              <span className="count">
+                Question {at + 1} of {n}
+              </span>
+              <h2 className="title" ref={title} tabIndex={-1} id="needTitle">
+                {q.ask}
+              </h2>
+              <p className="sub">{q.hint}</p>
+              <div className="ogrid needs-opts" id="needGrid" role={several ? 'group' : 'radiogroup'} aria-labelledby="needTitle">
+                {q.options.map((o, i) => (
+                  <button key={o.id} className="ocard" role={several ? 'checkbox' : 'radio'} aria-checked={!!given?.includes(o.id)} style={css({ '--i': i })} onClick={() => pickNeed(q, o.id)}>
+                    <span className="ol">{o.label}</span>
+                    <span className="ck">
+                      <Ic paths={CHECK_P} />
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <div className="qfoot needs-foot">
+                {at > 0 ? (
+                  <button className="link" onClick={needPrevious}>
+                    Previous question
+                  </button>
+                ) : null}
+                <span className="sp" />
+                {given?.length ? null : (
+                  <button className="link" onClick={() => skipNeed(q)}>
+                    Skip this one
+                  </button>
+                )}
+                {given?.length ? (
+                  <button className="btn" onClick={needNext}>
+                    Continue <Ic paths={ARROW_P} strokeWidth={2} />
+                  </button>
+                ) : null}
+              </div>
             </div>
-            <div className="tut" id="tut" onClick={() => endTutorial()} aria-hidden="true" />
-          </div>
-          <div className="swipe-ctrl">
-            <div className="sb">
-              <button className="sbtn no" onClick={() => swipe('no')} aria-label="No (left arrow)" title="No  ←">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                  <path d="M6 6l12 12M18 6L6 18" />
-                </svg>
-              </button>
-              <span>No</span>
+          ) : (
+            <div className="needs-done panel">
+              <span className="logo mini" aria-hidden="true" />
+              <h2 ref={title} tabIndex={-1}>
+                That’s all I need
+              </h2>
+              <p className="sub">Your recommendations are on your dashboard, each with the reason for it. Change any answer whenever you like.</p>
+              <NextButton step={6} label="See my dashboard" />
             </div>
-            <div className="sb">
-              <button className="sbtn pass" onClick={() => swipe('pass')} aria-label="Skip (up arrow)" title="Skip  ↑">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                  <path d="M12 19V5M6 11l6-6 6 6" />
-                </svg>
-              </button>
-              <span>Skip</span>
-            </div>
-            <div className="sb">
-              <button className="sbtn yes" onClick={() => swipe('yes')} aria-label="Yes (right arrow)" title="Yes  →">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
-                  <path d="M5 12.5l4.5 4.5L19 7.5" />
-                </svg>
-              </button>
-              <span>Yes</span>
-            </div>
-          </div>
-          <div className="count" id="count">
-            {Math.min(S.idx + 1, STYLE_N)} / {STYLE_N}
-          </div>
-          <div className="deck-done panel" id="deckDone">
-            <span className="logo mini" aria-hidden="true" />
-            <h3>Learning style ready</h3>
-            <div className="chips" id="doneChips">
-              {names.map((n, i) => (
-                <span key={n} className="chip topic pop" style={css({ '--d': i * 80 + 'ms' })}>
-                  {n}
-                </span>
-              ))}
-            </div>
-            <NextButton step={6} label="See my dashboard" />
-          </div>
+          )}
         </div>
-        <aside className="panel learn" aria-live="polite">
+        <aside className="panel learn">
           <h4>
             <span className="live" />
-            Orbi is learning…
+            {done ? 'What Orbi knows' : 'Orbi is getting to know you'}
           </h4>
-          <ul id="ribbon">
-            {seen.length ? (
-              seen.map((m) => {
-                const v = S.styles[m.id]
-                const n = v === 1 ? 3 : v === null ? 1 : 0
-                return (
-                  <li key={m.id}>
-                    <span>{m.name}</span>
-                    <span className="dots">
-                      {[0, 1, 2].map((d) => (
-                        <i key={d} className={d < n ? 'on' : ''} />
-                      ))}
-                    </span>
+          <ul>
+            {count ? (
+              NEEDS.map((x, i) =>
+                S.needs[x.id] ? (
+                  <li key={x.id}>
+                    <button className={`need-row${i === at ? ' on' : ''}`} onClick={() => needGo(i)} aria-label={`${x.name}: ${needLabels(x, S.needs).join(', ') || 'Skipped'}. Change`}>
+                      <small>{x.name}</small>
+                      <span>{needLabels(x, S.needs).join(', ') || 'Skipped'}</span>
+                    </button>
                   </li>
-                )
-              })
+                ) : null,
+              )
             ) : (
-              <li className="empty">Your learning style appears here as you swipe.</li>
+              <li className="empty">Your answers appear here. Tap one to change it.</li>
             )}
           </ul>
           <div className="lvl">
             <div className="row">
-              <span>Style calibration</span>
-              <b id="lvlLabel">
-                {S.idx >= STYLE_META.length ? 'Ready' : S.idx ? 'Building up' : 'Listening…'}
+              <span>Answered</span>
+              <b>
+                {count} of {n}
               </b>
             </div>
             <div className="bar">
-              <i id="lvlBar" style={{ width: 8 + (92 * S.idx) / STYLE_META.length + '%' }} />
+              <i style={{ width: 8 + (92 * count) / n + '%' }} />
             </div>
           </div>
-          <p className="hint" style={{ marginTop: 18 }}>
-            <kbd>←</kbd>
-            <kbd>↑</kbd>
-            <kbd>→</kbd> work too
-          </p>
         </aside>
       </div>
     </>

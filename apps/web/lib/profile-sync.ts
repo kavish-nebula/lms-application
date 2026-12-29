@@ -2,7 +2,6 @@
 
 import { store } from './store'
 import { EMBED } from './env'
-import { STYLE_N } from './data'
 import { go } from './actions'
 import { questionsDone, type LearnerProfile } from '@knowlab/shared/learner-types'
 import type { OnboardingState } from './types'
@@ -26,16 +25,14 @@ export function profileOf(s: OnboardingState): LearnerProfile {
     hours: s.hours,
     weeks: s.weeks,
     rhythmDone: s.rhythmDone,
+    needs: s.needs,
     styles: s.styles,
-    styleIdx: s.idx,
-    deckDone: s.deckDone,
-    tutSeen: s.tutSeen,
     enrolled: s.enrolled,
     max: s.max,
   }
 }
 
-const hasAnything = (p: LearnerProfile) => !!(p.name || p.field || p.role || p.chips.length || p.rhythmDone || p.styleIdx || Object.keys(p.enrolled).length)
+const hasAnything = (p: LearnerProfile) => !!(p.name || p.field || p.role || p.chips.length || p.rhythmDone || Object.keys(p.needs ?? {}).length || Object.keys(p.enrolled).length)
 
 function restore(p: LearnerProfile) {
   store.update((s) => {
@@ -50,11 +47,8 @@ function restore(p: LearnerProfile) {
     s.hours = p.hours
     s.weeks = p.weeks
     s.rhythmDone = p.rhythmDone
+    s.needs = p.needs ?? {}
     s.styles = p.styles
-    s.idx = p.styleIdx
-    // cards added since they answered still need answering
-    s.deckDone = p.deckDone && p.styleIdx >= STYLE_N
-    s.tutSeen = p.tutSeen
     s.enrolled = p.enrolled
     // keep the header's progress segments clickable up to where they got
     s.max = Math.max(s.max, Math.min(p.max, 7))
@@ -62,6 +56,8 @@ function restore(p: LearnerProfile) {
 }
 
 let started = false
+/** Saves what has changed without waiting, for a page that needs the newest answers on the server. */
+export let saveAnswers: () => Promise<void> = async () => {}
 /** Read once from the address and then taken out of it, so refreshing the page does not restart onboarding again. */
 let restart: boolean | null = null
 
@@ -86,13 +82,16 @@ export function startProfileSync(): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   let retry: ReturnType<typeof setTimeout> | undefined
   let unsub = () => {}
+  let listening = false
 
+  // the save on its way, so nobody reads the server before it has arrived
+  let saving: Promise<void> = Promise.resolve()
   const save = () => {
     const p = profileOf(store.get())
     const key = JSON.stringify(p)
     if (key === last || !hasAnything(p)) return
     last = key
-    void fetch('/api/learner', {
+    saving = fetch('/api/learner', {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ profile: p }),
@@ -108,6 +107,7 @@ export function startProfileSync(): () => void {
 
   const listen = (saved = true) => {
     if (stopped) return
+    listening = true
     last = saved ? JSON.stringify(profileOf(store.get())) : ''
     unsub = store.subscribe(() => {
       clearTimeout(timer)
@@ -137,6 +137,12 @@ export function startProfileSync(): () => void {
         if (!stopped) retry = setTimeout(load, 4000)
       })
   }
+  saveAnswers = () => {
+    clearTimeout(timer)
+    // before the old answers are known nothing may be saved (see load)
+    if (listening) save()
+    return saving
+  }
   if (wantsRestart()) listen()
   else load()
 
@@ -152,6 +158,7 @@ export function startProfileSync(): () => void {
   return () => {
     stopped = true
     started = false
+    saveAnswers = async () => {}
     clearTimeout(retry)
     flush()
     unsub()

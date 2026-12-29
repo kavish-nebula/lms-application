@@ -1,3 +1,4 @@
+import type { Needs } from './needs.ts'
 import { criteriaMet } from './match.ts'
 import { figureIssues } from './figure.ts'
 import { judge } from './guide.ts'
@@ -82,16 +83,18 @@ export function newKey(prefix: string, used: Iterable<string>): string {
 }
 
 /* ───────── Player preferences ─────────
-   The learning-style cards set the starting point; a card the learner said
-   "no" to switches its feature off, anything else leaves it on. */
+   How much they have used AI sets the starting point. Learners from before the
+   seven questions keep what their learning-style cards switched on or off. */
 
 export const DEFAULT_PREFS: PlayerPrefs = { offerPrecheck: true, tryFirst: false, cheatSheet: true, spacedReview: true, captions: true, transcript: false }
 
-export function prefsFromStyles(styles: Record<string, 0 | 1 | null> | undefined): PlayerPrefs {
+export function prefsFromAnswers(styles: Record<string, 0 | 1 | null> | undefined, needs: Needs | undefined): PlayerPrefs {
   const s = styles ?? {}
+  const experience = needs?.experience?.[0]
   return {
-    offerPrecheck: s.testout !== 0,
-    tryFirst: s.tryfirst === 1,
+    // somebody new to AI goes straight to the first lesson; somebody who builds with it tries each problem first
+    offerPrecheck: experience ? experience !== 'never' : s.testout !== 0,
+    tryFirst: experience ? experience === 'build' || s.tryfirst === 1 : s.tryfirst === 1,
     cheatSheet: s.cheat !== 0,
     spacedReview: s.spaced !== 0,
     captions: true,

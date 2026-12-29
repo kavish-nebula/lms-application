@@ -16,7 +16,7 @@
 
 1. My certificates, and the public page with withdrawal
 2. Notices panel
-3. Make the two learning-style cards work, and correct the sentences that promise too much
+3. Correct the sentences that promise too much
 4. Level filter, and error and waiting pages
 5. Accessibility pass on every screen
 6. Remove leftovers of the old course catalogue

@@ -57,11 +57,11 @@ A person types their email address and receives a six-digit code. Typing the cod
 
 ### User Story 2 - Answer the first questions and get a personal dashboard (Priority: P1)
 
-A new learner meets Orbi, gives a name, picks a field and role, describes a problem they face, sets hours a week and a target, and swipes seven cards about how they like to learn. The dashboard that follows is set up from those answers.
+A new learner meets Orbi, gives a name, picks a field and role, describes a problem they face, sets hours a week and a target, and answers seven short questions about what they need. The dashboard that follows is set up from those answers and recommends modules, each with its reasons.
 
 **Why this priority**: These answers decide which examples, goal projects, schedule and settings the learner gets.
 
-**Today**: Built. Two learning-style cards have no effect, and two sentences promise things that do not happen.
+**Today**: Built. Since 2026-12-29 seven questions about what the learner needs replace the learning-style cards. Two sentences in other steps still promise things that do not happen.
 
 **Independent Test**: Complete the questions as a nurse with 3 hours a week and confirm the dashboard, suggested goal projects and module examples reflect healthcare and that pace.
 
@@ -69,7 +69,7 @@ A new learner meets Orbi, gives a name, picks a field and role, describes a prob
 
 1. **Given** a new learner, **When** they finish or skip the questions, **Then** they reach the dashboard and are not asked again on their next visit.
 2. **Given** a learner who typed a field that is not listed, **When** it matches a known field, **Then** that field's examples are used; otherwise the general version is used.
-3. **Given** a learner answered a learning-style card, **When** they open a module, **Then** the matching setting is on or off (pre-check offer, try first, cheat sheet, spaced review, more practice).
+3. **Given** a learner answered the seven questions, **When** they reach the dashboard, **Then** up to three modules they can take are recommended, best first, each with the answers it rests on; nothing about writing software is recommended to somebody who avoids technical tools.
 4. **Given** every sentence and card in the questions, **When** a learner reads it, **Then** what it promises is what the platform does.
 5. **Given** a learner changes an answer later, **When** they save, **Then** their path, suggestions and settings follow the new answer without losing progress.
 
@@ -465,16 +465,17 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 
 **First questions and personal settings**
 
-- **FR-011**: A learner MUST be able to give a name, field, role, a problem, hours a week, a target length and seven learning-style answers, to skip, and to change any answer later.
+- **FR-011**: A learner MUST be able to give a name, field, role, a problem, hours a week, a target length and answers to seven questions (experience with AI, what they want from it, what goes wrong, comfort with technical tools, the AI tool they can use, the information they work with, and what success looks like), to skip, and to change any answer later.
 - **FR-012**: Answers MUST be saved as the learner goes and restored on any device.
 - **FR-013**: A typed field MUST be matched to a known field where possible, otherwise the general version applies.
-- **FR-014**: Each learning-style card MUST change a real setting, or be removed. Every sentence in the questions MUST describe something the platform does.
+- **FR-014**: Each of the seven questions MUST change something the learner sees: what is recommended and why, how a module opens, or which tool the practice offers. Every sentence in the questions MUST describe something the platform does.
 - **FR-015**: A learner MUST be able to change player settings (pre-check offer, try first, cheat sheet, spaced review, captions, transcript) at any time.
 
 **Library, path and schedule**
 
 - **FR-020**: The library MUST list every published module with the learner's status (not started, in progress, finished, already known, locked), with search and filters by topic, level and status.
 - **FR-021**: Published goal projects MUST be ranked for each learner by field and by words shared with their problem.
+- **FR-021a**: The dashboard MUST recommend up to three modules by fixed, tested rules over the learner's answers and what authors write about each module. Every recommendation MUST give a true reason. Finished, known and locked modules are left out, and the platform MUST say so when nothing, or no project, fits.
 - **FR-022**: Choosing a goal project MUST build an ordered path: the modules each milestone needs, with modules that must come first placed before them, spread over weeks by the learner's hours.
 - **FR-023**: A path MUST be rebuilt when the project or its modules change, and when the learner changes goal or hours, always keeping progress and hand-ins.
 - **FR-024**: "Start session" on the dashboard MUST open the next module of the learner's path, or the path page when there is no goal.

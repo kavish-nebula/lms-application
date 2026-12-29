@@ -1,6 +1,7 @@
 import 'server-only'
 import { cookies } from 'next/headers'
-import { FIELDS, STYLE_META, STYLE_N } from '@/lib/data'
+import { FIELDS } from '@/lib/data'
+import { cleanNeeds } from '@knowlab/shared/needs'
 import type { LearnerProfile } from '@knowlab/shared/learner-types'
 import { ApiError } from './errors'
 import { validLearnerId } from './store'
@@ -44,6 +45,9 @@ const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max
 const int = (v: unknown, lo: number, hi: number, dflt: number) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : dflt
 
+/** The learning-style cards of before: no longer asked, but what somebody answered still counts. */
+const STYLE_CARDS = ['expert', 'short', 'cheat', 'testout', 'tryfirst', 'spaced', 'practice']
+
 export function cleanProfile(raw: unknown): LearnerProfile | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
@@ -59,7 +63,7 @@ export function cleanProfile(raw: unknown): LearnerProfile | null {
 
   const styles: Record<string, 0 | 1 | null> = {}
   if (r.styles && typeof r.styles === 'object') {
-    for (const k of STYLE_META.map((m) => m.id)) {
+    for (const k of STYLE_CARDS) {
       const v = (r.styles as Record<string, unknown>)[k]
       if (v === 0 || v === 1 || v === null) styles[k] = v
     }
@@ -81,10 +85,8 @@ export function cleanProfile(raw: unknown): LearnerProfile | null {
     hours: int(r.hours, 1, 20, 5),
     weeks: int(r.weeks, 4, 52, 12),
     rhythmDone: !!r.rhythmDone,
+    needs: cleanNeeds(r.needs),
     styles,
-    styleIdx: int(r.styleIdx, 0, STYLE_N, 0),
-    deckDone: !!r.deckDone,
-    tutSeen: !!r.tutSeen,
     enrolled,
     max: int(r.max, -1, 8, -1),
   }

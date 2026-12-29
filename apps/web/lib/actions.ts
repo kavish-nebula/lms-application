@@ -3,9 +3,10 @@
 import { store } from './store'
 import { orbi } from './orbi'
 import { REDUCE, EMBED, $, $$, esc } from './env'
-import { FIELDS, STYLE_META, STYLE_N, styleCards, parse, TUT } from './data'
+import { NEEDS, needsDone, type NeedQuestion } from '@knowlab/shared/needs'
+import { FIELDS, parse } from './data'
 import { getTheme } from './theme'
-import type { OnboardingState, SwipeDir } from './types'
+import type { OnboardingState } from './types'
 
 export const LAST = 7
 const ORDER = [-1, 0, 1, 2, 3, 5, 6, 7, 8]
@@ -40,13 +41,8 @@ export const answered = (n: number): boolean => {
 
 export const completeness = () => {
   const S = store.get()
-  const items = [S.name, answered(1), answered(2), S.chips.length > 0, S.rhythmDone, S.idx >= STYLE_N]
+  const items = [S.name, answered(1), answered(2), S.chips.length > 0, S.rhythmDone, needsDone(S.needs)]
   return Math.round((items.filter(Boolean).length / items.length) * 100)
-}
-
-export const topStyles = () => {
-  const styles = store.get().styles
-  return STYLE_META.filter((m) => styles[m.id] === 1).sort((a, b) => (styles[b.id] ?? 0) - (styles[a.id] ?? 0))
 }
 
 export const days = () => 5
@@ -108,8 +104,6 @@ export function next(from: number) {
 export function edit(n: number) {
   closeDrawer()
   if (n === 2 && !store.get().field) n = 1
-  // the cards start again, but each old answer stands until its card is answered again
-  if (n === 6) store.update((s) => { s.idx = 0; s.deckDone = false })
   if (n === store.get().step) return
   store.update((s) => {
     s.snap = { 2: !!s.role }
@@ -154,18 +148,13 @@ const ENTER: Record<number, (prev: number) => void> = {
     orbi.say('Drag the sliders and watch your future move.')
   },
   6: () => {
-    const S = store.get()
-    if (S.idx >= STYLE_N) store.update((s) => { s.deckDone = true })
-    const demo = S.idx === 0 && !S.tutSeen && !REDUCE()
-    if (demo) setTimeout(() => void playTutorial(), 350)
-    orbi.say(
-      S.idx >= STYLE_N
-        ? 'Your learning style is ready.'
-        : demo
-          ? 'Watch how it works first.'
-          : 'Right for <b>yes</b>, left for <b>no</b>, up to <b>skip</b>.',
-      'happy',
-    )
+    const done = needsDone(store.get().needs)
+    // somebody who comes back to change an answer sees all of them first
+    store.update((s) => {
+      const open = NEEDS.findIndex((q) => !s.needs[q.id])
+      s.needAt = open < 0 ? NEEDS.length : open
+    })
+    orbi.say(done ? 'Tap an answer to change it.' : 'Seven quick taps, and I can recommend what suits you.', 'happy')
   },
   7: () => {
     const h = new Date().getHours()
@@ -249,229 +238,49 @@ export function submitGoal() {
   orbi.say(topics.length ? `Got it: ${topics.join(' + ')}.` : 'Got it. I tagged it.', 'happy')
 }
 
-/* ───────── Step 6: learning-style swipe deck ───────── */
+/* ───────── Step 6: seven questions about what they need ───────── */
 
-const FLY: Record<SwipeDir, string> = {
-  yes: 'translate(140%, 30px) rotate(20deg)',
-  no: 'translate(-140%, 30px) rotate(-20deg)',
-  pass: 'translate(0, -140%) scale(.92)',
-}
-
-/**
- * Positions every card from the current index. Runs after each store change
- * (via a layout effect in <StyleStep/>), taking the place of the original's
- * imperative layoutDeck() calls. Past cards fly out in their own direction.
- */
-export function layoutDeck() {
-  const deck = $('#deck')
-  if (!deck) return
-  const S = store.get()
-  const cards = styleCards()
-  $$('.card', deck).forEach((el, k) => {
-    const c = cards[k]
-    if (!c) return
-    const h = el as HTMLElement
-    const r = k - S.idx
-    if (r < 0) {
-      const v = S.styles[c.id]
-      const dir: SwipeDir = v === 1 ? 'yes' : v === 0 ? 'no' : 'pass'
-      h.style.opacity = '0'
-      h.style.pointerEvents = 'none'
-      h.style.transform = FLY[dir]
-      h.classList.remove('front')
-      $$('.stamp', h).forEach((st) => (st as HTMLElement).style.setProperty('opacity', '0'))
-      const st = h.querySelector('.s-' + dir)
-      if (st) (st as HTMLElement).style.setProperty('opacity', '1')
-      return
-    }
-    const d = Math.min(r, 2)
-    h.style.zIndex = String(50 - r)
-    h.style.opacity = r > 2 ? '0' : '1'
-    h.style.transform = r === 0 ? 'none' : `translateY(${d * 16}px) scale(${1 - d * 0.05})`
-    h.classList.toggle('front', r === 0)
-    h.style.pointerEvents = r === 0 ? 'auto' : 'none'
-    $$('.stamp', h).forEach((st) => (st as HTMLElement).style.setProperty('opacity', '0'))
-  })
-}
-
-export function swipe(dir: SwipeDir) {
-  const S = store.get()
-  if (S.tutoring) return endTutorial()
-  const deck = $('#deck')
-  if (!deck) return
-  const cardEls = $$('.card', deck)
-  if (S.idx >= STYLE_N || !cardEls.length) return
-  const el = cardEls[S.idx]
-  const c = styleCards()[S.idx]
-  if (!el || !c) return
-  el.classList.remove('dragging', 'front')
-  // skipped cards are remembered as unanswered (null)
+/** Where to go after a question: the first one still open, or the closing card. */
+function afterNeed() {
   store.update((s) => {
-    s.styles = { ...s.styles, [c.id]: ({ yes: 1, no: 0, pass: null } as const)[dir] }
-    s.idx = s.idx + 1
+    const open = NEEDS.findIndex((q) => !s.needs[q.id])
+    s.needAt = open < 0 ? NEEDS.length : open
   })
-  if (store.get().idx >= STYLE_N) setTimeout(() => showDone(false), 420)
+  if (needsDone(store.get().needs)) orbi.say('Got it. I know where to start you.', 'happy')
 }
 
-export function showDone(quiet: boolean) {
+export function pickNeed(q: NeedQuestion, id: string) {
+  clearTimeout(autoT)
   store.update((s) => {
-    s.deckDone = true
+    const had = s.needs[q.id] ?? []
+    const now = q.max === 1 ? [id] : had.includes(id) ? had.filter((x) => x !== id) : [...had, id].slice(-q.max)
+    s.needs = { ...s.needs }
+    // taking back the only pick leaves the question open again
+    if (now.length) s.needs[q.id] = now
+    else delete s.needs[q.id]
   })
-  if (!quiet) orbi.say('Got it. I\u2019ll teach you your way.', 'happy')
+  orbi.setMood('happy')
+  // one pick answers the question; where two are allowed the learner says when they are ready
+  const at = store.get().needAt
+  if (q.max === 1) autoT = setTimeout(() => { if (store.get().step === 6 && store.get().needAt === at) afterNeed() }, REDUCE() ? 150 : 480)
 }
 
-// drag to swipe
-let drag: { el: HTMLElement; x: number; y: number; dx: number; dy: number } | null = null
-
-export function deckDown(e: { target: EventTarget | null; clientX: number; clientY: number; pointerId: number }) {
-  const el = (e.target as Element | null)?.closest('.card.front') as HTMLElement | null
-  if (!el) return
-  drag = { el, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }
-  el.classList.add('dragging')
-  // capture keeps the drag alive if the pointer leaves the card; with an inactive
-  // pointer id (e.g. a programmatically dispatched event) it throws, but the drag
-  // still works through normal bubbling, so the failure is safe to ignore.
-  try {
-    el.setPointerCapture(e.pointerId)
-  } catch {
-    /* pointer not active — drag continues via bubbled pointermove/pointerup */
-  }
+export function skipNeed(q: NeedQuestion) {
+  store.update((s) => { s.needs = { ...s.needs, [q.id]: [] } })
+  afterNeed()
 }
 
-export function deckMove(e: { clientX: number; clientY: number }) {
-  if (!drag) return
-  drag.dx = e.clientX - drag.x
-  drag.dy = e.clientY - drag.y
-  const { el, dx, dy } = drag
-  el.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx / 16}deg)`
-  const up = -dy > Math.abs(dx)
-  const yes = el.querySelector('.s-yes') as HTMLElement | null
-  const no = el.querySelector('.s-no') as HTMLElement | null
-  const pass = el.querySelector('.s-pass') as HTMLElement | null
-  if (yes) yes.style.opacity = up ? '0' : String(Math.max(0, Math.min(1, dx / 90)))
-  if (no) no.style.opacity = up ? '0' : String(Math.max(0, Math.min(1, -dx / 90)))
-  if (pass) pass.style.opacity = up ? String(Math.min(1, -dy / 90)) : '0'
+export function needNext() {
+  clearTimeout(autoT)
+  afterNeed()
 }
 
-export function deckEnd() {
-  if (!drag) return
-  const { el, dx, dy } = drag
-  drag = null
-  el.classList.remove('dragging')
-  const dir: SwipeDir | null =
-    -dy > 110 && -dy > Math.abs(dx) ? 'pass' : dx > 110 ? 'yes' : dx < -110 ? 'no' : null
-  if (dir) swipe(dir)
-  else {
-    el.style.transform = 'none'
-    $$('.stamp', el).forEach((s) => (s as HTMLElement).style.opacity = '0')
-  }
+export function needGo(i: number) {
+  clearTimeout(autoT)
+  store.update((s) => { s.needAt = i })
 }
 
-/* ───────── Swipe demo: dummy cards show each move once ───────── */
-
-let tutRun = 0
-const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
-const ARR = (d: string) =>
-  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`
-
-export async function playTutorial() {
-  const run = ++tutRun
-  const S = store.get()
-  if (S.idx >= STYLE_N) return
-  const tut = $('#tut')
-  if (!tut) return
-  tut.innerHTML =
-    TUT.map(
-      (t) =>
-        `<div class="tcard" style="--g1:${t.g[0]};--g2:${t.g[1]}"><div class="tc-art"></div><div class="tc-body"><i></i><i></i><i class="s"></i></div><span class="stamp s-${t.dir}">${t.word}</span></div>`,
-    ).join('') + '<span class="tdot"></span><div class="tcap"></div><span class="tskip">Tap to skip</span>'
-  store.update((s) => {
-    s.tutoring = true
-  })
-  const cards = $$('.tcard', tut)
-  const dot = $('.tdot', tut) as HTMLElement | null
-  const cap = $('.tcap', tut) as HTMLElement | null
-  if (!dot || !cap) return
-  const stack = (from: number) =>
-    cards.forEach((c, k) => {
-      const r = k - from
-      if (r < 0) return
-      const d = Math.min(r, 2)
-      const h = c as HTMLElement
-      h.style.zIndex = String(10 - r)
-      h.style.transform = r ? `translateY(${d * 16}px) scale(${1 - d * 0.05})` : 'none'
-    })
-  stack(0)
-  await pause(600)
-  const ease = 'cubic-bezier(.4,0,.2,1)'
-  for (let i = 0; i < TUT.length; i++) {
-    if (run !== tutRun) return
-    const t = TUT[i]
-    const c = cards[i] as HTMLElement
-    const W = c.offsetWidth
-    const H = c.offsetHeight
-    cap.className = 'tcap show ' + t.dir
-    cap.innerHTML = `${ARR(t.arrow)}<span>${t.how} for <b>${t.word}</b></span>`
-    // a finger lands on the card...
-    dot.animate(
-      [
-        { opacity: 0, transform: 'translate(-50%, -50%) scale(1.6)' },
-        { opacity: 1, transform: 'translate(-50%, -50%) scale(1)' },
-      ],
-      { duration: 280, fill: 'forwards', easing: 'ease-out' },
-    )
-    await pause(380)
-    if (run !== tutRun) return
-    // ...drags it partway, so the stamp shows...
-    const mx = t.x * W * 0.42
-    const my = t.y * H * 0.24
-    const mid = `translate(${mx}px, ${my}px) rotate(${t.x * 9}deg)`
-    c.animate([{ transform: 'none' }, { transform: mid }], { duration: 700, fill: 'forwards', easing: ease })
-    dot.animate(
-      [
-        { transform: 'translate(-50%, -50%)' },
-        { transform: `translate(calc(-50% + ${mx}px), calc(-50% + ${my}px))` },
-      ],
-      { duration: 700, fill: 'forwards', easing: ease },
-    )
-    c.querySelector('.stamp')?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: 350,
-      delay: 250,
-      fill: 'forwards',
-    })
-    await pause(950)
-    if (run !== tutRun) return
-    // ...and lets go: the card flies off
-    dot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' })
-    const out = `translate(${t.x * W * 1.7}px, ${t.y ? t.y * H * 1.3 : 50}px) rotate(${t.x * 24}deg)`
-    await c
-      .animate([{ transform: mid, opacity: 1 }, { transform: out, opacity: 0 }], {
-        duration: 420,
-        fill: 'forwards',
-        easing: 'ease-in',
-      })
-      .finished
-    stack(i + 1)
-    await pause(i < TUT.length - 1 ? 350 : 500)
-  }
-  endTutorial(run)
-}
-
-export function endTutorial(run?: number) {
-  if (run !== undefined && run !== tutRun) return
-  tutRun++
-  const S = store.get()
-  if (!S.tutoring) return
-  store.update((s) => {
-    s.tutoring = false
-    s.tutSeen = true
-  })
-  const tut = $('#tut')
-  if (tut) tut.innerHTML = ''
-  if (S.step === 6 && S.idx < STYLE_N) {
-    orbi.say('Your turn! Right for <b>yes</b>, left for <b>no</b>, up to <b>skip</b>.', 'happy')
-  }
-}
+export const needPrevious = () => needGo(Math.max(0, store.get().needAt - 1))
 
 /* ───────── Step 8: course-catalog filters, shared by the page and the header Explore menu ───────── */
 

@@ -4,14 +4,16 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { store, useStore } from '@/lib/store'
 import { F, RO, answered, completeness, edit, fieldName, roleName, minsPerDay, goalDate, fmtDate, closeDrawer } from '@/lib/actions'
-import { FIELDS, STYLE_META, ART, ROLE_IC, PERSON_P, ARROW_P, PLAY_P, PENCIL_P, ST_IC, roleIcon } from '@/lib/data'
+import { FIELDS, ROLE_IC, PERSON_P, ARROW_P, PLAY_P, PENCIL_P, roleIcon } from '@/lib/data'
 import { orbi } from '@/lib/orbi'
 import { esc } from '@/lib/env'
 import { openBrainGames } from '@/components/loader/boot'
 import { api } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
 import type { PathPayload } from '@knowlab/shared/types'
+import { NEEDS, needLabels, needsDone, needsGiven } from '@knowlab/shared/needs'
 import { Ic, css } from './Ic'
+import Recommended from './Recommended'
 
 function EditIc({ step, what }: { step: number; what: string }) {
   return (
@@ -41,22 +43,6 @@ function Prow({ icon, label, val, step }: { icon: string; label: string; val: st
       </div>
       {val == null ? <AnswerBtn step={step} /> : <EditIc step={step} what={label.toLowerCase()} />}
     </div>
-  )
-}
-
-function StyleRow({ m }: { m: (typeof STYLE_META)[number] }) {
-  const S = useStore(store)
-  const v = S.styles[m.id]
-  const k = v === 1 ? 'y' : v === 0 ? 'n' : v === null ? 's' : 'p'
-  const label = { y: 'Yes', n: 'No', s: 'Skipped', p: 'Not answered yet' }[k]
-  return (
-    <li className={`srow${k === 'p' ? ' wait' : ''}`}>
-      <span className="th" style={{ background: `linear-gradient(135deg,${m.g[0]},${m.g[1]})` }} dangerouslySetInnerHTML={{ __html: ART[m.art] }} />
-      <span>{m.name}</span>
-      <span className={`st ${k}`} title={label} aria-label={label}>
-        {k !== 'p' ? <Ic paths={ST_IC[k]} /> : null}
-      </span>
-    </li>
   )
 }
 
@@ -202,17 +188,23 @@ export default function Dashboard({ compact }: { compact: boolean }) {
     </div>
   )
 
-  const styleCard = (
+  const needsCard = (
     <div className="panel dcard">
       <div className="dh">
-        <h4>How you learn</h4>
-        {S.idx >= STYLE_META.length ? <EditIc step={6} what="learning style" /> : <AnswerBtn step={6} />}
+        <h4>What you need</h4>
+        {needsDone(S.needs) ? <EditIc step={6} what="what you need" /> : null}
       </div>
-      <ul className="rib">
-        {STYLE_META.map((m) => (
-          <StyleRow key={m.id} m={m} />
-        ))}
-      </ul>
+      {needsGiven(S.needs) ? (
+        <ul className="need-list">
+          {NEEDS.map((q) => (
+            <li key={q.id}>
+              <small>{q.name}</small>
+              <span>{needLabels(q, S.needs).join(', ') || (S.needs[q.id] ? 'Skipped' : 'Not answered')}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {needsDone(S.needs) ? null : <EmptyBox text={needsGiven(S.needs) ? 'A few left' : 'Seven quick questions'} step={6} />}
     </div>
   )
 
@@ -237,10 +229,11 @@ export default function Dashboard({ compact }: { compact: boolean }) {
   return (
     <div className={`dgrid${compact ? ' compact' : ''}`}>
       {goalCard}
+      {compact ? null : <Recommended />}
       {compact ? null : pathCard}
       {profileCard}
       {weekCard}
-      {styleCard}
+      {needsCard}
     </div>
   )
 }

@@ -159,7 +159,8 @@ CREATE TABLE learner_profiles (
   topics          jsonb NOT NULL DEFAULT '[]'::jsonb,     -- [{label, topic}]
   hours_per_week  smallint CHECK (hours_per_week BETWEEN 1 AND 40),
   weeks           smallint CHECK (weeks BETWEEN 4 AND 52),
-  styles          jsonb NOT NULL DEFAULT '{}'::jsonb,     -- {cardId: 1 | 0 | null}
+  needs           jsonb NOT NULL DEFAULT '{}'::jsonb,     -- the seven questions: {questionId: [optionId]}
+  styles          jsonb NOT NULL DEFAULT '{}'::jsonb,     -- old learning-style cards: {cardId: 1 | 0 | null}
   chosen_sector   text,                                   -- the field the learner switched to
   preferences     jsonb NOT NULL DEFAULT '{}'::jsonb,     -- player settings
   onboarding_step smallint NOT NULL DEFAULT -1,           -- 7 or more means finished
