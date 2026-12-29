@@ -4,6 +4,7 @@
 .data
 .env*
 **/.next
+**/dist
 .playwright-mcp
 **/node_modules
 /docs

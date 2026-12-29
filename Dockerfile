@@ -8,9 +8,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/
+COPY apps/api/package.json ./apps/api/
+COPY apps/worker/package.json ./apps/worker/
 RUN npm ci --no-audit --no-fund
 COPY . .
-RUN npm run build && npm prune --omit=dev --no-audit --no-fund && rm -rf apps/web/.next/cache apps/web/.next/dev
+RUN npm run build -w @knowlab/web && npm prune --omit=dev --no-audit --no-fund && rm -rf apps/web/.next/cache apps/web/.next/dev
 
 FROM node:26-slim
 WORKDIR /app

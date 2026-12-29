@@ -7,14 +7,15 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev -w @knowlab/web --",
-    "build": "npm run build -w @knowlab/web",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm run build --workspaces --if-present",
     "start": "npm run start -w @knowlab/web --",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tests && npm run typecheck --workspaces --if-present",
-    "test": "npm run test:unit && npm run test:contract",
+    "test": "npm run test:unit && vitest run",
     "test:unit": "node --test \"apps/web/lib/**/*.test.mjs\" \"packages/*/src/**/*.test.mjs\" \"scripts/*.test.mjs\"",
-    "test:contract": "vitest run"
+    "test:contract": "vitest run --project contract",
+    "test:api": "vitest run --project api"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
@@ -24,5 +25,9 @@
     "typescript": "^5",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
-  }
+  },
+  "scarfSettings": {
+    "enabled": false
+  },
+  "type": "module"
 }
