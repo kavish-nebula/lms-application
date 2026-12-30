@@ -752,7 +752,9 @@ function IsoStack({ nodes, width }: { nodes: FigNode[]; width: number }) {
   const n = nodes.length
   const W = width
   const narrow = W < 520
-  const k = Math.min((W * (narrow ? 0.46 : 0.42)) / (2 * COS), 170) // px per unit: a slab is one unit square
+  // no taller than about half the window, so its notes stay in sight below it
+  const fits = Math.max(70, (window.innerHeight * 0.5 - 44) / (1.12 + 0.56 * (n - 1)))
+  const k = Math.min((W * (narrow ? 0.46 : 0.42)) / (2 * COS), 170, fits) // px per unit: a slab is one unit square
   const t = Math.max(10, k * 0.12) // slab thickness, px
   const ox = COS * k + 4
   const lead = narrow ? 18 : 40

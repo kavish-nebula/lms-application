@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { store, useStore } from '@/lib/store'
-import { go, swipe, openDrawer, closeDrawer } from '@/lib/actions'
+import { firstStep, go, swipe, openDrawer, closeDrawer } from '@/lib/actions'
 import { toggleTheme } from '@/lib/theme'
 import { EMBED, $, $$ } from '@/lib/env'
 import { orbi } from '@/lib/orbi'
@@ -30,7 +30,7 @@ const SCREENS: Array<{ step: number; label: string; children: ReactNode }> = [
   { step: 3, label: 'A problem you want to solve', children: <GoalStep /> },
   { step: 5, label: 'Your week', children: <RhythmStep /> },
   { step: 6, label: 'Learning style', children: <StyleStep /> },
-  { step: 7, label: 'Your dashboard', children: <DashboardStep /> },
+  { step: 7, label: 'Home', children: <DashboardStep /> },
 ]
 
 /** One onboarding screen: active, animating out, or hidden. */
@@ -57,7 +57,7 @@ export default function Onboarding() {
     const onKey = (e: KeyboardEvent) => {
       if (loaderActive()) return
       const S = store.get()
-      if (S.step === -1 && e.key === 'Enter' && !(e.target as HTMLElement).closest?.('button')) go(0)
+      if (S.step === -1 && e.key === 'Enter' && !(e.target as HTMLElement).closest?.('button')) go(firstStep())
       if (e.key === 'Escape' && S.drawerOpen) {
         closeDrawer()
         return

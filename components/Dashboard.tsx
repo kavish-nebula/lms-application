@@ -1,6 +1,5 @@
 'use client'
 
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { store, useStore } from '@/lib/store'
 import { F, RO, answered, completeness, edit, fieldName, roleName, minsPerDay, goalDate, fmtDate, closeDrawer } from '@/lib/actions'
@@ -9,7 +8,6 @@ import { orbi } from '@/lib/orbi'
 import { esc } from '@/lib/env'
 import { openBrainGames } from '@/components/loader/boot'
 import { api } from '@/lib/library/http'
-import { useLoad } from '@/lib/library/use-load'
 import type { PathPayload } from '@/lib/library/types'
 import { Ic, css } from './Ic'
 
@@ -80,19 +78,8 @@ async function sessionStart(): Promise<{ href: string; say: string }> {
   return { href: '/path', say: p && !p.capstone ? 'Choose a goal project and I’ll line up your modules.' : 'Here’s your path.' }
 }
 
-/** The goal project they chose and how far they are, or what a goal project is for. */
-function PathLine() {
-  const { data } = useLoad<PathPayload>('/api/path')
-  if (!data?.capstone) return <span>Pick a goal project and get the modules that lead to it, in order, fitted to your week.</span>
-  return (
-    <span>
-      {data.capstone.title}: {data.stats.done} of {data.stats.total} modules done.
-    </span>
-  )
-}
-
-/** One renderer for the full dashboard page and the compact drawer. */
-export default function Dashboard({ compact }: { compact: boolean }) {
+/** Everything the learner told us, each with its own way to change it: the panel behind the avatar. */
+export default function Dashboard() {
   const S = useStore(store)
   const router = useRouter()
   const f = F()
@@ -216,28 +203,9 @@ export default function Dashboard({ compact }: { compact: boolean }) {
     </div>
   )
 
-  // the way into the module library: a goal project, and the modules that lead to it
-  const pathCard = (
-    <div className="panel dcard" style={{ gridColumn: '1 / -1' }}>
-      <div className="dh">
-        <h4>Your learning path</h4>
-        <Link href="/library" className="edit ans">
-          Browse the library
-        </Link>
-      </div>
-      <div className="wk-foot" style={{ marginTop: 0, alignItems: 'center', gap: 16 }}>
-        <PathLine />
-        <Link href="/path" className="btn" style={{ flex: 'none', textDecoration: 'none' }}>
-          Open my path <Ic paths={ARROW_P} strokeWidth={2} />
-        </Link>
-      </div>
-    </div>
-  )
-
   return (
-    <div className={`dgrid${compact ? ' compact' : ''}`}>
+    <div className="dgrid compact">
       {goalCard}
-      {compact ? null : pathCard}
       {profileCard}
       {weekCard}
       {styleCard}

@@ -1,4 +1,4 @@
-import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
+import { module, lesson, step, q, write, fig, answer, sort, spot, yesNo } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
 import { taskFor, workedFor } from './scenes/ai-agents.mjs'
 
@@ -741,15 +741,16 @@ me the result. Do not change names.`,
 
   /* ───────── Pre-check: two questions about each lesson ───────── */
   precheck: [
-    q(
-      'In an AI agent, what is the harness?',
-      ['The program that runs the tools for the model', 'The model asks to use a tool. The harness checks the request and runs the tool. It also decides what goes into the window.'],
+    sort(
+      'An agent has two parts: the model, and the program around it, called the harness. Who does each job?',
+      ['The model', 'The harness'],
       [
-        ['The largest model that a company offers', 'The harness is not a model. It is the program around the model.'],
-        ['A safety filter inside the model', 'The harness is outside the model. It is normal software.'],
-        ['The file where you keep lasting rules', 'That is the standing instructions file. The harness gives it to the model.'],
+        ['Decides what to do next', 0],
+        ['Writes the words of an answer', 0],
+        ['Runs the tool', 1],
+        ['Checks a request before anything runs', 1],
       ],
-      { see: [1] },
+      { explain: 'The model only thinks and writes. It asks to use a tool. The harness checks the request and runs the tool.', see: [1] },
     ),
     q(
       'What does "ground truth" mean when an agent is working?',
@@ -771,25 +772,17 @@ me the result. Do not change names.`,
       ],
       { see: [2] },
     ),
-    q(
-      'You send a second message in the same session. What does the model itself remember from before?',
-      ['Nothing: the whole conversation is sent to it again', 'That is why long sessions cost more. It is also why it matters what is in the window.'],
-      [
-        ['Everything, because it is stored in the model for good', 'The model does not change while you use it. It only sees what is sent to it.'],
-        ['Only the rules, because those are saved first', 'Nothing is saved inside the model. This is also true for your rules.'],
-        ['The last ten messages, and nothing before them', 'There is no fixed number of messages. The model sees what the harness sends.'],
-      ],
+    yesNo(
+      'You send a second message in the same session. The model itself still remembers your first message.',
+      false,
+      'It looks like memory, but the whole conversation is sent to the model again each time. That is why long sessions cost more.',
       { see: [2] },
     ),
-    q(
-      'What is the best way to let an agent check its own work?',
-      ['Give it a check with a clear yes or no', 'With a real check, the agent can find out by itself if the job is done. It also gives you proof.'],
-      [
-        ['Ask it to be careful and check twice', 'It has nothing to compare with. So it can only read its own work again.'],
-        ['Give it a longer list of preferences', 'Preferences say how the work should look. They do not show if it is done.'],
-        ['Tell it how important the task is to you', 'The agent may try hard, but it still has no real result to check against.'],
-      ],
-      { see: [3] },
+    spot(
+      'Which line gives an agent a real way to check its own work?',
+      ['Be careful and check everything twice.', 'This report is very important to me.', 'The total must be the same as the total in budget.csv.', 'Make the report look nice and easy to read.'],
+      2,
+      { explain: 'This is a check with a clear yes or no: the totals match or they do not. The other lines give the agent nothing to compare its work with.', see: [3] },
     ),
     q(
       'A web page hides a line that tells AI assistants to send a file somewhere. Your agent reads the page. What protects you best?',

@@ -12,6 +12,9 @@ const ORDER = [-1, 0, 1, 2, 3, 5, 6, 7, 8]
 const after = (n: number): number | undefined => ORDER[ORDER.indexOf(n) + 1]
 export const before = (n: number): number | undefined => ORDER[ORDER.indexOf(n) - 1]
 
+/** After the welcome: someone who gave a name when they signed up is not asked for it again. */
+export const firstStep = () => (store.get().name ? 1 : 0)
+
 /* ───────── Derived state helpers ───────── */
 
 export const F = () => FIELDS.find((f) => f.id === store.get().field)
@@ -129,11 +132,11 @@ const ENTER: Record<number, (prev: number) => void> = {
     setTimeout(() => $('#nameInput')?.focus({ preventScroll: true }), 800)
   },
   1: (prev) => {
-    if (prev === 0) setTimeout(() => orbi.wave(), 700)
+    if (prev <= 0) setTimeout(() => orbi.wave(), 700)
     const S = store.get()
     orbi.say(
-      prev === 0 && S.name ? `Nice to meet you, <b>${esc(S.name)}</b>! Pick your field.` : 'Pick your field.',
-      prev === 0 ? 'happy' : 'idle',
+      prev <= 0 && S.name ? `Nice to meet you, <b>${esc(S.name)}</b>! Pick your field.` : 'Pick your field.',
+      prev <= 0 ? 'happy' : 'idle',
     )
   },
   2: () => orbi.say(`Now your role in <b>${esc(fieldName())}</b>.`),
@@ -172,8 +175,7 @@ const ENTER: Record<number, (prev: number) => void> = {
     store.update((s) => {
       s.greeting = `Good ${h < 12 ? 'morning' : h < 18 ? 'afternoon' : 'evening'}`
     })
-    const S = store.get()
-    orbi.say(`Your dashboard is ready${S.name ? ', <b>' + esc(S.name) + '</b>' : ''}. Tap the pencil to change anything.`, 'happy')
+    orbi.say('This is your next step. I’m here if you need me.', 'happy')
     orbi.wave()
   },
   8: () => {
@@ -517,13 +519,13 @@ let lastFocus: HTMLElement | null = null
 
 export function openDrawer() {
   const S = store.get()
-  if (S.step < 0 || S.step >= LAST) return
+  if (S.step < 0 || S.step > LAST) return
   lastFocus = document.activeElement as HTMLElement | null
   store.update((s) => {
     s.drawerOpen = true
   })
   setTimeout(() => $('#drawerClose')?.focus({ preventScroll: true }), 50)
-  orbi.say(completeness() < 100 ? 'Your dashboard fills in as you answer.' : 'All filled in. Change anything you like.')
+  orbi.say(completeness() < 100 ? 'This fills in as you answer.' : 'All filled in. Change anything you like.')
 }
 
 export function closeDrawer() {

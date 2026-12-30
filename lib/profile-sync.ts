@@ -1,7 +1,7 @@
 'use client'
 
 import { store } from './store'
-import { EMBED } from './env'
+import { EMBED, cap } from './env'
 import { STYLE_N } from './data'
 import { go } from './actions'
 import { questionsDone, type LearnerProfile } from './learner-types'
@@ -35,7 +35,8 @@ export function profileOf(s: OnboardingState): LearnerProfile {
   }
 }
 
-const hasAnything = (p: LearnerProfile) => !!(p.name || p.field || p.role || p.chips.length || p.rhythmDone || p.styleIdx || Object.keys(p.enrolled).length)
+// skipping the questions is an answer too: someone who did comes back to their home, not to the welcome
+const hasAnything = (p: LearnerProfile) => !!(questionsDone(p) || p.name || p.field || p.role || p.chips.length || p.rhythmDone || p.styleIdx || Object.keys(p.enrolled).length)
 
 function restore(p: LearnerProfile) {
   store.update((s) => {
@@ -130,7 +131,16 @@ export function startProfileSync(): () => void {
           // someone who finished onboarding comes back to their dashboard, not to the welcome screen
           if (questionsDone(d.profile) && store.get().step === -1) go(7)
         }
-        listen(!answering)
+        if (store.get().name) return listen(!answering)
+        // the name they signed up with, so it is not asked for twice
+        return fetch('/api/auth', { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+          .then((a: { user?: { name?: string } | null } | null) => {
+            const name = a?.user?.name?.trim().split(/\s+/)[0]
+            if (name && !stopped && !store.get().name) store.update((s) => { s.name = cap(name).slice(0, 24) })
+            listen(!answering)
+          })
       })
       .catch(() => {
         // nothing is saved until the old answers are known, so a failed load can never overwrite them

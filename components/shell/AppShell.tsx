@@ -4,8 +4,6 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import Orbi from '@/components/Orbi'
-import { orbi } from '@/lib/orbi'
 import { toggleTheme } from '@/lib/theme'
 import { P, Svg } from '@/components/module/kit'
 import { Toasts } from './ui'
@@ -96,13 +94,11 @@ export interface ShellProps {
   foot?: React.ReactNode
   /** extra controls in the top bar, before the theme switch */
   actions?: React.ReactNode
-  /** show the Orbi mascot (learner pages) */
-  mascot?: boolean
   narrow?: boolean
   children: React.ReactNode
 }
 
-export default function AppShell({ brand, home, groups, foot, actions, mascot, narrow, children }: ShellProps) {
+export default function AppShell({ brand, home, groups, foot, actions, narrow, children }: ShellProps) {
   const [drawer, setDrawer] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
 
@@ -112,18 +108,6 @@ export default function AppShell({ brand, home, groups, foot, actions, mascot, n
       delete document.body.dataset.step
     }
   }, [])
-
-  useEffect(() => {
-    if (!mascot) return
-    const mv = (e: PointerEvent) => orbi.updateEyes(e.clientX, e.clientY)
-    const dn = (e: PointerEvent) => orbi.onGlobalPointerDown(e)
-    addEventListener('pointermove', mv)
-    addEventListener('pointerdown', dn)
-    return () => {
-      removeEventListener('pointermove', mv)
-      removeEventListener('pointerdown', dn)
-    }
-  }, [mascot])
 
   useEffect(() => {
     if (!drawer) return
@@ -187,7 +171,6 @@ export default function AppShell({ brand, home, groups, foot, actions, mascot, n
         </div>
         <Toasts />
       </div>
-      {mascot ? <Orbi /> : null}
     </MotionConfig>
   )
 }

@@ -33,7 +33,6 @@ export default function LearnerShell({ children }: { children: React.ReactNode }
   ]
   return (
     <AppShell brand="Nebula KnowLab" home={{ href: '/', label: 'Nebula KnowLab' }} groups={groups}
-      mascot
       foot={
         who ? (
           <>

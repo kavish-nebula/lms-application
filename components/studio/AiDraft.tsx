@@ -12,8 +12,8 @@ import { hasContent } from './sections'
    One dialog for drafting one part of a module or the whole of it. The whole
    module is drafted in order: the basics first, then the hook and the lessons,
    then everything that is written to the lessons (each lesson's steps, the
-   worked example, practice, scenario, quiz, pre-check, cheat sheet, overview)
-   three at a time. Each part is saved as soon as it is written, and marked as
+   worked example, practice, quiz, pre-check, cheat sheet, overview) three at a
+   time. A scenario lab is optional: it is only drafted when an author asks for one. Each part is saved as soon as it is written, and marked as
    an unchecked AI draft until a person has read it. */
 
 type State = 'wait' | 'run' | 'done' | 'fail'
@@ -48,7 +48,9 @@ const WHAT: Record<DocSection, string> = {
   cheatSheet: 'Key points to keep',
   overview: 'A two-host conversation to listen to',
 }
-const LATER: DocSection[] = ['worked', 'practice', 'scenario', 'quiz', 'precheck', 'cheatSheet', 'overview']
+const LATER: DocSection[] = ['worked', 'practice', 'quiz', 'precheck', 'cheatSheet', 'overview']
+/** The parts a whole draft writes. */
+const WHOLE: DocSection[] = ['basics', 'hook', 'concept', ...LATER]
 const STEPS_PENDING = 'steps'
 
 const part = (section: DocSection): Part => ({
@@ -100,7 +102,7 @@ export function AiDraftDialog({
   go: (s: DocSection) => void
 }) {
   const whole = scope === 'all'
-  const filled = whole ? (Object.keys(WHAT) as DocSection[]).filter((s) => hasContent(doc, s)) : []
+  const filled = whole ? WHOLE.filter((s) => hasContent(doc, s)) : []
   const [notes, setNotes] = useState(initialNotes)
   const [mode, setMode] = useState<'empty' | 'all'>(filled.length ? 'empty' : 'all')
   const [phase, setPhase] = useState<'setup' | 'running' | 'done'>('setup')
@@ -268,7 +270,7 @@ export function AiDraftDialog({
               {ready ? 'Cancel' : 'Close'}
             </button>
             {ready ? (
-              <button className="cx-btn sm" onClick={() => void start()} disabled={whole && mode === 'empty' && filled.length === 10}>
+              <button className="cx-btn sm" onClick={() => void start()} disabled={whole && mode === 'empty' && filled.length === WHOLE.length}>
                 <Svg d={I.spark} /> {whole ? 'Draft the module' : 'Write it'}
               </button>
             ) : null}
@@ -302,9 +304,9 @@ export function AiDraftDialog({
           <>
             {whole ? (
               <>
-                <p>Claude writes a complete first draft from the title and your notes: every part a learner goes through, with pictures, narration and hands-on tasks. {mode === 'empty' && filled.length >= 6 ? 'Filling in a few parts takes a minute or two.' : 'It takes about three to five minutes.'}</p>
+                <p>The AI writes a complete first draft from the title and your notes: every part a learner goes through, with pictures, narration and hands-on tasks. {mode === 'empty' && filled.length >= 6 ? 'Filling in a few parts takes a minute or two.' : 'It takes about three to five minutes.'}</p>
                 <ul className="sx-ai-what">
-                  {(Object.keys(WHAT) as DocSection[]).map((s) => (
+                  {WHOLE.map((s) => (
                     <li key={s} className={mode === 'empty' && filled.includes(s) ? 'kept' : ''}>
                       <Svg d={mode === 'empty' && filled.includes(s) ? P.check : I.spark} />
                       <span>
@@ -350,7 +352,7 @@ export function AiDraftDialog({
             )}
             <div className="ax-field">
               <label htmlFor="sx-ai-notes">
-                Notes for Claude <small>{notes.length > 1400 ? `${notes.length}/2000` : 'optional'}</small>
+                Notes for the AI <small>{notes.length > 1400 ? `${notes.length}/2000` : 'optional'}</small>
               </label>
               <textarea
                 id="sx-ai-notes"

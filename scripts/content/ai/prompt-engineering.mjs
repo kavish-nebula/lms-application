@@ -1,4 +1,4 @@
-import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
+import { module, lesson, step, q, write, fig, answer, order, sort, spot, yesNo } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
 import { missionFor, workedFor } from './scenes/prompt-engineering.mjs'
 
@@ -980,14 +980,16 @@ Annual report, all 40 pages, pasted with no tags... {2}`,
 
   /* ───────── Pre-check: two questions about each lesson ───────── */
   precheck: [
-    q(
-      'You want to build your first AI tool at work. Which job should you pick?',
-      ['A small job you do every week, with a result you can check', 'It saves you time again and again. And you will see when the result is wrong.'],
+    sort(
+      'You want to build your first AI tool at work. Which jobs are a good start?',
+      ['Good first tool', 'Not yet'],
       [
-        ['The biggest job you have, because it saves the most time', 'In a big job, many things can go wrong, and the result is hard to check. Start small.'],
-        ['A job where the AI makes the final decision, not a person', 'A person should make the decisions, and this is most important in your first tool.'],
+        ['Sort this week’s customer emails by topic', 0],
+        ['Turn meeting notes into a task list', 0],
+        ['Decide which person gets the job', 1],
+        ['Write the whole budget for next year', 1],
       ],
-      { see: [1] },
+      { explain: 'Start with a small job that you do often and can check quickly. Leave big jobs for later, and let a person make the decisions.', see: [1] },
     ),
     q(
       'A language model can say something false and still sound sure. Why?',
@@ -1007,22 +1009,16 @@ Annual report, all 40 pages, pasted with no tags... {2}`,
       ],
       { see: [2] },
     ),
-    q(
-      'You want a short answer. Which instruction will probably work best?',
-      ['Keep it under 100 words, because it will be read on a phone', 'It gives a clear limit. The reason also helps the AI make other choices.'],
-      [
-        ['Keep it short and do not write too much', 'How short? The AI has to guess the limit and the reason.'],
-        ['DO NOT write a long answer', 'Capital letters give the AI no new facts. It still does not know how long the answer should be.'],
-      ],
-      { see: [2] },
+    spot(
+      'You want a short answer. Which line will probably work best?',
+      ['Keep it short and do not write too much.', 'DO NOT write a long answer!', 'Keep it under 100 words, because people read it on a phone.', 'Write a good answer that is not boring.'],
+      2,
+      { explain: 'It gives a clear limit and a reason. With the other lines, the AI has to guess how long the answer should be.', see: [2] },
     ),
-    q(
-      'You paste a long report and ask one question about it. Where should you put the question?',
-      ['After the report, at the end of the prompt', 'With a long text, answers are usually better when the request comes last.'],
-      [
-        ['Before the report, so the AI knows the question while it reads', 'This sounds sensible. But with a long text, the request works better at the end.'],
-        ['Anywhere, because the place makes no difference', 'With a long text, the order can make the answer better or worse.'],
-      ],
+    yesNo(
+      'You paste a long report and ask one question about it. The best place for the question is before the report.',
+      false,
+      'It sounds sensible, but with a long text the answer is usually better when the question comes at the end.',
       { see: [3] },
     ),
     q(
@@ -1043,14 +1039,10 @@ Annual report, all 40 pages, pasted with no tags... {2}`,
       ],
       { see: [4] },
     ),
-    q(
-      'You want to improve an important prompt. What should you have first?',
-      ['A list of what a good answer must have, and a few real tests', 'Without them, you cannot tell if a change made the answers better or worse.'],
-      [
-        ['A longer version of the same prompt, with more detail', 'A longer prompt is not always better. You need a way to check if it is better.'],
-        ['A list of special words that make prompts work', 'There are no special words. Your tests show you what works for your job.'],
-      ],
-      { see: [4] },
+    order(
+      'You want to improve an important prompt. Put the steps in order.',
+      ['Write down what a good answer must have', 'Choose a few real examples to test with', 'Run the prompt on them', 'Change one thing in the prompt', 'Run the same tests again and compare'],
+      { explain: 'First decide what good means. Then test, change one thing and test again, so you can see if the change helped.', see: [4] },
     ),
   ],
 

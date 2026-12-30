@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from 'react'
 import { slidesChannel } from '@/lib/library/audio'
 import { send } from '@/lib/library/client'
 import SETS from '@/lib/library/slides.json'
-import type { ModulePayload, PublicItem, PublicStep } from '@/lib/library/types'
+import type { ModulePayload, PublicItem, PublicStep, Slot } from '@/lib/library/types'
 import { getTheme, onThemeChange } from '@/lib/theme'
-import { Stepper } from './hands'
-import { I, Svg } from './kit'
+import { Stepper, type LessonScreen } from './hands'
+import { I, P, Svg, T } from './kit'
+import { Screen } from './screens'
 
 /* ───────── Narrated slides ─────────
    A hook or a lesson can also be watched as slides with a voice. They are ready-made
@@ -25,7 +26,7 @@ export const slidesFor = (audio: string[], story = ''): SlideSet | null => SETS.
 const answered = (d: ModulePayload, it: PublicItem) => !!(d.progress.items[it.stepId]?.correct || d.progress.items[it.stepId]?.revealed)
 
 /** `steps`: the lesson's steps, one per slide, so an answer given on a slide counts as the step's answer. */
-export function Slides({ set, title, d, steps = [] }: { set: SlideSet; title: string; d: ModulePayload; steps?: PublicStep[] }) {
+export function Slides({ set, title, d, steps = [], onEnd }: { set: SlideSet; title: string; d: ModulePayload; steps?: PublicStep[]; /** the last slide has opened */ onEnd?: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null)
   // fixed on opening: a new address would start the slides again in the middle of a lesson
   const [src] = useState(() => {
@@ -33,9 +34,9 @@ export function Slides({ set, title, d, steps = [] }: { set: SlideSet; title: st
     return `${set.page}?embed${done ? '&answered' : ''}${d.prefs.captions ? '' : '&cc=0'}${getTheme() === 'dark' ? '&theme=dark' : ''}`
   })
   // the latest progress and steps, for the moment an answer arrives
-  const latest = useRef({ d, steps })
+  const latest = useRef({ d, steps, onEnd })
   useEffect(() => {
-    latest.current = { d, steps }
+    latest.current = { d, steps, onEnd }
   })
 
   useEffect(() => {
@@ -43,6 +44,7 @@ export function Slides({ set, title, d, steps = [] }: { set: SlideSet; title: st
     const hear = (e: MessageEvent) => {
       if (e.source !== frame.current?.contentWindow || e.origin !== location.origin || !e.data?.slides) return
       if (typeof e.data.playing === 'boolean') channel.playing(e.data.playing)
+      if (e.data.ended) latest.current.onEnd?.()
       if (typeof e.data.answer === 'string') {
         const it = latest.current.steps[e.data.step]?.predict
         const option = it?.options.find((o) => o.text === e.data.answer)
@@ -67,30 +69,57 @@ export function Slides({ set, title, d, steps = [] }: { set: SlideSet; title: st
   )
 }
 
-/** The view a learner chose last, kept while they move between lessons. */
-let lastView: 'slides' | 'steps' = 'slides'
+type Way = 'slides' | 'steps' | 'read'
 
-/** A lesson's steps, with the narrated slides as another way through them when there are some. */
-export function LessonSteps({ title, ...p }: { title: string } & React.ComponentProps<typeof Stepper>) {
-  const set = slidesFor(p.steps.map((s) => s.audio))
+/** The view a learner chose last, kept while they move between lessons. */
+let lastWay: Way | null = null
+
+/** One lesson, in the way the learner likes best: narrated slides, step by step, or as text. */
+export function LessonSteps({ title, text, concepts, start, steps, d, onEnd, fresh, away, question, screen }: { title: string; text: Slot | null; concepts: string[]; start?: number; steps: PublicStep[]; d: ModulePayload; onEnd: () => void; /** not watched yet: the film comes before the way forward */ fresh?: boolean; /** sent here from a question */ away?: boolean; question: (it: PublicItem) => React.ReactNode; screen: LessonScreen }) {
+  const set = slidesFor(steps.map((s) => s.audio))
   // someone sent to one step (from a mistake or an answer) needs that step, not the slides
-  const [view, setView] = useState(p.start === undefined ? lastView : 'steps')
-  if (!set) return <Stepper {...p} />
-  const choose = (v: 'slides' | 'steps') => {
-    lastView = v
-    setView(v)
-  }
-  return (
-    <div className="mx-ways">
+  const [chosen, setWay] = useState<Way>(() => (start !== undefined ? 'steps' : (lastWay ?? (d.prefs.transcript ? 'read' : 'slides'))))
+  const have: [Way, string, React.ReactNode][] = [...(set ? [['slides', 'Watch', P.play] as [Way, string, React.ReactNode]] : []), ['steps', 'Step by step', I.route], ...(text ? [['read', 'Read', I.sheet] as [Way, string, React.ReactNode]] : [])]
+  const way = have.some(([w]) => w === chosen) ? chosen : have[0][0]
+  const ways =
+    have.length > 1 ? (
       <div className="mx-wayrow" role="group" aria-label="How to take this lesson">
-        <button type="button" aria-pressed={view === 'slides'} onClick={() => choose('slides')}>
-          <Svg d={I.headphones} /> Narrated slides
-        </button>
-        <button type="button" aria-pressed={view === 'steps'} onClick={() => choose('steps')}>
-          Step by step
-        </button>
+        {have.map(([w, label, icon]) => (
+          <button
+            key={w}
+            type="button"
+            aria-pressed={way === w}
+            onClick={() => {
+              lastWay = w
+              setWay(w)
+            }}
+          >
+            <Svg d={icon} /> {label}
+          </button>
+        ))}
       </div>
-      {view === 'slides' ? <Slides key={set.page} set={set} title={`${title}: narrated slides`} d={p.d} steps={p.steps} /> : <Stepper {...p} />}
-    </div>
+    ) : null
+  if (way === 'steps') return <Stepper steps={steps} d={d} start={start} away={away} question={question} screen={screen} ways={ways} />
+  if (way === 'read' && text)
+    return (
+      <Screen {...screen} k={`${screen.k}-read`} next={screen.next ? { ...screen.next, auto: 0 } : null}>
+        <div className="fx-ways">{ways}</div>
+        <T s={text} className="cx-lead fx-read" />
+        {concepts.length ? (
+          <ul className="mx-tags" aria-label="Key ideas">
+            {concepts.map((x) => (
+              <li key={x} className="cx-chip">
+                {x}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </Screen>
+    )
+  return (
+    <Screen {...screen} k={`${screen.k}-slides`} size="film" next={screen.next ? { ...screen.next, quiet: fresh } : null}>
+      <div className="fx-ways">{ways}</div>
+      <Slides key={set!.page} set={set!} title={`${title}: narrated slides`} d={d} steps={steps} onEnd={onEnd} />
+    </Screen>
   )
 }

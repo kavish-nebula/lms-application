@@ -236,14 +236,14 @@ export default function Header() {
           className="dash-btn"
           id="dashBtn"
           ref={dashBtn}
-          aria-label="Open your dashboard"
-          title={`Your dashboard · ${pct}% complete (D)`}
+          aria-label="Open your answers"
+          title={`Your answers · ${pct}% complete (D)`}
           onClick={() => (store.get().drawerOpen ? closeDrawer() : openDrawer())}
         >
           <span className="av" id="avatar" style={css({ '--pct': pct })}>
             <span>{S.name ? S.name[0].toUpperCase() : <Ic paths={PERSON_P} />}</span>
           </span>
-          <span className="dl">Dashboard</span>
+          <span className="dl">Your answers</span>
         </button>
         <button
           className="icon-btn"

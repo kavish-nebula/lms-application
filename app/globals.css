@@ -450,7 +450,7 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 }
 .want-line:focus-within { border-color: var(--primary); }
 .want-line label { color: var(--muted); white-space: nowrap; }
-.want-line input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: none; border: 0; outline: none; }
+.want-line input { flex: 1; width: 0; min-width: 0; font: inherit; color: var(--ink); background: none; border: 0; outline: none; }
 .want-line input::placeholder { color: color-mix(in srgb, var(--muted) 55%, transparent); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .chips .lbl { font-size: 13px; color: var(--muted); margin-right: 4px; }
@@ -615,7 +615,6 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .gets { margin: 6px 0 0 18px; display: grid; gap: 4px; color: var(--ink); }
 .gets li::marker { color: var(--accent-text); }
 .empty-box { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--ink) 20%, transparent); font-size: 14px; color: var(--muted); }
-.dash-foot { margin-top: 18px; display: flex; justify-content: center; align-items: center; gap: 18px; flex-wrap: wrap; }
 
 /* ───────────── Step 8: Choose your courses (Nebula KnowLab catalog) ───────────── */
 body[data-step="8"] .screen.active { max-width: 1080px; }
@@ -1245,3 +1244,16 @@ body[data-step="9"] .screen.active { max-width: 1120px; align-self: start; paddi
 }
 
 /* rebuilt */
+
+/* ───────────── Home: one next step (components/screens/DashboardStep.tsx) ───────────── */
+.home { display: grid; gap: 24px; width: min(760px, 100%); margin: 0 auto; }
+.home-next { min-height: 292px; padding: clamp(24px, 4vw, 40px); gap: 12px; }
+.home-next h3 { font-size: clamp(24px, 3.4vw, 34px); max-width: 24ch; line-height: 1.2; }
+.home-next p { font-size: 16px; }
+.home-next .btn { text-decoration: none; margin-top: auto; }
+.home-bar { position: absolute; inset: auto 0 0 0; height: 5px; background: rgba(243, 238, 236, .16); }
+.home-bar i { display: block; height: 100%; background: #f3eeec; transform-origin: left; }
+.home-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+.home-links a, .home-links button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: inherit; font-size: 15px; text-decoration: none; cursor: pointer; transition: background-color .2s, color .2s; }
+.home-links a:hover, .home-links button:hover { background: color-mix(in srgb, var(--primary-soft) 40%, transparent); color: var(--ink); }
+.home-links b { display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; background: var(--primary); color: var(--surface); font-size: 12px; }

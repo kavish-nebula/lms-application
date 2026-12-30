@@ -29,6 +29,7 @@ import {
 } from '@/lib/library/types'
 import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromStyles, stagesOf } from '@/lib/library/rules'
 import { judge } from '@/lib/library/guide'
+import { markItem } from '@/lib/library/marking'
 import { withoutNotes } from '@/lib/library/figure'
 import { SECTORS, SECTOR_LABEL, isSector, sectorOf } from '@/lib/library/sectors'
 import { looksPrivate } from '@/lib/library/private'
@@ -82,9 +83,14 @@ const quizVariant = (doc: ModuleDoc, p: ModuleProgress) => p.quiz.length % Math.
 /** The id a learner's browser uses for line n of an order or spot task (never its position). */
 const lineId = (lid: string, stepId: string, n: number) => optId(lid, stepId, `line${n}`)
 
+const idsFor = (lid: string, stepId: string) => ({ lineId: (n: number) => lineId(lid, stepId, n), optId: (key: string) => optId(lid, stepId, key) })
+
 function withoutAnswers({ tool, ui, minutes, need, links, steps, sample, ask }: GuideDoc): NonNullable<PublicItem['guide']> {
   return { tool, ui, minutes, need, links, steps, sample, ask }
 }
+
+/** "True" always comes before "False"; every other question is shuffled. */
+const trueFalse = (it: ItemDoc) => it.options.length === 2 && it.options[0].text === 'True' && it.options[1].text === 'False'
 
 function publicItem(lid: string, stepId: string, it: ItemDoc, seed: string): PublicItem {
   const kind = it.kind ?? 'choice'
@@ -94,7 +100,7 @@ function publicItem(lid: string, stepId: string, it: ItemDoc, seed: string): Pub
     stepId,
     kind,
     prompt: slot(it.prompt, 'Question not written yet.'),
-    options: kind === 'choice' ? shuffled(it.options, `${lid}|${seed}|${stepId}`).map((o) => ({ id: optId(lid, stepId, o.key), text: o.text.trim() || 'Answer option not written yet' })) : [],
+    options: kind === 'choice' ? (trueFalse(it) ? it.options : shuffled(it.options, `${lid}|${seed}|${stepId}`)).map((o) => ({ id: optId(lid, stepId, o.key), text: o.text.trim() || 'Answer option not written yet' })) : [],
     // order and sort tasks arrive shuffled; spot tasks keep their order (the position is the point)
     lines: kind === 'order' || kind === 'sort' ? shuffled(rows, `${lid}|${seed}|${stepId}`).map(({ id, text }) => ({ id, text })) : kind === 'spot' ? rows.map(({ id, text }) => ({ id, text })) : [],
     // the words on offer: every accepted first answer plus the distractors, mixed
@@ -246,7 +252,7 @@ function publicModule(lid: string, src: Src, lm: LearnerModule, goal: string): P
       variants: Math.max(1, doc.quiz.variants.length),
     },
     plan: doc.concept.videos.length > 0 && doc.concept.videos.every((v) => v.recap.length > 0 && aboutLesson(doc, v.key).length >= 2),
-    precheck: precheckOpen ? { stepId: s('precheck'), passPct: doc.quiz.passPct, questions: doc.precheck.map((it) => publicItem(lid, s('precheck', it.key), testItem(it), 'pc')) } : null,
+    precheck: precheckOpen ? { stepId: s('precheck'), passPct: doc.quiz.passPct, questions: doc.precheck.map((it) => publicItem(lid, s('precheck', it.key), testItem(it), 'pc')), answered: Object.fromEntries(doc.precheck.filter((it) => lm.probe && it.key in lm.probe).map((it) => [s('precheck', it.key), lm.probe![it.key]])) } : null,
     cheatSheet: doc.cheatSheet.filter((p) => p.trim()),
     overview: (() => {
       const ov = doc.overview
@@ -332,6 +338,14 @@ function itemResult(lid: string, src: Src, stepId: string, it: ItemDoc, chosenKe
   }
 }
 
+/** A pre-check question once it is answered: the right answer and the reason, also after a miss. */
+function probeResult(lid: string, src: Src, stepId: string, it: ItemDoc, right: boolean, picked: string | undefined): ItemResult {
+  const r = itemResult(lid, src, stepId, it, null, { tries: 1, correct: right, revealed: !right, hintsUsed: 0 })
+  const chosen = right ? undefined : it.options.find((o) => o.key === picked)
+  // the module teaches it next, so there is no link away from the pre-check
+  return { ...r, see: undefined, ...(chosen?.rationale.trim() && chosen.rationale !== it.options.find((o) => o.correct)?.rationale ? { feedback: slot(chosen.rationale, ''), why: r.feedback } : {}) }
+}
+
 function quizResultOf(src: Src, attempt: QuizAttempt, nextVariant: number): QuizResult {
   const set = src.doc.quiz.variants[attempt.variant] ?? []
   return {
@@ -398,6 +412,7 @@ function moduleFor(rec: LearnerRecord, src: Src, bucket: Bucket, out: Omit<LogEv
     lm.version = src.version
     lm.lastStage = null
     lm.restartedFrom = midway ? from : null
+    delete lm.probe
     // a failed pre-check was about the old version, so the new one can be tried again
     if (lm.precheck && !lm.precheck.passed) {
       lm.precheck = null
@@ -510,10 +525,14 @@ export function parseEvent(raw: unknown): ModuleEvent | null {
     }
     case 'scenario':
       return str('optionId') ? { type: 'scenario', optionId: str('optionId')! } : null
-    case 'quiz':
-    case 'precheck': {
+    case 'quiz': {
       const answers = answersOf()
-      return answers ? { type: e.type, answers } : null
+      return answers ? { type: 'quiz', answers } : null
+    }
+    case 'precheck': {
+      const v = e.value
+      if (!str('itemId') || !Array.isArray(v) || v.length > 20 || !v.every((x) => typeof x === 'string' && x.length <= 120)) return null
+      return { type: 'precheck', itemId: str('itemId')!, value: v as string[] }
     }
     case 'own':
       return typeof e.text === 'string' && e.text.length <= 4000 ? { type: 'own', text: e.text } : null
@@ -525,6 +544,7 @@ export function parseEvent(raw: unknown): ModuleEvent | null {
 
 interface Applied {
   quiz?: QuizResult
+  probe?: ItemResult
   precheck?: QuizResult
   /** the option key picked in an item try */
   picked?: string
@@ -631,24 +651,16 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
       } else if (ev.type === 'solve') {
         // hands-on tasks: the browser sends what the learner built, the server decides
         if (finished(st)) throw new ApiError('You have already finished this one.')
-        const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
         let right: boolean
-        if (kind === 'order') right = ev.value.length === f.item.lines.length && f.item.lines.every((_, n) => ev.value[n] === lineId(lid, ev.itemId, n))
-        else if (kind === 'gap') {
-          const want = gapsOf(f.item.gapText).answers
-          right = ev.value.length === want.length && want.every((accepted, n) => accepted.some((a) => same(a, ev.value[n])))
+        if (kind === 'order' || kind === 'gap' || kind === 'sort') {
+          const m = markItem(f.item, ev.value, idsFor(lid, ev.itemId))
+          if (!m.ok) throw new ApiError(m.error)
+          right = m.right
+          if (m.note) tryNote = { text: m.note }
         }
         // the playground runs its checks on the learner's page in the browser and reports the result
         else if (kind === 'code') right = ev.value[0] === 'pass'
-        else if (kind === 'sort') {
-          // each value is "cardId:group"; every card must be placed exactly once
-          const placed = new Map(ev.value.map((x) => [x.slice(0, x.lastIndexOf(':')), Number(x.slice(x.lastIndexOf(':') + 1))]))
-          const ids = f.item.lines.map((_, n) => lineId(lid, ev.itemId, n))
-          if (ev.value.length !== ids.length || placed.size !== ids.length || !ids.every((id) => placed.has(id))) throw new ApiError('Put every card in a group first.')
-          const good = ids.filter((id, n) => placed.get(id) === f.item.sortKey[n]).length
-          right = good === ids.length
-          if (!right) tryNote = { text: `${good} of ${ids.length} cards are in the right group. Look again at the others, or ask for a hint.` }
-        } else if (kind === 'try') {
+        else if (kind === 'try') {
           // done outside the app: what arrives is which reply showed what ("rough:0", "better:2"), never the replies
           const looks = f.item.mission?.looks.length ?? 0
           const [source, ...seen] = ev.value
@@ -677,19 +689,12 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
         out.push({ actor: lid, verb: 'answered', object, result: { success: st.correct, tries: st.tries }, context: ctx })
       } else {
         if (finished(st)) throw new ApiError('You have already finished this one.')
-        if (kind === 'spot') {
-          const n = f.item.lines.findIndex((_, i) => lineId(lid, ev.itemId, i) === ev.optionId)
-          if (n < 0) throw new ApiError('That line is not part of this question.')
-          st.tries++
-          st.correct = n === f.item.target
-        } else {
-          if (kind !== 'choice') throw new ApiError('That is not how this question is answered.')
-          const o = f.item.options.find((x) => optId(lid, ev.itemId, x.key) === ev.optionId)
-          if (!o) throw new ApiError('That option is not part of this question.')
-          st.tries++
-          st.correct = !!o.correct
-          picked = o.key
-        }
+        if (kind !== 'spot' && kind !== 'choice') throw new ApiError('That is not how this question is answered.')
+        const m = markItem(f.item, [ev.optionId], idsFor(lid, ev.itemId))
+        if (!m.ok) throw new ApiError(m.error)
+        st.tries++
+        st.correct = m.right
+        picked = m.picked
         // a first guess, a prediction or a "what next?" is answered once: right or wrong, the explanation follows.
         // a hook's decision stays open after a wrong choice: its consequence is shown, and the learner decides again
         if ((f.kind === 'guess' && !doc.hook.problem) || f.kind === 'predict' || f.kind === 'think' || f.kind === 'transfer') st.revealed = true
@@ -728,8 +733,22 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
     case 'precheck': {
       if (lm.precheck) throw new ApiError('You have already taken the pre-check for this module.')
       if (lm.completedAt) throw new ApiError('You have already finished this module.')
-      const attempt = grade(lid, doc.precheck, (it) => step(src, 'precheck', it.key), ev.answers, doc.quiz.passPct, 0)
+      const it = doc.precheck.find((x) => step(src, 'precheck', x.key) === ev.itemId)
+      if (!it) throw new ApiError('There is no such question.', 404)
+      const so = (lm.probe ??= {})
+      if (it.key in so) throw new ApiError('You have already answered this one.')
+      // one go at each question: nothing sent means "I don't know yet", which counts as a miss
+      const m = ev.value.length ? markItem(it, ev.value, idsFor(lid, ev.itemId)) : { ok: true as const, right: false, picked: undefined }
+      if (!m.ok) throw new ApiError(m.error)
+      so[it.key] = m.right
+      const probe = probeResult(lid, src, ev.itemId, it, m.right, m.picked)
+      if (!doc.precheck.every((x) => x.key in so)) return { probe }
+      // that was the last one
+      const items = Object.fromEntries(doc.precheck.map((x) => [x.key, so[x.key]]))
+      const score = Object.values(items).filter(Boolean).length
+      const attempt: QuizAttempt = { at: now, variant: 0, score, total: doc.precheck.length, passed: score / doc.precheck.length >= doc.quiz.passPct / 100, items }
       lm.precheck = attempt
+      delete lm.probe
       // a lesson counts as known when every question about it was right, and there were at least two (one could be a lucky guess)
       lm.known = doc.concept.videos
         .map((v) => v.key)
@@ -739,12 +758,13 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
         })
       out.push({ actor: lid, verb: attempt.passed ? 'tested-out' : 'failed', object: { type: 'precheck', id: step(src, 'precheck') }, result: { success: attempt.passed, score: attempt.score, max: attempt.total }, context: ctx })
       return {
+        probe,
         precheck: {
           score: attempt.score,
           total: attempt.total,
           passed: attempt.passed,
           passPct: doc.quiz.passPct,
-          // a pre-check never says which answers were right: it only decides where to start
+          // each answer was explained as it was given; what counts now is where to start
           items: {},
           nextVariant: 0,
         },
@@ -834,7 +854,7 @@ async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleE
     return applied
   })
   flush(bucket, out)
-  const payload: EventResult = { ...(await payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))), quiz: result.quiz, precheck: result.precheck }
+  const payload: EventResult = { ...(await payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))), quiz: result.quiz, probe: result.probe, precheck: result.precheck }
   // an item try: explain the option they picked (a wrong pick never reveals the answer)
   if ((ev.type === 'answer' || ev.type === 'solve') && !payload.reveals.items[ev.itemId]) {
     // a miss on a hands-on task: say so, without the answer
@@ -864,7 +884,7 @@ async function reset(lid: string, moduleId: string, bucket: Bucket): Promise<Mod
     const old = all[src.id]
     const next = fresh(src.version)
     // starting over clears the work, not the record that the module was finished or tested out of
-    if (old && bucket === 'modules') Object.assign(next, { completedAt: old.completedAt, completedVersion: old.completedVersion, precheck: old.precheck, startedAt: old.startedAt, known: old.known, own: old.own })
+    if (old && bucket === 'modules') Object.assign(next, { completedAt: old.completedAt, completedVersion: old.completedVersion, precheck: old.precheck, startedAt: old.startedAt, known: old.known, probe: old.probe, own: old.own })
     all[src.id] = next
   })
   return payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))

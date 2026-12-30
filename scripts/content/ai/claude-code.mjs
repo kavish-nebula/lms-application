@@ -1,4 +1,4 @@
-import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
+import { module, lesson, step, q, write, fig, answer, order, sort, yesNo } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
 import { taskFor, workedFor } from './scenes/claude-code.mjs'
 
@@ -831,14 +831,10 @@ const precheck = [
     ],
     { see: [1] },
   ),
-  q(
-    'Claude says it has finished a change. What shows you exactly what it did to your files?',
-    ['The diff, with every line that was added or removed', 'The diff shows what really happened. The summary is only what Claude says about it.'],
-    [
-      ['The summary Claude writes at the end', 'Claude writes the summary itself, and it can leave things out.'],
-      ['The plan you approved before it started', 'The plan shows what Claude wanted to do, not what it did.'],
-      ['The number of tests that passed', 'This tells you about the tests, not about what changed.'],
-    ],
+  yesNo(
+    'Claude writes a summary when it finishes. This summary is proof of what changed in your files.',
+    false,
+    'The summary is only what Claude says about its work. The diff shows every line that was really added or removed.',
     { see: [1] },
   ),
   q(
@@ -851,15 +847,10 @@ const precheck = [
     ],
     { see: [2] },
   ),
-  q(
-    'Why do you ask Claude to write a failing test before it makes a change?',
-    ['Then Claude can check for itself when the work is done', 'The test fails at first and passes when the work is really done. You can ask to see it.'],
-    [
-      ['Then Claude finishes the change much more quickly', 'It often saves time later, but that is not the reason.'],
-      ['Then Claude cannot edit files that you did not mention', 'A test checks what the code does. Limits on files go in the settings.'],
-      ['Then nobody needs to read the changes afterwards', 'Tests prove only what they check. Somebody should still read the diff.'],
-    ],
-    { see: [2] },
+  order(
+    'Here is a safe way to make a change with Claude. Put the steps in order.',
+    ['Claude writes a test for the change', 'The test fails, because nothing has changed yet', 'Claude makes the change', 'The test passes', 'You read the diff'],
+    { explain: 'The test comes first, so Claude can see for itself when the work is done. A person still reads the diff at the end.', see: [2] },
   ),
   q(
     'What does claude -p do?',
@@ -871,15 +862,16 @@ const precheck = [
     ],
     { see: [3] },
   ),
-  q(
-    'Claude must never read the file that holds the passwords. Where do you put a rule like this, with no exceptions?',
-    ['In a deny rule in the settings', 'Claude Code itself applies deny rules, in every mode. A script could still read the file. So for secrets, turn on the sandbox too, which limits what commands can reach.'],
+  sort(
+    'You want to keep Claude away from a file. Which of these only ask, and which really block it?',
+    ['Only asks', 'Really blocks'],
     [
-      ['In the CLAUDE.md file', 'CLAUDE.md is a guideline. Claude may decide not to follow it.'],
-      ['In the first prompt of every session', 'A prompt is only a request, and it can get lost in a long session.'],
-      ["In a subagent's description", 'A description tells Claude when to use the subagent. It blocks nothing.'],
+      ['A line in the CLAUDE.md file', 0],
+      ['A sentence in your first message', 0],
+      ['A deny rule in the settings', 1],
+      ['A hook that stops the action', 1],
     ],
-    { see: [3] },
+    { explain: 'Claude reads CLAUDE.md and your messages as advice, and may not follow them. Claude Code itself applies deny rules and hooks.', see: [3] },
   ),
 ]
 

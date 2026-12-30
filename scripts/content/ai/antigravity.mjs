@@ -1,4 +1,4 @@
-import { module, lesson, step, q, write, fig, answer } from '../helpers.mjs'
+import { module, lesson, step, q, write, fig, answer, order, sort, yesNo } from '../helpers.mjs'
 import { hookFor } from './hooks.mjs'
 import { taskFor, workedFor } from './scenes/antigravity.mjs'
 
@@ -782,15 +782,16 @@ Open /search at 390px wide`,
 /* ───────── Pre-check: two questions about each lesson ───────── */
 
 const precheck = [
-  q(
-    'How is an agent-first tool different from a chat assistant?',
-    ['The agent does the whole task, while you guide and check', 'The agent reads, plans, edits files, runs commands and checks. You give the goal and decide if the result is good.'],
+  sort(
+    'Which kind of tool does this?',
+    ['A chat assistant', 'An agent-first tool'],
     [
-      ['It answers questions about code faster than a chat does', 'Speed is not the difference. A chat assistant gives answers. An agent does the work.'],
-      ['It finishes each line of code while you are typing it', 'That is autocomplete. It helps with one line, not with a whole task.'],
-      ['It works without a person ever checking the result', 'A person still guides the agent and checks the result. That is your part of the work.'],
+      ['Answers your question with text', 0],
+      ['Shows you code that you copy yourself', 0],
+      ['Edits the files in your project', 1],
+      ['Runs commands and checks the result', 1],
     ],
-    { see: [1] },
+    { explain: 'A chat assistant gives you answers. An agent does the work in your project, while you guide it and check the result.', see: [1] },
   ),
   q(
     'Several agents will work on one project at the same time. What is the most important thing to do?',
@@ -802,15 +803,10 @@ const precheck = [
     ],
     { see: [1] },
   ),
-  q(
-    'In an agent-first tool, what is an implementation plan mainly for?',
-    ['It lets you check the changes before any file is edited', 'The agent waits after the plan. You can comment on it and approve it before anything changes.'],
-    [
-      ['It records what the agent did, after the work is finished', 'That is the walkthrough, the report at the end.'],
-      ['It lists the models that the agent may use', 'You choose the model under the message box, not in the plan.'],
-      ['It sets which commands the agent may run by itself', 'That is what the permission preset and the rules do.'],
-    ],
-    { see: [2] },
+  order(
+    'An agent makes a bigger change for you. Put the steps in order.',
+    ['You describe the task', 'The agent writes a plan', 'You read the plan and approve it', 'The agent edits the files', 'The agent reports what it did'],
+    { explain: 'The plan comes before any file is edited, so you can still change it cheaply. The report, called a walkthrough, comes at the end.', see: [2] },
   ),
   q(
     'An agent says a change to a web page is finished. Which of these is the best proof that it works?',
@@ -832,14 +828,10 @@ const precheck = [
     ],
     { see: [3] },
   ),
-  q(
-    'You correct an agent. How do you make sure it follows the correction in every later conversation?',
-    ['Write it in the project’s rules file, which the agent always reads', 'The agent reads the rules file every time. It may not remember what you said in a chat.'],
-    [
-      ['Explain it very clearly once, so that the agent remembers it', 'You cannot be sure that an agent remembers last week’s conversation.'],
-      ['Give the agent more freedom, so that it can learn by itself', 'More freedom changes what the agent may do. It does not teach it about your project.'],
-      ['Ask the agent to promise that it will not happen again', 'The promise is only in one conversation. The next conversation starts without it.'],
-    ],
+  yesNo(
+    'You correct an agent once in a chat. Now it will follow the correction in every later conversation.',
+    false,
+    'A new conversation may start without it. Write the correction in the project’s rules file, which the agent reads every time.',
     { see: [3] },
   ),
 ]

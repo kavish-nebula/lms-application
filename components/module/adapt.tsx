@@ -15,7 +15,7 @@ import { ItemCard } from './stages'
 
 /* ───────── The field the examples are set in ───────── */
 
-function FieldChoices({ d, onPick }: { d: ModulePayload; onPick?: () => void }) {
+export function FieldChoices({ d, onPick }: { d: ModulePayload; onPick?: () => void }) {
   const { busy } = usePlayer()
   const e = d.edition
   if (!e) return null
@@ -23,7 +23,7 @@ function FieldChoices({ d, onPick }: { d: ModulePayload; onPick?: () => void }) 
     if (sector !== e.sector) await send({ type: 'edition', sector })
     if (onPick) onPick()
     // the page is drawn again for the new field: keep the keyboard where it was
-    else setTimeout(() => document.querySelector<HTMLElement>('.mx-edition .mx-fields [aria-pressed="true"]')?.focus({ preventScroll: true }), 60)
+    else setTimeout(() => document.querySelector<HTMLElement>('.mx-fields [aria-pressed="true"]')?.focus({ preventScroll: true }), 60)
   }
   return (
     <div className="mx-fields" role="group" aria-label="Set the examples in">
@@ -37,85 +37,9 @@ function FieldChoices({ d, onPick }: { d: ModulePayload; onPick?: () => void }) 
   )
 }
 
-/** At the start of a module: which version this is, and why. */
-export function EditionStrip({ d }: { d: ModulePayload }) {
-  const e = d.edition
-  if (!e) return null
-  const general = e.sector === 'general'
-  const [title, text] =
-    e.from === 'none' && !e.missing
-      ? ['Where do you work?', 'Pick a field and the stories, examples and practice change to match. The ideas and the quiz stay the same.']
-      : general && e.missing
-        ? ['This is the general version', `There isn’t one for ${e.missing} yet. You can also see the examples from another field.`]
-        : general
-          ? ['This is the general version', 'The examples come from everyday office work. Pick a field to change them.']
-          : [
-              `Set in ${e.label.toLowerCase().replace(/^it /, 'IT ')}`,
-              e.from === 'field' ? 'Because that’s the field you told us. The ideas and the quiz are the same in every version.' : 'Because you chose it. The ideas and the quiz are the same in every version.',
-            ]
-  return (
-    <div className="mx-edition">
-      <span className="mx-edico">
-        <Svg d={I.users} />
-      </span>
-      <div>
-        <b>{title}</b>
-        <p>{text}</p>
-        <FieldChoices d={d} />
-      </div>
-    </div>
-  )
-}
-
-/** In the header, at any time. Changing it keeps everything the learner has done. */
-export function EditionMenu({ d }: { d: ModulePayload }) {
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const btn = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const down = (e: PointerEvent) => !root.current?.contains(e.target as Node) && setOpen(false)
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    addEventListener('pointerdown', down)
-    addEventListener('keydown', key)
-    return () => {
-      removeEventListener('pointerdown', down)
-      removeEventListener('keydown', key)
-    }
-  }, [open])
-  const e = d.edition
-  if (!e) return null
-  return (
-    <div className="mx-pop-wrap" ref={root}>
-      <button ref={btn} className="mx-edbtn" aria-haspopup="dialog" aria-expanded={open} aria-label={`Examples from: ${e.label}. Change`} title="Change the field the examples come from" onClick={() => setOpen((x) => !x)}>
-        <Svg d={I.users} />
-        <span>
-          Examples: <b>{e.label}</b>
-        </span>
-        <Svg d={P.chevron} className="down" />
-      </button>
-      <AnimatePresence>
-        {open ? (
-          <motion.div className="mx-pop" role="dialog" aria-label="Examples from" variants={pop} initial="hidden" animate="show" exit="hidden">
-            <span className="cx-kicker">Examples from</span>
-            <p className="cx-muted">The stories and tasks change. The ideas, the quiz and everything you’ve finished stay the same.</p>
-            <FieldChoices
-              d={d}
-              onPick={() => {
-                setOpen(false)
-                btn.current?.focus({ preventScroll: true })
-              }}
-            />
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
-  )
-}
-
 /* ───────── After a mistake: the step that explains it, and the way back ───────── */
 
-export function SeeButton({ see, from }: { see: SeeRef; from?: { itemId: string; label: string } }) {
+export function SeeButton({ see, from }: { see: SeeRef; from?: { part: string; label: string } }) {
   return (
     <button type="button" className="cx-link mx-see" onClick={() => openSee(see, from)}>
       <Svg d={I.eye} /> See where this is explained: lesson {see.topic + 1}, step {see.step + 1}
@@ -137,11 +61,9 @@ export function Transfer({ m, d }: { m: PublicModule; d: ModulePayload }) {
         <h3>The same idea, somewhere else: {t.sector.toLowerCase().replace(/^it /, 'IT ')}</h3>
         <p className="cx-muted">Seeing an idea in a second setting is what helps you use it in a third one, your own.</p>
       </header>
-      <div className="cx-story">
-        <T s={t.scenario} className="cx-lead" />
-      </div>
+      <T s={t.scenario} className="cx-lead" />
       {t.figure ? <Figure f={t.figure} /> : null}
-      <ItemCard d={d} it={t.question} label="Your view" note="One go, then you see the answer." />
+      <ItemCard d={d} it={t.question} />
       <AnimatePresence>
         {done && t.same ? (
           <motion.div className="cx-card cx-take" variants={pop} initial="hidden" animate="show">

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { Figure } from '@/components/module/figure'
 import { criteriaMet, emptyItem, newKey } from '@/lib/library/rules'
 import { FIGURE_KINDS, FIGURE_KIND_LABEL, FIGURE_VARIANTS, emptyFigure, figureIssues, type FigureDoc, type FigureKind } from '@/lib/library/figure'
-import { ITEM_KINDS, ITEM_KIND_LABEL, type ItemDoc } from '@/lib/library/types'
+import { ITEM_KINDS, ITEM_KIND_LABEL, type ItemDoc, type ItemKind } from '@/lib/library/types'
 import { Dialog } from '@/components/shell/ui'
 import { currentVoice, speak, stopVoice, useAudio } from '@/lib/library/audio'
 
@@ -864,7 +864,7 @@ function HandsOnFields({ item, change }: { item: ItemDoc; change: (fn: (it: Item
 }
 
 /** One task: the prompt, how it is answered (multiple choice, or a hands-on kind where `handsOn` allows), hints and what to review. */
-export function ItemEditor({ item, change, hints, review, handsOn }: { item: ItemDoc; change: (fn: (it: ItemDoc) => void) => void; hints?: boolean; review?: boolean; handsOn?: boolean }) {
+export function ItemEditor({ item, change, hints, review, handsOn }: { item: ItemDoc; change: (fn: (it: ItemDoc) => void) => void; hints?: boolean; review?: boolean; handsOn?: boolean | readonly ItemKind[] }) {
   const name = useId()
   return (
     <div className="ax-fields">
@@ -874,7 +874,7 @@ export function ItemEditor({ item, change, hints, review, handsOn }: { item: Ite
           label="How the learner answers"
           hint="Hands-on kinds make the learner build the answer instead of recognising it."
           value={item.kind}
-          options={ITEM_KINDS.filter((k) => (k !== 'try' && k !== 'do') || item.kind === k).map((k) => [k, ITEM_KIND_LABEL[k]] as const)}
+          options={(Array.isArray(handsOn) ? (handsOn as readonly ItemKind[]) : ITEM_KINDS).filter((k) => (k !== 'try' && k !== 'do') || item.kind === k).map((k) => [k, ITEM_KIND_LABEL[k]] as const)}
           onChange={(v) => change((it) => void (it.kind = v))}
         />
       ) : null}
@@ -987,7 +987,8 @@ export function Items({
   empty: string
   hints?: boolean
   review?: boolean
-  handsOn?: boolean
+  /** every kind of task, or only the ones named */
+  handsOn?: boolean | readonly ItemKind[]
 }) {
   return (
     <Blocks

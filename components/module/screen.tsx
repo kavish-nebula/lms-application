@@ -499,7 +499,7 @@ function ClaudeCode({ s, act, still }: Play) {
       ) : null}
       <div className="sn sn-cc">
         <Bar icon={<FigIcon name="terminal" size={16} />} name={s.file || 'terminal'} file="" right={<span className="sn-file">Claude Code</span>} />
-        <div className="sn-term">
+        <div className={`sn-term ${asked.length && inline.length ? 'asked' : ''}`}>
           {asked.map(({ p, i }) => (
             <Coming key={i} s={s} act={act} still={still} p={p} at={i}>
               <TermPane p={p} />
@@ -509,7 +509,7 @@ function ClaudeCode({ s, act, still }: Play) {
             <i>❯</i>
             <Me s={s} act={act} still={still} />
           </div>
-          <div className="sn-reply">
+          <div className={`sn-reply ${inline.length && !asked.length && !files.length ? (inline.length === 1 ? 'pair one' : 'pair') : ''}`}>
             <Dots act={act} />
             <Replying act={act} still={still}>
               {numbered(s.reply).map((c, i) => (

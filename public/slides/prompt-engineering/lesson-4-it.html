@@ -904,6 +904,7 @@ window.DECK = { icons: {"search":"\u003ccircle cx=\"11\" cy=\"11\" r=\"6.5\"/>\u
     $('prev').disabled = idx === 0
     $('next').disabled = idx === last
     $('play').disabled = idx === last
+    if (idx === last) tell({ ended: true }) // the course page can move on
     history.replaceState(null, '', idx ? `#${idx}` : location.pathname + location.search)
     if (start && lesson) play()
     else setPlaying(false)

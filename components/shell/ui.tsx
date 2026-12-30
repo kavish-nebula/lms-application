@@ -20,7 +20,8 @@ let seq = 0
 export function toast(text: string, kind: 'ok' | 'error' = 'ok') {
   const id = ++seq
   toasts.update((s) => {
-    s.list = [...s.list.slice(-2), { id, text, kind }]
+    // the same message again replaces the one on screen instead of piling up
+    s.list = [...s.list.filter((t) => t.text !== text).slice(-2), { id, text, kind }]
   })
   setTimeout(
     () =>

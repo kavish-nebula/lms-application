@@ -3,7 +3,7 @@
 import { useId, useState } from 'react'
 import { I, P, STAGE_ICON, Svg } from '@/components/module/kit'
 import { emptyItem, newKey, overviewLines } from '@/lib/library/rules'
-import { LEVELS, LEVEL_LABEL, type DocSection, type ItemDoc, type ModuleDoc, type StepDoc, type VideoDoc, type WorkedStepDoc } from '@/lib/library/types'
+import { LEVELS, LEVEL_LABEL, PROBE_KINDS, type DocSection, type ItemDoc, type ModuleDoc, type StepDoc, type VideoDoc, type WorkedStepDoc } from '@/lib/library/types'
 import { Area, Blocks, FigureField, ItemEditor, Items, Lines, More, NarrationFields, Num, Pick, SafePick, Tags, Text, Toggle, TypedText, filledCount } from './fields'
 
 /* ───────── The ten parts of a module, as forms ─────────
@@ -667,6 +667,7 @@ function Precheck({ doc, edit }: { doc: ModuleDoc; edit: Edit }) {
     <Items
       list={doc.precheck}
       max={10}
+      handsOn={PROBE_KINDS}
       what="Question"
       addLabel="Add a pre-check question"
       empty="No pre-check. Every learner starts this module from the beginning."

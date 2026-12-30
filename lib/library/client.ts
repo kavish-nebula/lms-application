@@ -28,14 +28,16 @@ export interface PlayerUI {
   precheckResult: QuizResult | null
   /** 1 when the last move went forward through the module, -1 when it went back (drives the slide direction) */
   dir: 1 | -1
-  /** the open lesson in the concept stage (index into its videos; -1 when all are closed) */
+  /** the open lesson in the concept stage (index into its videos) */
   topic: number
+  /** the open screen of the stage ('' lets the stage choose where to start) */
+  part: string
   /** the cheat sheet panel */
   sheet: boolean
   /** a lesson step to open on, after "see where this is explained" (n changes each time, so asking twice works) */
   focus: { topic: number; step: number; n: number } | null
   /** where the learner came from, for the way back */
-  back: { stage: StageId; topic: number; itemId: string; label: string } | null
+  back: { stage: StageId; topic: number; part: string; label: string } | null
   /** the Ask panel, and what was said in it (gone when the page closes) */
   askOpen: boolean
   asking: boolean
@@ -57,6 +59,7 @@ export const player = new Store<PlayerUI>({
   precheckResult: null,
   dir: 1,
   topic: 0,
+  part: '',
   sheet: false,
   focus: null,
   back: null,
@@ -83,6 +86,30 @@ export function useKept<T>(key: string, first: () => T) {
 /** One card's drafts belong to one module, one version of it and one field. */
 export const draftKey = (d: ModulePayload, what: string) => `${d.module.id}@${d.module.version}/${d.edition?.sector ?? ''}/${what}`
 
+/**
+ * Which screen of a stage is open. `first` picks the one to start on and is asked once, when the stage opens:
+ * finishing something must not move the learner on before they have read what it says.
+ */
+export function usePart(first: () => string) {
+  const { part } = usePlayer()
+  const [start] = useState(first)
+  return part || start
+}
+
+/** Which way the next screen comes in: 1 forward, -1 back. */
+export function setDir(dir: 1 | -1) {
+  player.update((s) => {
+    s.dir = dir
+  })
+}
+
+export function openPart(part: string) {
+  player.update((s) => {
+    s.part = part
+    s.notice = null
+  })
+}
+
 class HttpError extends Error {
   constructor(
     message: string,
@@ -97,6 +124,8 @@ async function api<T>(path: string, init?: RequestInit, base = player.get().base
     cache: 'no-store',
     ...init,
     headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+  }).catch(() => {
+    throw new Error('We can’t reach Nebula KnowLab. Check your connection and try again.')
   })
   const body = (await res.json().catch(() => ({}))) as T & { error?: string }
   if (!res.ok) throw new HttpError(body.error || `Request failed (${res.status})`, res.status)
@@ -149,6 +178,7 @@ export async function loadPlayer(base: string) {
       const stages = data.module.stages
       s.stage = data.state.lastStage && stages.includes(data.state.lastStage) ? data.state.lastStage : nextStage(stages, data.progress)
       s.topic = firstOpenTopic(data)
+      s.part = ''
       s.view = data.module.precheck && data.prefs.offerPrecheck && untouched(data) && !data.state.lastStage && !data.preview ? 'precheck' : 'stage'
       s.dir = 1
     })
@@ -178,6 +208,7 @@ export async function send(ev: ModuleEvent, quiet = false): Promise<EventResult 
         s.view = 'stage'
         s.stage = r.module.stages[0]
         s.topic = 0
+        s.part = ''
         s.quizResult = null
         s.precheckResult = null
       }
@@ -206,6 +237,7 @@ export function openStage(stage: StageId, topic?: number) {
     s.dir = order('stage', stage) >= order(s.view, s.stage) ? 1 : -1
     s.view = 'stage'
     s.stage = stage
+    s.part = ''
     s.notice = null
     s.focus = null
     s.back = null
@@ -217,33 +249,35 @@ export function openView(view: 'precheck' | 'finish') {
   player.update((s) => {
     s.dir = view === 'finish' ? 1 : -1
     s.view = view
+    s.part = ''
     s.notice = null
   })
 }
 
-/** Open one lesson of the concept stage (-1 closes them all). */
+/** Open one lesson of the concept stage. */
 export function openTopic(i: number) {
   player.update((s) => {
+    s.dir = i >= s.topic ? 1 : -1
     s.topic = i
+    s.part = ''
     s.focus = null
+    s.back = null
+    s.notice = null
   })
 }
 
-/** Bring something on the page into view once the screen has settled. */
-const showSoon = (find: () => Element | null, block: ScrollLogicalPosition = 'center') => setTimeout(() => find()?.scrollIntoView({ block, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 480)
-
 /** Open the lesson step that explains something, remembering the question it was asked from. */
-export function openSee(see: SeeRef, from?: { itemId: string; label: string }) {
+export function openSee(see: SeeRef, from?: { part: string; label: string }) {
   const s0 = player.get()
   const came = from && s0.view === 'stage' ? { stage: s0.stage, topic: s0.topic, ...from } : null
   if (s0.view !== 'stage' || s0.stage !== 'concept') openStage('concept', see.topic)
   player.update((s) => {
     s.topic = see.topic
+    s.part = ''
     s.focus = { topic: see.topic, step: see.step, n: (s0.focus?.n ?? 0) + 1 }
     s.back = came
     s.askOpen = false
   })
-  showSoon(() => document.querySelector('.cx-topic.on .mx-stepper'), 'start')
 }
 
 /** Back to the question the learner came from. */
@@ -253,9 +287,8 @@ export function goBack() {
   if (b.stage === 'concept') openTopic(b.topic)
   else openStage(b.stage)
   player.update((s) => {
-    s.back = null
+    s.part = b.part
   })
-  showSoon(() => document.getElementById(b.itemId))
 }
 
 export function toggleAsk(open?: boolean) {
@@ -312,6 +345,7 @@ export async function resetPlayer() {
       s.view = 'stage'
       s.stage = data.module.stages[0]
       s.topic = 0
+      s.part = ''
       s.quizResult = null
       s.precheckResult = null
       s.notice = { kind: 'ok', text: data.preview ? 'Preview progress cleared.' : 'Progress cleared. You are back at the start of this module.' }

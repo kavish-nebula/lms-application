@@ -7,7 +7,6 @@ import { AttemptView, WorkStatus } from '@/components/shell/work'
 import { I, P, Svg } from '@/components/module/kit'
 import { HttpError, api, ago, postForm } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
-import { orbi } from '@/lib/orbi'
 import { LEVEL_LABEL, type CapstonePayload, type PathPayload, type RubricRowDoc, type Submission, type SubmissionKind } from '@/lib/library/types'
 import { Standing } from './LibraryPage'
 
@@ -44,7 +43,7 @@ export default function CapstonePage({ id }: { id: string }) {
     try {
       await api<PathPayload>('/api/path', { method: 'POST', body: { capstoneId: data.capstone.id } })
       reload()
-      orbi.say('It’s yours. Your path is ready.', 'happy', true)
+      toast('It’s yours. Your path is ready.')
     } catch (e) {
       oops(e)
     } finally {
@@ -224,7 +223,6 @@ function Work({ capId, part, open, work, rubric, hint, lockedText, onDone }: { c
       setNote('')
       setFile(null)
       toast('Handed in. Your reviewer has it now.')
-      orbi.say('Handed in. Nice work getting it over the line.', 'happy', true)
     } catch (err) {
       if (err instanceof HttpError && err.status !== 0) setProblem(err.message)
       else oops(err)

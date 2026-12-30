@@ -1,5 +1,5 @@
 import 'server-only'
-import { ITEM_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type GuideDoc, type ItemDoc, type ItemKind, type Level, type MissionDoc, type ModuleDoc, type PromptPart, type SceneDoc, type StepDoc, type StepKind } from '@/lib/library/types'
+import { ITEM_KINDS, PROBE_KINDS, LEVELS, STEP_KINDS, type AskDoc, type CapstoneDoc, type EditionDoc, type GuideDoc, type ItemDoc, type ItemKind, type Level, type MissionDoc, type ModuleDoc, type PromptPart, type SceneDoc, type StepDoc, type StepKind } from '@/lib/library/types'
 import { DEFAULT_PASS_PCT } from '@/lib/library/rules'
 import { FIGURE_KINDS, FIGURE_VARIANTS, type FigureDoc, type FigureKind } from '@/lib/library/figure'
 import { PANE_KINDS, SCENE_UIS, type PaneDoc, type PaneKind, type SceneUi } from '@/lib/library/screen'
@@ -155,10 +155,11 @@ function cleanScene(raw: unknown): SceneDoc | null {
 }
 
 /** `handsOn` is false where a question must stay multiple choice (quiz, pre-check and the questions inside lessons are graded as choices). */
-function cleanItem(raw: unknown, key: string, handsOn = false): ItemDoc {
+/** `handsOn`: every kind of task may stand here, or only the ones named. Anything else becomes multiple choice. */
+function cleanItem(raw: unknown, key: string, handsOn: boolean | readonly ItemKind[] = false): ItemDoc {
   const r = obj(raw)
   const ok = keyer('o')
-  const kind: ItemKind = handsOn && ITEM_KINDS.includes(r.kind as ItemKind) ? (r.kind as ItemKind) : 'choice'
+  const kind: ItemKind = handsOn && (handsOn === true ? ITEM_KINDS : handsOn).includes(r.kind as ItemKind) ? (r.kind as ItemKind) : 'choice'
   const rows = arr(r.lines, 12).map((l) => str(l, 300).replace(/\n/g, ' '))
   const buckets = kind === 'sort' ? arr(r.buckets, 4).map((b) => line(b, 80)) : []
   const sortKeys = arr(r.sortKey, 12)
@@ -213,7 +214,7 @@ function cleanAsk(raw: unknown): AskDoc[] {
   })
 }
 
-function cleanItems(raw: unknown, max: number, prefix: string, handsOn = false): ItemDoc[] {
+function cleanItems(raw: unknown, max: number, prefix: string, handsOn: boolean | readonly ItemKind[] = false): ItemDoc[] {
   const k = keyer(prefix)
   return arr(raw, max).map((it) => cleanItem(it, k(obj(it).key), handsOn))
 }
@@ -369,7 +370,7 @@ export function cleanModuleDoc(raw: unknown): ModuleDoc {
     practice: cleanItems(r.practice, 12, 'p', true),
     scenario: cleanScenario(r.scenario),
     quiz: { passPct: num(quiz.passPct, 0, 100, DEFAULT_PASS_PCT), variants: variants.length ? variants : [[]] },
-    precheck: cleanItems(r.precheck, 10, 'pc'),
+    precheck: cleanItems(r.precheck, 10, 'pc', PROBE_KINDS),
     cheatSheet: arr(r.cheatSheet, 12).map((p) => str(p, 300)),
     overview: cleanOverview(r.overview),
     sources: lines(r.sources, 12, 300).filter((x) => x.trim()),

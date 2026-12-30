@@ -1,13 +1,14 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { useEffect, useId, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
 import { send, usePlayer } from '@/lib/library/client'
 import { betterPrompt, quotesIn, roughPrompt, wordCount } from '@/lib/library/mission'
 import type { MissionDoc, ModulePayload, PublicItem } from '@/lib/library/types'
 import { Bar, Btn, I, P, SPRING, Svg, T } from './kit'
-import { turn } from './scenes'
 import { Piece } from './screen'
+import { Act, Screen, readMs, useJustDone, type Next } from './screens'
+import type { TaskPlace } from './stages'
 
 /* ───────── Try it for real ─────────
    The learner runs a rough prompt in their own AI tool, upgrades it, runs it
@@ -129,7 +130,7 @@ function Reply({ name, text, m }: { name: string; text: string; m: MissionDoc })
   )
 }
 
-export function Mission({ d, it, n }: { d: ModulePayload; it: PublicItem; n: number }) {
+export function Mission({ d, it, place }: { d: ModulePayload; it: PublicItem; place: TaskPlace }) {
   const m = it.mission!
   const busy = usePlayer().busy
   const st = d.progress.items[it.stepId]
@@ -137,10 +138,8 @@ export function Mission({ d, it, n }: { d: ModulePayload; it: PublicItem; n: num
   // one draft for each field’s version: their data differ even where the title above it is the same
   const store = `nkl-mission-${it.stepId}-${d.edition?.sector ?? ''}`
   const [w, setW] = useState<Draft>(() => load(store, m, finished))
-  const [dir, setDir] = useState(1)
+  const just = useJustDone(finished)
   const id = useId()
-  const rail = useRef<HTMLOListElement>(null)
-  const reduced = useReducedMotion()
   const change = (x: Partial<Draft>) => setW((o) => ({ ...o, ...x }))
   useEffect(() => {
     try {
@@ -151,12 +150,14 @@ export function Mission({ d, it, n }: { d: ModulePayload; it: PublicItem; n: num
   const picked = w.chosen.filter(Boolean).length
   const enough = (t: string) => wordCount(t) >= 5
   const open = [true, enough(w.rough), enough(w.rough) && picked >= 2 && enough(w.better)]
-  const go = (at: number) => {
-    setDir(at > w.at ? 1 : -1)
-    change({ at })
-    const el = rail.current
-    if (el && el.getBoundingClientRect().top < 76) el.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
-  }
+  const go = (at: number) => change({ at })
+  const said = d.reveals.items[it.stepId]?.feedback
+  const next: Next =
+    w.at < 2
+      ? { label: w.at ? 'Compare them' : 'Now upgrade it', onGo: () => go(w.at + 1), disabled: !open[w.at + 1] }
+      : finished
+        ? { onGo: place.onward, auto: just ? readMs(said?.text ?? '') : 0 }
+        : { label: 'I can see the difference', onGo: () => void finish(), disabled: busy || !w.seen.length || !open[2] }
   const count = (who: string) => w.seen.filter((x) => x.startsWith(who)).length
   const finish = async () => {
     if (!(await send({ type: 'solve', itemId: it.stepId, value: [w.sample ? 'sample' : 'own', ...w.seen] }))) return
@@ -164,26 +165,21 @@ export function Mission({ d, it, n }: { d: ModulePayload; it: PublicItem; n: num
   }
 
   return (
-    <fieldset id={it.stepId} className={`cx-item mi ${finished ? 'finished' : ''}`}>
-      <legend>
-        <span className="cx-itemn">{finished ? <Svg d={P.check} /> : n}</span>
-        <span>
-          <span className="cx-kicker">Try it for real</span>
-          <T s={it.prompt} as="span" className="cx-prompt" />
-        </span>
-      </legend>
-      <ol ref={rail} className="mi-rail">
-        {['Run it rough', 'Upgrade it', 'Spot the difference'].map((t, i) => (
-          <li key={t} className={i === w.at ? 'on' : open[i] ? 'open' : ''}>
-            <button type="button" disabled={!open[i]} aria-current={i === w.at ? 'step' : undefined} onClick={() => go(i)}>
-              <b>{i + 1}</b> {t}
-            </button>
-          </li>
-        ))}
-      </ol>
-      <div className="mi-view">
-        <AnimatePresence mode="wait" custom={dir} initial={false}>
-          <motion.div key={w.at} className="mi-page" custom={dir} variants={turn} initial="enter" animate="center" exit="exit">
+    <Screen k={`${it.stepId}-${w.at}`} size={w.at === 2 ? 'wide' : ''} label="Try it for real" kicker={`${place.kicker} · Try it for real`} at={place.at + w.at / 3} of={place.of} back={w.at ? () => go(w.at - 1) : place.back} next={next}>
+      <fieldset id={it.stepId} className="mi fx-plain">
+        <legend className={w.at ? 'sr-only' : ''}>
+          <T s={it.prompt} as="span" className="fx-ask" />
+        </legend>
+        <ol className="mi-rail">
+          {['Run it rough', 'Upgrade it', 'Spot the difference'].map((t, i) => (
+            <li key={t} className={i === w.at ? 'on' : open[i] ? 'open' : ''}>
+              <button type="button" disabled={!open[i]} aria-current={i === w.at ? 'step' : undefined} onClick={() => go(i)}>
+                <b>{i + 1}</b> {t}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <div className={`mi-page ${w.at === 2 ? 'look' : ''}`}>
             {w.at === 0 ? (
               <>
                 <div className="mi-card">
@@ -286,30 +282,21 @@ export function Mission({ d, it, n }: { d: ModulePayload; it: PublicItem; n: num
                 )}
               </>
             )}
+        </div>
+        {finished && w.at === 2 ? (
+          <motion.div className="cx-fb ok" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} role="status">
+            <b>Done.</b> <T s={said ?? { text: '', placeholder: false }} as="span" />
           </motion.div>
-        </AnimatePresence>
-      </div>
-      {finished && w.at === 2 ? (
-        <motion.div className="cx-fb ok" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} role="status">
-          <b>Done.</b> <T s={d.reveals.items[it.stepId]?.feedback ?? { text: '', placeholder: false }} as="span" />
-        </motion.div>
-      ) : null}
-      <div className="cx-itemact">
-        {w.at ? (
-          <Btn type="button" className="cx-btn ghost sm" onClick={() => go(w.at - 1)}>
-            Back
-          </Btn>
         ) : null}
-        {w.at < 2 ? (
-          <Btn type="button" className="cx-btn sm" disabled={!open[w.at + 1]} onClick={() => go(w.at + 1)}>
-            {w.at ? 'Compare them' : 'Now upgrade it'} <Svg d={P.arrowR} />
-          </Btn>
-        ) : finished ? null : (
-          <Btn type="button" className="cx-btn sm" disabled={busy || !w.seen.length || !open[2]} onClick={finish}>
-            I can see the difference <Svg d={P.check} />
-          </Btn>
-        )}
-      </div>
-    </fieldset>
+        {w.at === 2 ? place.more : null}
+      </fieldset>
+      {finished || w.at ? null : (
+        <Act>
+          <button type="button" className="cx-link" onClick={place.onward}>
+            Skip for now
+          </button>
+        </Act>
+      )}
+    </Screen>
   )
 }

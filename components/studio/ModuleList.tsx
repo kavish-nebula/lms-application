@@ -123,7 +123,7 @@ export default function ModuleList() {
 
       {list && !list.length ? (
         <Empty icon={I.grid} title="No modules yet" action={newButton}>
-          Start the library with your first module. You’ll get the full six-stage skeleton to fill in, with checks that tell you what is still missing.
+          Start the library with your first module. You’ll get a full outline to fill in, with checks that tell you what is still missing.
         </Empty>
       ) : null}
 
@@ -214,7 +214,7 @@ export default function ModuleList() {
               {aiReady ? (
                 <div className="ax-field">
                   <label htmlFor="sx-new-notes">
-                    Notes for Claude <small>optional</small>
+                    Notes for the AI <small>optional</small>
                   </label>
                   <textarea id="sx-new-notes" className="ax-area" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Who the learners are, what to cover, tools and examples to use, things to avoid." />
                 </div>
@@ -227,7 +227,7 @@ export default function ModuleList() {
                     </span>
                     <span>
                       <b>{busy === 'ai' ? 'Creating…' : 'Draft it with AI'}</b>
-                      <small>Claude writes every part in a few minutes. You check it and make it yours.</small>
+                      <small>The AI writes every part in a few minutes. You check it and make it yours.</small>
                     </span>
                     <Svg d={P.arrowR} />
                   </button>
@@ -243,7 +243,7 @@ export default function ModuleList() {
                   <Svg d={P.arrowR} />
                 </button>
               </div>
-              {!aiReady ? <p className="sx-note">{ai?.enabled ? 'Drafting with AI turns on once Claude has a key on this server; open a module and choose Draft with AI to see how.' : 'Drafting with AI is not switched on for this server.'}</p> : null}
+              {!aiReady ? <p className="sx-note">{ai?.enabled ? 'Drafting with AI turns on once the AI has a key on this server; open a module and choose Draft with AI to see how.' : 'Drafting with AI is not switched on for this server.'}</p> : null}
             </form>
           </Dialog>
         ) : null}
