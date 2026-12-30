@@ -32,7 +32,7 @@ export default hook({
       },
     },
     {
-      chapter: 'The situation', hue: 'sage', head: ['Ten seconds later,', 'five neat points'],
+      chapter: 'The situation', hue: 'sage', head: ['Ten seconds later,', 'five short points'],
       data: {
         app: 'AI chat, approved by the company',
         ask: 'summarise these customer complaints',
@@ -66,7 +66,7 @@ export default hook({
         A.card({ x: 1110, y: 330, w: 670, h: 135, icon: 'search', title: `Search: ${d.word}`, tone: 'slate', at: 1 })
         A.count({ x: 1110, y: 505, from: 214, to: 0, after: ' found', at: 2, secs: 1.4 })
         A.text(d.of, { x: 1120, y: 645, size: 32, at: 2 })
-        A.badge('Neat is not the same as <b>true</b>', { y: 830, at: 5 })
+        A.badge('Easy to read does not mean <b>true</b>', { y: 830, at: 5 })
       },
     },
   ],

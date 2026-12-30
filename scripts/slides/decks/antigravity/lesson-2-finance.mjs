@@ -27,7 +27,7 @@ export default await inField('finance', general, {
         ['eye', 'Select the line', 'and write what you want', 'teal', 1],
         ['users', 'This company’s rule', 'over 1,000: two approvers', 'plum', 3],
         ['bell', 'Keep only one name', 'and nobody can show the second', 'rust', 4],
-        ['clock', 'Put right in seconds', 'no file has changed yet', 'plum', 5],
+        ['clock', 'It takes seconds now', 'no file has changed yet', 'plum', 5],
       ],
     },
   },
@@ -48,7 +48,7 @@ export default await inField('finance', general, {
         '= Plan updated from 2 comments',
       ],
       one: ['Every approver is kept', 'the two-person rule still works'],
-      gain: 'saved an afternoon of explaining',
+      gain: 'saves an afternoon of explaining',
     },
   },
   6: {
@@ -68,7 +68,7 @@ export default await inField('finance', general, {
   },
   7: {
     data: {
-      small: ['A typo on the Submit button', 'A larger page heading'],
+      small: ['Spelling on the Submit button', 'A larger page heading'],
       big: ['How a claim is added up', 'Who can approve a claim'],
     },
   },

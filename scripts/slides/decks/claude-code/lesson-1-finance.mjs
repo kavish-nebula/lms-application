@@ -8,7 +8,7 @@ export default await inField('finance', general, {
       go: 1,
       cards: [
         ['bolt', 'One line installs it', 'ask your IT team first', 'teal', 0.4],
-        ['folder', 'Its workspace', 'what it can see and change', 'plum', 2],
+        ['folder', 'Your project folder', 'what it can see and change', 'plum', 2],
         ['lock', 'Not a shared drive', 'that also holds payroll', 'rust', 3],
       ],
       never: true,
@@ -42,8 +42,8 @@ export default await inField('finance', general, {
       cards: [
         ['users', 'Your name is on it', 'so look before you approve', 'rust', 0],
         ['check', 'From now on', 'for safe, repeated commands', 'plum', 1],
-        ['eye', 'Read the command', 'before you answer, every time', 'teal', 2],
-        ['chat', 'No is not a dead end', 'say what you want instead', 'sand', 3],
+        ['eye', 'Read it, every time', 'before you answer', 'teal', 2],
+        ['chat', 'You can say no', 'say what you want instead', 'sand', 3],
       ],
     },
   },

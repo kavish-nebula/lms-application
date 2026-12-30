@@ -16,21 +16,21 @@ import { taskFor, workedFor } from '../scenes/antigravity.mjs'
 /* ───────── Lesson 1 ───────── */
 
 const l1 = {
-  transcript: `Most people met AI help with software in small doses: autocomplete that finishes a line of code, then a chat assistant whose answers they paste in. An agent goes further. You give it a goal, and it reads the code, makes a plan, edits files, runs commands and checks the result. That is what agent-first means: the tool is built around agents doing whole tasks, while you direct and review.
+  transcript: `At first, AI helped with software in small ways. Autocomplete finished the line of code you were typing. Then came the chat assistant: you asked a question and pasted the answer into your work. An agent does more. You give it a goal. It reads the code, makes a plan, edits files, runs commands and checks the result. This is what agent-first means. The agent does the whole task, while you guide and check.
 
-Google released Antigravity in November 2025 with two faces. The editor view was a familiar code editor with an agent beside you. The manager surface was a separate space for starting and watching several agents at once. That manager has grown into the Antigravity App, a desktop command centre. The editor lives on as the Antigravity IDE and as extensions for other editors, and there is also a command-line client and a web version. All of them share one agent core.
+Google released Antigravity in November 2025. It had two parts. One was a code editor, the program people write software in, with an agent beside you. The other was the manager surface, a separate screen for starting and watching several agents. That screen is now the Antigravity App. The editor is now the Antigravity IDE, with extensions for other editors. There is also a command-line client, for people who type commands, and a web version. All of them use the same agent.
 
-You hand work over inside a project, which says which folders the agent may touch and with what permissions. For an expense-claims page, that means the folder that holds the page, and not the ledger behind it. You type the goal, what must not change and how you will check the result. The agent usually reads first, then drafts a plan and waits for your approval on anything substantial.
+You give the agent its work inside a project. The project says which folders the agent may use and what it may do there. For an expense-claims page, that means the folder that holds the page, and not the ledger behind it. Then you write a brief, a short message that explains the job. Say the goal, what must not change and how you will check the result. The agent usually reads first. For bigger changes, it writes a plan and waits for your approval.
 
-Running several agents in one folder invites collisions, because they edit the same files. New worktree mode uses Git, the tool most teams use to keep every version of their files. It gives each agent a separate copy of the project on its own branch, a line of work that touches nobody else's until you merge it. Local mode suits a single small task.
+If several agents work in one folder, they may change the same file and spoil each other's work. New worktree mode prevents this. It uses Git, the tool most teams use to keep every version of their files. Each agent gets its own copy of the project on its own branch. A branch is a separate version of the project. To merge a branch means to add its changes to the main version. For one small task, use local mode: the agent works in your own folder.
 
-Finally, you choose a model per conversation. Gemini models are the default, and some plans also offer Claude models from Anthropic. On some plans, the Orchestrator option pairs a planner model with an executor model.`,
+You also choose an AI model, the program that reads your words and writes the answer. Gemini models are the normal choice, and some plans also offer Claude models from Anthropic. On some plans there is an Orchestrator option. A planner model plans the work, and an executor model does it.`,
   steps: [
     null,
     null,
     step(
-      'You hand work over inside a project: you add folders, then type the goal, what must not change and how you will check it. The agent reads and plans before it edits.',
-      `Picture the page where staff send in expense claims and managers approve them. The project tells the agent which folder holds that page and what it may do there. Then you brief it as you would a new colleague. The goal, what to leave alone, and the figure it has to agree to. Notice what the agent does first. It reads before it writes, then drafts a plan and waits. That pause is your first and cheapest chance to change its mind.`,
+      'You give the agent its work inside a project. First you add folders. Then you write the goal, what must not change and how you will check it.',
+      'Imagine the page where staff send in expense claims and managers approve them. The project tells the agent which folder holds that page, and what it may do there. Then you write a brief, a short message that explains the job. You say the goal, what must not change, and which figure the result must agree to. Now look at what the agent does first. It reads the files, writes a plan and waits. This is the easiest moment to change something, because nothing has been built yet.',
       {
         figure: fig(
           'window',
@@ -46,36 +46,36 @@ I have drafted a plan. Please review it before I change
 any files.
 ? Implementation plan ready: Proceed, or add comments {3}`,
           [
-            'Plain language: the goal, a limit, a control total, and a request to see the plan.',
-            'Before editing, the agent reads the code and writes its plan down.',
-            'Nothing changes in your files until you approve the plan.',
+            'The message uses plain words: the goal, a limit, a total to check, and a request to see the plan.',
+            'The agent reads the code and writes its plan before it edits anything.',
+            'Your files do not change until you approve the plan.',
           ],
         ),
       },
     ),
     step(
-      'Now imagine three agents at once, all pointed at the same folder: one tidies the claims table, one renames the cost centre file, one updates the spreadsheet export.',
-      `This is where the manager surface gets tempting. Three conversations, three agents, three small jobs on the finance pages moving while you get on with the close. Before the next step, think about what could go wrong when all three share one working folder on your computer. Make a real guess, then we will check it together.`,
+      'Now imagine three agents working in the same folder at the same time. One tidies the claims table. One renames the cost centre file. One updates the spreadsheet export.',
+      'The App makes it easy to start many agents. Three agents can do three small jobs on the finance pages while you work on the close. But what could go wrong if all three work in one folder on your computer? Choose an answer, and then we will look at it together.',
       {
         predict: q(
-          'All three agents work directly in the same folder. What is the most likely problem?',
-          ['Their edits can collide, because they change the same files at once', 'Shared files are the weak point: one agent renaming the cost centre file can break an export another agent is halfway through editing.'],
+          'All three agents work in the same folder. What is the most likely problem?',
+          ['They may spoil each other’s work, because they change the same files', 'For example, one agent renames the cost centre file while another agent is still changing an export that uses it. Then the export can break.'],
           [
-            ['The App refuses to run more than one conversation at a time', 'Running several conversations is the whole point of the manager surface. The risk lies elsewhere.'],
-            ['Each agent quietly drops to a slower model to share the load', 'The model is chosen per conversation. It does not change because other agents are running.'],
-            ['Nothing, because agents always wait for each other before saving', 'Do not count on that. The documented way to keep parallel agents apart is to give each its own copy.'],
+            ['The App does not allow more than one conversation at a time', 'The App was made for running several conversations. That is not the problem here.'],
+            ['Each agent changes to a slower model, so that they share the work', 'You choose the model for each conversation. It does not change because other agents are running.'],
+            ['There is no problem, because agents always wait for each other', 'You cannot be sure that they wait. Antigravity’s guide says to give each agent its own copy.'],
           ],
         ),
       },
     ),
     step(
-      'Give parallel agents their own space. New worktree mode puts each agent in a separate Git worktree, so their changes meet only when you merge them.',
-      `Think of three people working in one spreadsheet at once, and you know the problem. Git is the tool most teams use to keep every version of a project's files. A branch is a separate line of work, and merging brings it back into the main one. A worktree is a second copy of the project, on its own branch, in its own folder. Three agents become three tidy branches you review one at a time. Local mode is still right for a single small task.`,
+      'Give each agent its own copy of the project. New worktree mode does this. The changes come together only when you merge them.',
+      'Imagine three people typing in the same spreadsheet at the same time, and you see the problem. Git is the tool most teams use to keep every version of their files. A branch is a separate version of the project, and merging adds its changes to the main version. A worktree is a second copy of the project, in its own folder and on its own branch. Three agents then give you three branches to check one at a time. For one small task, use local mode: your own folder.',
       {
         figure: fig(
           'iso',
           'blocks',
-          'Parallel agents, separate worktrees',
+          'Three agents, three separate copies',
           `Main folder | your copy | folder | slate @1,0 {1}
 Agent A | tidies claims table | agent | teal @0,2
 Agent B | cost centre file | agent | plum @1,2
@@ -87,28 +87,28 @@ Main folder -> Agent C : worktree
 Agent A -> Review : branch
 Agent B -> Review : branch
 Agent C -> Review : branch`,
-          ['Each agent gets its own copy, so nobody edits your working files.', 'The work comes back as separate branches, and you decide what is merged.'],
+          ['Each agent has its own copy, so no agent edits the files in your folder.', 'Each agent’s work comes back as a separate branch. You decide what to merge.'],
         ),
       },
     ),
     null,
   ],
   check: q(
-    'The spreadsheet export drops the last row. You want two agents to try different fixes, side by side, and keep only the better one. Which setup fits?',
-    ['Two conversations in new worktree mode, then compare the two branches', 'Each attempt lives on its own branch in its own copy, so you can compare them and merge only the winner.'],
+    'The spreadsheet export leaves out the last row. You want two agents to try two different fixes, and you will keep only the better one. What do you set up?',
+    ['Two conversations in new worktree mode, then compare the two branches', 'Each fix is in its own copy, on its own branch. You can compare them and merge only the better one.'],
     [
-      ['Two conversations in local mode, both working in your main folder', 'Both agents would edit the same files, and the two fixes would tangle together.'],
-      ['One conversation, asking the agent to try both fixes one after another', 'Possible, but the second attempt starts on top of the first, so you lose a clean comparison.'],
-      ['The editor panel only, since only the editor can run two agents', 'Running and watching several agents is what the App, the manager surface, is for.'],
+      ['Two conversations in local mode, both working in your own folder', 'Both agents would edit the same files. The two fixes would get mixed together.'],
+      ['One conversation, where the agent tries one fix and then the other', 'This is possible. But the second fix would be built on top of the first, so you could not compare them fairly.'],
+      ['The editor only, because only the editor can run two agents', 'That is not true. The App is the place to run and watch several agents.'],
     ],
   ),
   again: q(
-    'This afternoon three agents will work on the claims page, the invoices page and a total that both pages use. What keeps them from spoiling each other\u2019s work?',
-    ['Each one works in its own worktree, and you merge one by one', 'Separate copies cannot collide. The changes meet only when you bring them together, one at a time.'],
+    'This afternoon three agents will work on the claims page, the invoices page and a total that both pages use. How do you stop them from spoiling each other’s work?',
+    ['Give each one its own worktree, and merge the work one by one', 'Agents in separate copies cannot spoil each other’s files. The changes come together only when you merge them.'],
     [
-      ['Each one is told in its message to be careful around the others', 'An agent cannot be careful about edits it does not know about. Separate copies remove the problem.'],
-      ['Each one uses a different model, so their edits do not overlap', 'The model has nothing to do with which files are edited.'],
-      ['Each one starts ten minutes after the last, in the same folder', 'They would still be editing the same files at the same time for most of the afternoon.'],
+      ['Tell each one in its message to be careful with the others’ work', 'An agent does not know what the others are editing, so it cannot be careful. Separate copies solve the problem.'],
+      ['Give each one a different model, so that they edit different files', 'The model does not decide which files an agent edits.'],
+      ['Start each one ten minutes after the last one, in the same folder', 'They would still edit the same files at the same time for most of the afternoon.'],
     ],
   ),
 }
@@ -134,25 +134,25 @@ Let the finance team see claims submitted between two dates.
 - Open /claims, pick 1 to 31 March, check the total.`
 
 const l2 = {
-  transcript: `An agent can work for twenty minutes and run dozens of commands. Reading that log is not a good use of your time. Antigravity's answer is artifacts: structured pieces of work the agent leaves for you to review at milestones. They include a task list, an implementation plan, code diffs (the exact lines added and removed), screenshots, browser recordings and a final walkthrough. Google's launch post summed it up as verify with artifacts, not logs.
+  transcript: `An agent can work for twenty minutes and run dozens of commands. Every step goes into a log, a long record that takes too much time to read. So Antigravity gives you artifacts. An artifact is a document the agent makes so that you can check its work. There is a task list, an implementation plan, screenshots, browser recordings and a final report called the walkthrough. There are also code diffs, lists of the exact lines that were added and removed. Google's advice at the launch was to check the work with artifacts, not logs.
 
-The implementation plan comes before any edit. It states the goal, the proposed changes file by file, and how the agent will verify them. Read it like a colleague's proposal: is the goal right, are the changes in sensible places, and is there a real check? Watch for things you did not ask for, such as a new package (an add-on written by somebody else), a change to something other pages share, or a check that would be switched off or loosened. On a finance page, look twice at anything that touches amounts, dates or who approves.
+The implementation plan comes before any edit. It gives the goal, the changes in each file, and how the agent will check them. Read it as you would read a colleague's suggestion. Is the goal right? Are the changes in the right files? Is there a real check? Look for things you did not ask for. One example is a new package, ready-made code written by somebody else. Another is a change to data that other pages also use. A third is a test that is switched off or made easier to pass. On a finance page, look twice at any change to amounts, dates or who approves.
 
-To steer, select a passage in the plan and add a comment. Comments travel with your next message, and you can then click Proceed or reply. The agent folds them in before it touches files, often by revising the plan. This is the cheapest moment to change direction.
+To change the plan, select a line and add a comment. Your comments go with your next message. Then click Proceed or write a reply. The agent uses your comments before it changes any file, and it often writes a new version of the plan. This is the easiest moment to change something, because nothing has been built yet.
 
-When the work is finished, the walkthrough reports it: a summary, the changes by file, what was tested, and the exact commands with their results. For anything people see, it can include screenshots and recordings. The walkthrough does not block anything. It is evidence, and if a claim looks unproven you comment on it and ask for proof.
+When the work is finished, you get the walkthrough. It has a summary, the changes in each file, what was tested, and the exact commands with their results. For a page, it can include screenshots and recordings. The walkthrough does not stop the work or wait for you. It is there to show proof. If something has no proof, comment on that line and ask for it.
 
-Finally, match the gate to the risk. The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent pauses for review, and whenever it writes an implementation plan, including with the plan command, it waits for your approval before editing. Small, reversible edits can go straight through. Anything that changes a total or an approval deserves a plan first.`,
+Finally, ask for a plan when the risk is high. The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent stops for you. When the agent writes an implementation plan, for example after the plan command, it waits for your approval. A small change that is easy to undo does not need a plan. A change to a total or an approval needs one first.`,
   steps: [
     null,
     step(
-      'An implementation plan is a Markdown file, which is plain text with simple headings: the goal, the proposed changes by file, and how the agent will check them.',
-      `Read a plan the way you would read a colleague's working paper. Is the goal what you asked for? Is there a real check you could repeat yourself, and is no existing check switched off or loosened? Two lines here deserve a second look. One keeps a single approver's name for each claim, where there used to be a list. The other adds a package, an add-on written by somebody else. Neither was in your request.`,
+      'An implementation plan is a short text file. It gives the goal, the changes in each file, and how the agent will check them.',
+      "Read the plan as you would read a colleague's working paper. Is the goal the same as what you asked for? Is there a real check that you could repeat, and are the old checks still as strict as before? Now look closely at two lines. One line keeps only one approver's name for each claim, where there used to be a list. The other line adds a package, ready-made code written by somebody else. You did not ask for either of these changes.",
       { code: PLAN, labelA: 'implementation_plan.md' },
     ),
     step(
-      'To steer, highlight a passage in the plan and add a comment. Comments attach to your next message; then you click Proceed or reply.',
-      `Commenting on a plan feels like leaving review notes on a reconciliation. You select the line that worries you, write what you want instead, and move on. The first comment matters most. At this company, a claim over one thousand needs two approvers. Keep only one name and the second approval has nowhere to go, and nobody can show later that it happened. No file has been changed yet, so putting that right costs seconds.`,
+      'To change the plan, select a line and add a comment. The comments go with your next message. Then click Proceed or write a reply.',
+      'This is like writing review notes on a reconciliation. You select the line that worries you, write what you want instead, and go to the next line. The first comment is the most important one. At this company, a claim over one thousand needs two approvers. If the page keeps only one name, nobody can show later that a second person approved the claim. No file has changed yet, so a correction takes only seconds now.',
       {
         figure: fig(
           'window',
@@ -168,17 +168,17 @@ Add the dayjs package to read dates. {2}
 # Comment: use our own date helper, lib/dates.ts, instead.
 ? 2 comments attached: Proceed {3}`,
           [
-            'It sounds like tidying. It would lose the record of the second approver.',
-            'An add-on nobody asked for, when the project already has a file that handles dates.',
-            'Your comments ride along with your next message to the agent.',
+            'It looks like a small tidy-up. But the record of the second approver would be lost.',
+            'Nobody asked for this package. The project already has a file that handles dates.',
+            'Your comments go to the agent with your next message.',
           ],
         ),
       },
     ),
     null,
     step(
-      'The agent revises the plan: the list of approvers stays, and dates use the existing helper. Then it asks again or starts building.',
-      `Here is the revised plan. Lines with a minus are gone and lines with a plus are new. Every approver is still recorded, so the company's two-person rule still works and can still be shown. The new add-on has gone, replaced by the date helper the project already trusts. After a revision like this the agent may ask you to look again, or begin building if the change is small. One minute of review saved a very long afternoon of explaining.`,
+      'The agent changes its plan. The list of approvers stays. For dates, it will use the project’s own date helper, a file that already handles dates.',
+      "Here is the new version of the plan. A line with a minus is gone, and a line with a plus is new. Every approver is still recorded, so the company's two-person rule still works, and you can show that it does. The new package is gone, and the agent will use the project's own date helper instead. Now the agent may ask you to look again, or it may start building if the change is small. One minute of reading has saved you a long afternoon of explaining.",
       {
         figure: fig(
           'window',
@@ -193,13 +193,13 @@ Add two date boxes above the table.
 - Add the dayjs package to read dates.
 + Read dates with our own helper, lib/dates.ts. {2}
 = Plan updated from 2 comments`,
-          ['The record of who approved each claim is safe.', 'No new add-on: the agent reuses a file the project already has.'],
+          ['The page still records everyone who approved a claim.', 'There is no new package. The agent uses a file the project already has.'],
         ),
       },
     ),
     step(
-      'When the work is done, the walkthrough reports it: a summary, the changes by file, what was tested, and the exact commands and results, with screenshots of anything people see.',
-      `Treat the walkthrough as supporting documents, not as the conclusion. Read the summary first and ask whether it is what you wanted. Then go straight to what was tested. Here a command called npm test ran the project's tests, small automatic checks on the code, and you can see what came back. For a page, look at the screenshots, and at the total. A walkthrough blocks nothing. If a claim looks unproven, comment on that line and ask for proof.`,
+      'When the work is finished, you get the walkthrough. It has a summary, the changes in each file, what was tested, and the commands with their results. For a page, it also has screenshots.',
+      "The walkthrough is the agent's final report, but treat it as supporting documents, not as the conclusion. Read the summary first, and ask yourself if this is what you wanted. Then go to the part that says what was tested. Here the command npm test ran the project's tests, small automatic checks, and you can see the result. For a page, look at the screenshots, and at the total. The walkthrough does not stop the work. If something has no proof, comment on that line and ask for it.",
       {
         figure: fig(
           'window',
@@ -215,20 +215,20 @@ $ npm test
 = 20 passed, 0 failed {1}
 Browser: picked 1 to 31 March on /claims {2}
 [Screenshot: 41 claims, total 17,890] {3}`,
-          ['Exact commands and their output, not just the words tests pass.', 'A check of the real page in a browser, done by the agent.', 'A figure you can compare with one you trust.'],
+          ['You see the exact command and its result, not only the words “tests pass”.', 'The agent also checked the real page in a browser.', 'You can compare this figure with one you trust.'],
         ),
       },
     ),
     step(
-      'Match the gate to the risk. Ask for a plan on anything that changes a total or an approval; let small, reversible edits go straight through.',
-      `Planning is not free. For a typo on a button, a plan and a review are pure overhead. For a change to how a claim is added up, skipping the plan is reckless. The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent pauses for review. Whenever it writes an implementation plan, including with the plan slash command, it waits for your approval before editing. The harder a mistake is to undo, the earlier you want to see the plan.`,
+      'Ask for a plan first when the change affects a total or an approval. A small change that is easy to undo does not need one.',
+      'A plan takes time to write and to read. For a spelling mistake on a button, you do not need one. But if the agent changes how a claim is added up, it is dangerous to skip the plan. The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent stops for you. When the agent writes an implementation plan, for example after the plan command, it waits for your approval. The harder a mistake is to undo, the earlier you want to see the plan.',
       {
         figure: fig(
           'compare',
           'cards',
           'When to ask for a plan',
-          `Go straight through {1}
-Fix the typo on the Submit button.
+          `No plan needed {1}
+Correct the spelling on the Submit button.
 Make the page heading larger.
 = Quick to check, easy to undo
 = A look at the diff is enough
@@ -236,29 +236,29 @@ Make the page heading larger.
 Plan first {2}
 Change how a claim is added up.
 Change who can approve a claim.
-= Mistakes caught before any edit
-! Costs a few minutes of review`,
-          ['Small, reversible changes: a quick look at the changed lines is enough.', 'Amounts and approvals: review the plan before any file changes.'],
+= Mistakes found before any edit
+! Takes a few minutes to read`,
+          ['For a small change that is easy to undo, a quick look at the changed lines is enough.', 'For a change to amounts or approvals, read the plan before any file changes.'],
         ),
       },
     ),
   ],
   check: q(
-    'A walkthrough for a change to the claims page says "All tests pass" but shows no commands, no output and no screenshots. What do you do?',
-    ['Comment on that section and ask for the checks and their evidence', 'The walkthrough is the right place to ask for proof. A comment asks for exactly the evidence that is missing.'],
+    'A walkthrough for a change to the claims page says "All tests pass". It shows no commands, no results and no screenshots. What do you do?',
+    ['Comment on that part and ask for the checks and their results', 'A comment asks for exactly the proof that is missing.'],
     [
-      ['Accept it, since the walkthrough is the agent\u2019s official report', 'A report without evidence is a claim. The point of the walkthrough is the proof inside it.'],
-      ['Throw the work away and start again in a new conversation', 'Too drastic. The work may be fine; you only lack the evidence to know.'],
-      ['Read every changed line to rebuild the missing evidence yourself', 'Slow, and reading code still will not show you the total on the page.'],
+      ['Accept it, because the walkthrough is the agent’s official report', 'Without proof, the report only tells you what the agent says. The proof is the reason to read it.'],
+      ['Throw the work away and start again in a new conversation', 'That goes too far. The work may be fine. Only the proof is missing.'],
+      ['Read every changed line and look for the proof yourself', 'That is slow. And the code will not show you the total on the page.'],
     ],
   ),
   again: q(
-    'A walkthrough says "March agrees to the ledger". The only screenshot shows the page filtered to February. What is your next move?',
-    ['Comment and ask for the March page, with the ledger total next to it', 'The picture does not show what the sentence claims. Ask for the evidence that would.'],
+    'A walkthrough says "March agrees to the ledger". But the only screenshot shows the page filtered to February. What do you do next?',
+    ['Comment and ask to see the March page, with the ledger total next to it', 'The picture does not show what the sentence says. Ask for a picture that does.'],
     [
-      ['Accept it, because the walkthrough does include a screenshot', 'A screenshot of another month proves something else. Check that the evidence matches the claim.'],
-      ['Ask the agent whether it is sure that the two totals agree', 'It will probably say yes. You need to see both figures, not to be told again.'],
-      ['Reject the work, because the agent has clearly made a mistake', 'You do not know that yet. The filter may be fine; it is the proof that is missing.'],
+      ['Accept it, because the walkthrough does include a screenshot', 'The screenshot shows February, so it proves nothing about March. Check that the proof matches the words.'],
+      ['Ask the agent if it is sure that the two totals agree', 'It will probably say yes. You need to see both figures, not hear the same answer again.'],
+      ['Reject the work, because the agent has clearly made a mistake', 'You do not know that yet. The filter may be fine. Only the proof is missing.'],
     ],
   ),
 }
@@ -284,54 +284,54 @@ const AGENTS = `# AGENTS.md (Expense claims)
 - Put the screenshots in the walkthrough.`
 
 const l3 = {
-  transcript: `Antigravity gives you a dial for autonomy called the permission preset. In the App, Request Review is the default: the commands an agent runs stay inside a sandbox, a walled-off space limited to your workspace with no network, and anything outside it waits for your approval. On a computer that cannot run the sandbox, every command asks. Auto keeps the sandbox but lets the agent run safe, reversible commands outside it and ask about risky ones. Turbo removes the sandbox altogether. You can set a preset globally, per project or per conversation. Business accounts have different settings, so check what yours shows.
+  transcript: `In Antigravity you choose how much the agent may do alone. This setting is called a permission preset. In the App, Request Review is the normal setting. The agent's commands run in a sandbox, a closed area with only your project and no network. The agent asks you before it does anything outside the sandbox. On a computer that cannot run the sandbox, it asks before every command. Auto also uses the sandbox. It runs safe commands outside it if they are easy to undo, and asks about the risky ones. Turbo has no sandbox at all. You can choose a preset for everything, for one project or for one conversation. Business accounts have different settings, so check what yours shows.
 
-On top of the preset sit allow, ask and deny rules. Each names an action and a target, such as the start of a command or a web address. Deny beats ask, and ask beats allow, so a narrow deny rule can safely carve an exception out of a broad allow. That lets you allow everyday Git commands while keeping the push, which sends your changes towards the page people really use, in human hands. Finance teams will recognise the idea: whoever prepares the work does not also release it.
+You can add rules to the preset: allow, ask and deny. Each rule names an action and what it applies to, such as a command or a web address. Allow lets the action run. Ask means the agent must ask you first. Deny blocks it. Deny wins over ask, and ask wins over allow. So you can allow all the everyday Git commands and still deny one of them, the push. A push sends your changes to the shared copy, and the live page is built from that copy. With this rule, only a person can do that. You know this idea from finance: the person who prepares the work does not also release it.
 
-The browser agent tests web pages the way a person would. It opens the page on your own computer, clicks, types, resizes to a phone width, and reports errors with screenshots. It runs with its own context, will not type passwords or payment details, and pauses at sign-in pages for you. Approvals for pages running on your computer are given per port, the number at the end of the address, so give the full address. Point it at a practice copy with made-up claims, not at the live system.
+The browser agent tests web pages as a person would. It opens the page on your own computer, clicks, types, and makes the page as narrow as a phone. Then it reports errors and takes screenshots. It has its own context, the background facts for its job. It does not type passwords or payment details. At a sign-in page it stops and waits for you. Use a practice copy with made-up claims, not the live system. You approve each port, the number in an address such as localhost:3000. So always give the full address.
 
-Do not rely on an agent remembering last week. Write what matters down. Rules in AGENTS.md or GEMINI.md are read in every conversation; each file in a rules folder says when it applies; skills hold longer procedures loaded on demand. The learn command turns a correction into a proposed rule, written only after you approve it.
+An agent may not remember what you said last week, so write down what matters. The agent reads the rules in AGENTS.md or GEMINI.md in every conversation. You can also keep rules in a rules folder, where each file says when it applies. Skills are longer instructions, and the agent opens them only when it needs them. The learn command turns your correction into a suggested rule. It saves the rule only after you approve it.
 
-Antigravity shares the plan, act and verify loop with tools such as Claude Code, Cursor and Codex. Its emphasis is a manager surface for many agents, visual artifacts and a built-in browser. The limits are shared too: any agent can report success on broken work, or loosen a test until it passes. Your habits remain the real safety net.`,
+Other tools, such as Claude Code, Cursor and Codex, work in the same way: the agent plans, acts and checks. Antigravity gives special weight to an app for many agents, visual artifacts and a built-in browser. All these tools have the same limits. An agent can say that broken work is finished. It can also make a test easier to pass. So your own checking is what keeps the work safe.`,
   steps: [
     null,
     null,
     step(
-      'Your allow list has command(git) for everyday Git work. Your deny list has command(git push), which sends changes to the shared copy. Now the agent tries to push.',
-      `Here is a puzzle that trips people up. One rule allows every Git command, so that the agent can save its work as it goes. Another denies pushing, because a push sends the change to main, the shared copy that this company's live claims page is built from. People are approving real claims on that page today. Both rules match the command the agent wants to run. Which one wins? Commit to an answer before the next step shows you what happens.`,
+      'You allow command(git), so the agent can use Git every day. You deny command(git push), which sends changes to the shared copy. Now the agent tries to push.',
+      'Here is a question that many people get wrong. One rule allows every Git command, so that the agent can save its work. Another rule denies the push, the command that sends changes to main, the shared copy behind the live claims page. People are approving real claims on that page today. The agent now wants to push, and both rules match that command. Which rule wins? Choose your answer before the next step shows you what happens.',
       {
         predict: q(
           'The agent runs git push origin main. What happens?',
-          ['It is blocked, because deny rules win over allow rules', 'Rules are checked as deny, then ask, then allow, so a matching deny rule always wins.'],
+          ['The command is blocked, because deny rules win over allow rules', 'Antigravity checks deny rules first, then ask, then allow. If a deny rule matches, the command is blocked.'],
           [
-            ['It runs, because the broader allow rule appears first in the file', 'The order in the file does not decide. The kind of rule does.'],
-            ['It runs, because allow rules take priority for Git commands', 'No tool gets special treatment. Deny beats allow everywhere.'],
-            ['It asks you, because the two matching rules disagree', 'A clash between allow and deny is not settled by asking. Deny wins.'],
+            ['The command runs, because the allow rule comes first in the file', 'The place in the file does not matter. Only the kind of rule matters.'],
+            ['The command runs, because allow rules always win for Git commands', 'Git commands are not special. Deny wins over allow for every tool.'],
+            ['The agent asks you, because the two rules say different things', 'The agent does not ask when allow and deny both match. Deny wins.'],
           ],
         ),
       },
     ),
     step(
-      'Deny wins. Rules are checked as deny, then ask, then allow, so a narrow deny rule safely carves an exception out of a broad allow.',
-      `The push is blocked. You already work this way with payments: one person prepares, another releases. The agent can check and save its work with Git, and the step that reaches the live page stays with a person. One catch on Windows: there, rules match the exact command only, so write the deny rule as a pattern, with regex in front, as the note shows, to block every push.`,
+      'Deny wins. The deny rules are checked first, then ask, then allow. So you can allow many commands and still block one of them.',
+      'The push is blocked. You already work this way with payments: one person prepares, and another person releases. The agent can check and save its work, but only a person can send it to the live page. On Windows a rule matches only the exact command, so write it as a pattern, as the note shows. This pattern blocks every kind of push.',
       {
         figure: fig(
           'window',
           'terminal',
-          'Agent stream',
+          'What the agent did',
           `~ Running git status
 ~ Running git add app/claims lib/api
 ~ Running git commit -m "Add date filter" {1}
 ~ Running git push origin main
 ! Not allowed: matches a deny rule {2}
 # The branch is ready. Please review it and push it yourself. {3}`,
-          ['Checking and saving work runs under the broad allow rule.', 'The narrow deny rule wins. On Windows, write it as command(regex:git push.*).', 'The agent prepares, and a person releases.'],
+          ['The allow rule lets the agent check and save its work.', 'The deny rule wins. On Windows, write it as a pattern: command(regex:git push.*).', 'The agent prepares the work, and a person releases it.'],
         ),
       },
     ),
     step(
-      'The browser agent tests web pages like a person: it opens the page on your computer, clicks, types, resizes to a phone width, and reports errors with screenshots.',
-      `Automatic tests cannot see a total that is cut off at the edge of a screen. The browser agent can. Describe the check in the App, or use the browser slash command. It works in its own tab. It will not type passwords or payment details, and at a sign-in page it pauses for you. Localhost means a page running on your own computer, here with made-up claims. Approval is given per port, the number at the end of the address, so give the full address.`,
+      'The browser agent tests a web page as a person would. It opens the page, clicks, types and makes it as narrow as a phone. Then it reports errors with screenshots.',
+      'Automatic tests cannot see that a total is cut off at the edge of the screen. The browser agent can, because it opens the page as a person would. In the App, describe the check you want, or start with the browser command. It works in its own tab. It does not type passwords or payment details, and at a sign-in page it waits. Localhost means a page on your own computer, here with made-up claims. You approve each port, the number in the address, so give the full one.',
       {
         figure: fig(
           'window',
@@ -344,36 +344,36 @@ Antigravity shares the plan, act and verify loop with tools such as Claude Code,
 ! The total is cut off at the right edge: 17,89 {3}
 # Screenshot saved as an artifact`,
           [
-            'A real check of the running page, not only of the code behind it.',
-            'About the width of a phone, where a manager may approve a claim.',
-            'A missing digit is worse than a missing total: it still looks like a figure.',
+            'This checks the real page, not only the code behind it.',
+            'This is about as wide as a phone. A manager may approve a claim on one.',
+            'A cut-off number is worse than no number, because it still looks like a real total.',
           ],
         ),
       },
     ),
     step(
-      'Write down what the agent should keep: rules in AGENTS.md or a rules folder, skills for longer procedures. The learn command turns a correction into a proposed rule.',
-      `Do not rely on an agent remembering last month's conversation. Write down what matters, as you would in the notes for whoever covers the close when you are away. The project rules file is read in every conversation, so put your commands, the way the team does things and the evidence you expect there. Skills hold longer procedures the agent loads only when needed. When you correct the agent, the learn slash command proposes a rule from that correction and writes nothing until you approve.`,
+      'Write down what the agent must remember. Put rules in AGENTS.md or a rules folder, and longer instructions in skills. The learn command turns a correction into a suggested rule.',
+      'An agent may not remember what you said last month. So write down what matters, as you would for the person who covers the close when you are away. The agent reads the rules file in every conversation: your commands, your way of working and the proof you expect. Skills are longer instructions, and the agent opens them only when it needs them. When you correct the agent, the learn command suggests a rule and saves it only after you approve it.',
       { code: AGENTS, labelA: 'AGENTS.md' },
     ),
     null,
   ],
   check: q(
-    'An agent keeps rounding each line before it adds up a claim, despite your corrections in three separate conversations. What is the most durable fix?',
-    ['Add a rule to AGENTS.md, or let the learn command propose one', 'Rules in AGENTS.md are read in every conversation, so the correction stops depending on anyone remembering it.'],
+    'An agent keeps rounding each line before it adds up a claim. You have corrected it in three separate conversations. What is the best way to stop this for good?',
+    ['Add a rule to AGENTS.md, or let the learn command suggest one', 'The agent reads AGENTS.md in every conversation. Nobody has to remember the correction.'],
     [
-      ['Repeat the correction at the start of every new conversation', 'It works until someone forgets. A written rule does the remembering for you.'],
-      ['Switch to Turbo so the agent finishes before it rounds the lines', 'Turbo removes safety checks. It does nothing to change what the agent chooses to do.'],
-      ['Deny every npm command so that the tests can never be run at all', 'Then nothing gets checked, and the agent still does not know how you want totals added.'],
+      ['Repeat the correction at the start of every new conversation', 'This works until someone forgets. A written rule is there every time.'],
+      ['Use Turbo, so the agent finishes before it rounds the lines', 'Turbo removes the sandbox and its safety. It does not change what the agent chooses to do.'],
+      ['Deny every npm command, so that the tests can never run', 'Then nobody checks the work. And the agent still does not know how you want totals to be added up.'],
     ],
   ),
   again: q(
     'On Monday you told an agent to show credits in brackets. On Thursday, in a new conversation, it showed them with a minus sign. Why?',
-    ['The correction was never written into a file the agent reads every time', 'A chat message steers one conversation. A rule in AGENTS.md is read in all of them.'],
+    ['The correction was never written in a file the agent reads every time', 'A chat message guides one conversation. A rule in AGENTS.md is read in every conversation.'],
     [
-      ['The agent was running under the wrong permission preset that day', 'Presets decide what an agent may do without asking. They do not carry the way your team does things.'],
-      ['The agent needs to be corrected three times before it learns', 'There is no count. It keeps what is written down, not what was said last week.'],
-      ['The plan was approved too quickly, so the agent skipped the rule', 'There was no rule to skip. Nobody had written it down.'],
+      ['The agent was using the wrong permission preset on that day', 'A preset decides what the agent may do without asking. It does not store the way your team works.'],
+      ['The agent must be corrected three times before it learns', 'The number of times does not matter. Only what is written down stays for the next conversation.'],
+      ['You approved the plan too quickly, so the agent skipped the rule', 'There was no rule to skip, because nobody had written one.'],
     ],
   ),
 }
@@ -387,21 +387,21 @@ const worked = workedFor('finance')
 const practice = [
   taskFor('finance'),
   write(
-    'The accounts payable team wants a Status filter (Waiting, Approved, Rejected) on the internal Invoices page. Write the task you would give an Antigravity agent. Include the goal, the checks that mean it is done, the scope of what may change, and what you want to review.',
+    'The accounts payable team wants a Status filter (Waiting, Approved, Rejected) on the internal Invoices page. Write the task you would give an Antigravity agent. Say the goal and how you will check that it is done. Say the scope: what may change and what must not. Then say what you want to see.',
     'Make the invoices page better with a status thing.',
     [
       ['States a clear goal for the people who use it', ['goal', 'so that', 'the team can', 'finance can', 'accounts payable can', 'staff can', 'users can', 'people can', 'should be able to', 'can filter', 'can see', 'i want', 'we need', 'add a', 'add the', 'build a', 'implement']],
       ['Says how you will know it is done', ['done when', 'acceptance', 'definition of done', 'success means', 'verify that', 'check that', 'test that', 'it is done', 'passes when', 'must pass', 'tests pass', 'matches', 'should show', 'finished when', 'agrees to']],
       ['Sets the scope: what may change and what must not', ['only change', 'only touch', 'only edit', 'do not change', "don't change", 'do not touch', "don't touch", 'leave ', 'out of scope', 'must not', 'nothing else', 'without changing', 'no new', 'keep the', 'change nothing else', 'scope']],
-      ['Asks for a plan or other artifact to review', ['plan', 'walkthrough', 'screenshot', 'recording', 'artifact']],
+      ['Asks for a plan or another artifact to check', ['plan', 'walkthrough', 'screenshot', 'recording', 'artifact']],
     ],
     `Goal: add a Status filter (Waiting, Approved, Rejected) to the Invoices page so that accounts payable can see one status at a time.
 Scope: only change app/invoices/page.tsx and lib/api/invoices.ts. Do not change any amount, any status or who can approve, and do not add new packages.
 Done when: npm test passes with new tests for each status; in the browser, the count and total for the three statuses add up to the count and total with no filter; the filter stays in the page address; the full total can be read at 390px.
 Show me an implementation plan before you edit anything, and finish with a walkthrough that includes screenshots at 1280px and 390px.`,
     {
-      hints: ['Imagine a new colleague receiving this message. What would they need to ask you before starting?', 'Cover four things: the goal for the team, the limits, a total or count you can agree, and the plan or walkthrough you want to see.'],
-      explain: `A strong brief gives the agent a target (the goal, in terms of the team), a boundary (what may change and what must stay put, such as amounts and approvals), a finish line (checks it can run, including totals that must agree) and a checkpoint for you (a plan before edits, a walkthrough with evidence after). The starter has none of these, so the agent would have to guess them all.`,
+      hints: ['Imagine that a new colleague gets this message. What would they need to ask you before they start?', 'Write four things. Say the goal for the team, and what must not change. Say which total or count must agree. Then ask for the plan or walkthrough you want to see.'],
+      explain: 'A strong brief has four parts. The goal says what the team should be able to do. The scope says what may change and what must not, such as amounts and approvals. The checks say when the work is done, and some of them are totals that must agree. The last part says what you want to see: a plan first, then a walkthrough with proof. The first message had none of these, so the agent would have to guess them all.',
     },
   ),
 ]
@@ -452,69 +452,69 @@ const scenario = {
 
 export default edition({
   sector: 'finance',
-  summary: 'Learn to hand real work to agents in Google Antigravity, through internal finance pages such as expense claims and invoices, and stay sure of the result: brief them well, steer them through plans, set safe permissions and check their work through artifacts and the browser agent.',
+  summary: 'Learn to give real work to AI agents in Google Antigravity and to be sure of the result. The examples are internal finance pages, such as expense claims and invoices. You will write clear tasks, comment on plans and set safe permissions. You will check the work with artifacts and the browser agent.',
   hook: hookFor('antigravity', 'finance'),
   lessons: [l1, l2, l3],
   worked,
   practice,
   scenario,
   overview: {
-    title: 'Agents that show their work, in finance',
+    title: 'Agents that show you proof, in finance',
     lines: [
-      ['A', `So the big idea with Antigravity is agent-first. What does that change for someone in finance who already uses an AI assistant?`],
-      ['B', `It changes who does the typing. With a chat assistant, you ask, it answers, you paste. Here you hand over a whole task, say a change to the expense claims page. The agent reads the code, writes a plan, edits files, runs the tests, even opens the page in a browser.`],
-      ['A', `Which sounds great until it tells you it's done and it isn't.`],
-      ['B', `Right, and that's the story that opens the module. Someone asks an agent to stop an error on the approval page. It says all tests pass, and the error is gone. So is the step that asks for a second approver. They find out at month end, with six large claims and one name on each.`],
-      ['A', `Ouch. So how does Antigravity deal with that?`],
-      ['B', `With what it calls artifacts. Instead of a giant log, the agent leaves things you can actually review. A plan before it touches anything. The exact lines it changed. Screenshots of the page. And a walkthrough at the end that lists the commands it ran and what came back.`],
+      ['A', 'So the big idea with Antigravity is called agent-first. What does that change for someone in finance who already uses an AI chat?'],
+      ['B', 'It changes who does the work. With a chat assistant, you ask, it answers, and you paste the answer in. Here you give the agent a whole task, for example a change to the expense claims page. It reads the code, writes a plan, edits files and runs the tests. It can even open the page in a browser.'],
+      ['A', "That sounds great, until the agent says it's done and it isn't."],
+      ['B', 'Yes, and the module starts with a story like that. Someone asks an agent to stop an error on the approval page. It says all tests pass, and the error is gone. But the step that asks for a second approver is gone too. The team finds out at month end. Six large claims have only one name on them.'],
+      ['A', "That's bad. So how does Antigravity help with that?"],
+      ['B', 'With artifacts. An artifact is a document the agent makes so that you can check its work. You get a plan before it changes anything. You get a list of the exact lines it changed, and pictures of the page. At the end you get a walkthrough, a report with the commands it ran and their results.'],
       ['A', `I like that the plan comes first. Can you really change it?`],
-      ['B', `You can. You highlight a line and comment, like a review note. In the module, the plan quietly keeps one approver's name instead of a list. It sounds like tidying. One comment, and it's gone before a single file changes.`],
-      ['A', `That's the cheapest fix you'll ever make.`],
-      ['B', `Exactly. You'd rather question a journal before it's posted than after.`],
+      ['B', "You can. You select a line and write a comment, like a review note. In the module, the plan keeps only one approver's name, not a list. It looks like a small tidy-up. You write one comment, and that change is gone before the agent edits a single file."],
+      ['A', 'And that takes a minute, not a day.'],
+      ['B', "Exactly. It's better to question a journal before it's posted than after."],
       ['A', `And the walkthrough at the end, is that my sign-off?`],
-      ['B', `No, it's your supporting documents. It doesn't block anything, and you still have to read it. In the worked example it all looks fine. Twenty tests passed, a tidy total for March. But it's more than six thousand short of the ledger.`],
-      ['A', `Let me guess. The last day of the month.`],
-      ['B', `You've done a close. The filter stopped at midnight as the thirty first began, and that's the day everyone sends their claims in. None of the test data fell on a last day. So agree the page to something independent. Then ask for a fix, plus a test that fails first.`],
-      ['A', `And not a fix that just nudges the total.`],
-      ['B', `Never. Say it in the brief. No amount changes to make things agree.`],
-      ['A', `Let's talk safety. How much can these agents do without asking?`],
-      ['B', `That's the permission preset. In the desktop app, Request Review is the default. Commands run in a sandbox, walled off from the network and the rest of your computer, and anything outside it asks you. Auto lets the agent judge more for itself. Turbo takes the walls down.`],
-      ['A', `And I'm guessing people get tired of clicking Allow.`],
-      ['B', `They do, like an approver with two hundred items in the queue. So you allow the boring, safe commands, like running the tests, and you deny things like sending changes to the live page. Deny always wins. The agent prepares, a person releases.`],
-      ['A', `What about mistakes the agent keeps repeating?`],
-      ['B', `Write them down. The project rules file is read in every conversation. And there's a learn command that turns a correction into a proposed rule, which it only saves once you approve it.`],
-      ['A', `So the takeaway is: brief clearly, comment early, and trust evidence, not promises.`],
-      ['B', `And make every correction count once, by writing it down before the next month end.`],
+      ['B', "No, think of it as your supporting documents. It doesn't stop anything, so you have to read it with care. In the worked example everything looks fine. Twenty tests pass, and there's a clear total for March. But that total is more than six thousand below the ledger."],
+      ['A', 'I can guess. The last day of the month.'],
+      ['B', "Yes, you've done a close before. The filter stopped at midnight, when the thirty-first began. And that's the day most claims come in. The test data had no claim on the last day. So compare the page with something the agent didn't make. Then ask for a fix and a new test. The new test should fail before the fix."],
+      ['A', "And the agent shouldn't just change a number until the total is right."],
+      ['B', 'Never. Say it in the brief: do not change any amount to make the totals agree.'],
+      ['A', "Let's talk about safety. How much can these agents do without asking?"],
+      ['B', "You decide that with the permission preset. In the App, the normal one is Request Review. The agent's commands run in a sandbox. That's a closed area with only your project and no network. If the agent wants to do something outside it, it asks you. Auto asks you less often. Turbo has no sandbox at all."],
+      ['A', 'I guess people get tired of clicking Allow.'],
+      ['B', 'They do, like an approver with two hundred items waiting. After a while, they stop reading. So allow the safe commands, like running the tests. And deny the dangerous ones, like sending changes to the live page. Deny always wins. The agent prepares, and a person releases.'],
+      ['A', 'What about mistakes the agent makes again and again?'],
+      ['B', "Write the correction down. The agent reads the project's rules file in every conversation. There's also a learn command. It turns your correction into a suggested rule, and saves it only after you approve it."],
+      ['A', 'So write a clear task, comment early, and ask for proof.'],
+      ['B', 'Yes. And when you correct the agent, save it as a rule, before the next month end.'],
     ],
   },
 
   /* ───────── The learner's own world ───────── */
   transfer: q(
-    'A finance team asked an agent to "stop the error on the approval page". The error stopped, but the agent had also removed the step that asks for a second approver on large claims. Which line in the request would have shown that in time?',
-    ['Send a large claim through and show me that it still asks for two people.', 'It names the thing that must not change and asks to see it working. A missing step is obvious at once.'],
+    'A finance team asked an agent to "stop the error on the approval page". The error stopped. But the agent had also removed the step that asks for a second approver on large claims. Which extra line in the request would have shown that in time?',
+    ['Send a large claim through, and show me that it still asks for two people.', 'It names the thing that must not change, and it asks to see it working. If the step is missing, you see it at once.'],
     [
-      ['Make sure that the error is really gone before you tell me it is done.', 'It was gone. The request needed to protect what else the page does, not ask harder for the same thing.'],
-      ['Run all of the tests twice, so that we can be sure about the result.', 'They would have passed twice. No test was looking at the second approver.'],
-      ['Please take extra care, because this page deals with people\u2019s money.', 'True, but care is not evidence. Nothing here would have brought the missing step to light.'],
+      ['Make sure that the error is really gone before you say it is done.', 'The error was gone. This line says nothing about the other things the page must still do.'],
+      ['Run all of the tests twice, so that we can be really sure.', 'The tests would pass twice. No test checked the second approver.'],
+      ['Please take extra care, because this page deals with people\u2019s money.', 'That is true, but being careful is not proof. Nobody would have seen that the step was missing.'],
     ],
   ),
   own: write(
-    'Think of one internal page, form or list your finance team uses, such as claims, invoices or a month-end checklist. Write the task you would give an Antigravity agent to improve one thing about it. Leave out names, client details and account numbers.',
+    'Think of one internal page, form or list your finance team uses, such as claims, invoices or a month-end checklist. Write a task for an Antigravity agent to improve one thing in it. Leave out names, client details and account numbers.',
     'Goal:\nWhat must not change:\nDone when:\nShow me:',
     [
       ['Says what the team should be able to do', ['can ', 'so that', 'should', 'need', 'want', 'add ', 'make ', 'let ', 'fix ', 'create', 'build', 'see ', 'find ', 'filter', 'sort ']],
-      ['Rules something out', ['do not', "don't", 'never', 'only ', 'keep ', 'leave ', 'nothing else', 'without', 'stays', 'stay ', 'same as now', 'no new', 'ask me']],
+      ['Says what must not change', ['do not', "don't", 'never', 'only ', 'keep ', 'leave ', 'nothing else', 'without', 'stays', 'stay ', 'same as now', 'no new', 'ask me']],
       ['Has a check you could do yourself', ['match', 'agree', 'add up', 'count', 'total', 'ledger', 'same as', 'compare', 'every ', 'all ', 'shows', 'phone', 'browser', 'test', 'opens', 'appears', 'equal', 'zero']],
-      ['Asks for something to review', ['plan', 'walkthrough', 'screenshot', 'recording', 'evidence', 'list of changes', 'diff', 'what you changed']],
+      ['Asks to see something, such as a plan or a screenshot', ['plan', 'walkthrough', 'screenshot', 'recording', 'evidence', 'proof', 'list of changes', 'diff', 'what you changed']],
     ],
     'Goal: the team can see which month-end tasks are still open, without asking each person.\nWhat must not change: who can mark a task as done, and the date it was marked. Only the list may change.\nDone when: the open and finished tasks add up to the full number on the checklist, and tasks due on the last day of the month appear.\nShow me: a plan before you edit anything, then a walkthrough with a screenshot of the list for last month.',
-    { explain: 'The first line is the goal, the second is the scope, the third is a check that has to agree, and the last asks for evidence instead of a promise.' },
+    { explain: 'The first line is the goal. The second is the scope. The third is a check with numbers that must agree. The last one asks for proof, not a promise.' },
   ),
   ask: [
-    answer('Can it approve claims or payments?', 'Keep that with a person. In this module the agent changes the page, and people approve what goes through it. Say in the brief that approvals must not change, then look for it in the plan and try a claim over the limit yourself.', ['approve claims', 'approve claim', 'approve payments', 'approve payment', 'approve invoices', 'make payments', 'pay suppliers', 'release payments', 'approver', 'approvers', 'second approver', 'approval limit'], [2, 3]),
-    answer('Can I use our real claims or supplier data?', 'Build and test with made-up figures on a copy of the page. Real claims hold names and amounts, and supplier records hold bank details. Whether a tool may see them is for your organisation to decide, so ask before you connect anything real.', ['real claims', 'real data', 'supplier data', 'client data', 'client information', 'bank details', 'live data', 'confidential', 'sensitive', 'privacy', 'account numbers', 'test data'], [3, 5]),
-    answer('How do I check a total on the page?', 'Agree it to something the agent did not produce, such as the ledger for the same dates. If there is a difference, look at the edges first: the last day of the month is a common gap. Ask for the cause, never for an adjustment.', ['total', 'totals', 'check total', 'ledger', 'reconcile', 'reconciliation', 'does not agree', 'doesnt agree', 'difference', 'add up', 'month end', 'last day'], [2, 6]),
-    answer('Is it safe to change a page during the close?', 'The module gives you the tools to decide. Work on a separate copy, keep git push on the deny list so nothing reaches the live page by itself, and let a person choose when a change goes out. A small wait is often cheaper than a surprise at month end.', ['during close', 'close', 'closing', 'busy period', 'year end', 'change live page', 'live system'], [3, 4]),
-    answer('Can I keep the plan and walkthrough for the auditors?', 'They show what was asked, what you commented on, what was tested and what came back, so they are useful to keep. Whether they count as audit evidence is for your own organisation and its auditors to say.', ['audit', 'auditor', 'auditors', 'audit trail', 'keep records', 'record keeping', 'documentation', 'sox', 'compliance'], [2, 1]),
+    answer('Can it approve claims or payments?', 'Leave that to a person. In this module the agent changes the page, and people approve the claims. Say in the brief that approvals must not change. Then look for this in the plan, and try a made-up claim over the limit yourself.', ['approve claims', 'approve claim', 'approve payments', 'approve payment', 'approve invoices', 'make payments', 'pay suppliers', 'release payments', 'approver', 'approvers', 'second approver', 'approval limit'], [2, 3]),
+    answer('Can I use our real claims or supplier data?', 'Build and test with made-up figures on a copy of the page. Real claims hold names and amounts, and supplier records hold bank details. Your organisation decides which tools may see them. So ask before you connect anything real.', ['real claims', 'real data', 'supplier data', 'client data', 'client information', 'bank details', 'live data', 'confidential', 'sensitive', 'privacy', 'account numbers', 'test data'], [3, 5]),
+    answer('How do I check a total on the page?', 'Agree it to something the agent did not make, such as the ledger for the same dates. If the two figures are different, look at the first and last day first. The last day of the month is often missing. Ask the agent to find the cause. Never ask it to adjust the amount.', ['total', 'totals', 'check total', 'ledger', 'reconcile', 'reconciliation', 'does not agree', 'doesnt agree', 'difference', 'add up', 'month end', 'last day'], [2, 6]),
+    answer('Is it safe to change a page during the close?', 'Your team decides that, and this module shows you how to lower the risk. Work on a separate copy. Keep git push on the deny list, so the agent cannot send anything to the live page. A person chooses when a change goes out. A short wait is often better than a problem at month end.', ['during close', 'close', 'closing', 'busy period', 'year end', 'change live page', 'live system'], [3, 4]),
+    answer('Can I keep the plan and walkthrough for the auditors?', 'Yes, they are useful to keep. They show what you asked for, what you commented on, what was tested and the results. But your organisation and its auditors decide if they count as audit evidence.', ['audit', 'auditor', 'auditors', 'audit trail', 'keep records', 'record keeping', 'documentation', 'sox', 'compliance'], [2, 1]),
   ],
 })

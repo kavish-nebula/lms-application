@@ -13,8 +13,8 @@ export default await inField('health', general, {
       ],
       lit: [1, 2],
       notes: [
-        ['users', 'Is that how your clinic works?', 'at six in the morning, one person off sick', 'rust', 4],
-        ['eye', 'A plan is where you catch that', 'it should warn, not refuse', 'teal', 5],
+        ['users', 'Is that how your clinic works?', 'at six in the morning, with one person off sick', 'rust', 4],
+        ['eye', 'Find it in the plan', 'before any code: warn, do not refuse', 'teal', 5],
       ],
     },
   },
@@ -33,9 +33,9 @@ export default await inField('health', general, {
       ],
       when: [1, 2, 3],
       cards: [
-        ['users', 'For a bank nurse', 'on their first shift', 'teal', 0],
-        ['cross', 'Not a tour', 'only what they can’t guess', 'rust', 0.55],
-        ['clock', 'Keep it short', 'every line costs attention', 'plum', 4],
+        ['users', 'Like a note', 'for a new bank nurse', 'teal', 0],
+        ['cross', 'Not everything', 'only what they cannot guess', 'rust', 0.55],
+        ['clock', 'Keep it short', 'Claude reads it for every job', 'plum', 4],
       ],
     },
   },
@@ -57,14 +57,14 @@ export default await inField('health', general, {
       askAt: [0, 1, 1.3],
       when: [1.6, 2.1, 2.35, 2.65],
       test: 'a night, then a late',
-      fix: ['It reads the error and fixes it, before telling you', 3],
+      fix: ['Claude reads the error and fixes it first', 3],
       more: null,
     },
   },
   7: {
     data: {
       to: 'Rewind to: "colour each kind of shift"',
-      try: 'coloured shifts, for one',
+      try: 'try coloured shifts, go back if they are hard to read',
     },
   },
 })

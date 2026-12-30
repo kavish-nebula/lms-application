@@ -29,6 +29,7 @@ import {
 } from '@/lib/library/types'
 import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromStyles, stagesOf } from '@/lib/library/rules'
 import { judge } from '@/lib/library/guide'
+import { withoutNotes } from '@/lib/library/figure'
 import { SECTORS, SECTOR_LABEL, isSector, sectorOf } from '@/lib/library/sectors'
 import { looksPrivate } from '@/lib/library/private'
 import { learners, type LearnerRecord } from '@/lib/server/store'
@@ -109,6 +110,9 @@ function publicItem(lid: string, stepId: string, it: ItemDoc, seed: string): Pub
     hintCount: hintsOf(it).length,
   }
 }
+
+/** A quiz or pre-check question: its picture comes without the notes that explain it. */
+const testItem = (it: ItemDoc): ItemDoc => (it.figure ? { ...it, figure: withoutNotes(it.figure) } : it)
 
 /** "Title, https://address" (or just the address) as a link. */
 function sourceOf(line: string): { title: string; url: string } | null {
@@ -237,12 +241,12 @@ function publicModule(lid: string, src: Src, lm: LearnerModule, goal: string): P
       stepId: s('quiz'),
       passPct: doc.quiz.passPct,
       // a new attempt gets the next question set, in a fresh order
-      questions: (doc.quiz.variants[variant] ?? []).map((it) => publicItem(lid, s('quiz', it.key), it, `q${lm.progress.quiz.length}`)),
+      questions: (doc.quiz.variants[variant] ?? []).map((it) => publicItem(lid, s('quiz', it.key), testItem(it), `q${lm.progress.quiz.length}`)),
       variant,
       variants: Math.max(1, doc.quiz.variants.length),
     },
     plan: doc.concept.videos.length > 0 && doc.concept.videos.every((v) => v.recap.length > 0 && aboutLesson(doc, v.key).length >= 2),
-    precheck: precheckOpen ? { stepId: s('precheck'), passPct: doc.quiz.passPct, questions: doc.precheck.map((it) => publicItem(lid, s('precheck', it.key), it, 'pc')) } : null,
+    precheck: precheckOpen ? { stepId: s('precheck'), passPct: doc.quiz.passPct, questions: doc.precheck.map((it) => publicItem(lid, s('precheck', it.key), testItem(it), 'pc')) } : null,
     cheatSheet: doc.cheatSheet.filter((p) => p.trim()),
     overview: (() => {
       const ov = doc.overview

@@ -2,7 +2,7 @@ import { hook } from './words.mjs'
 import { opens, shortcut } from './hook-scenes.mjs'
 
 export default hook({
-  title: ['An hour a week,', 'one easy shortcut'],
+  title: ['An hour a week,', 'one easy answer?'],
   icon: 'unlock',
   slides: [
     {
@@ -29,14 +29,14 @@ export default hook({
       },
     },
     {
-      chapter: 'The offer', hue: 'sand', head: ['A colleague offers', 'a shortcut'],
+      chapter: 'The offer', hue: 'sand', head: ['A colleague offers', 'a quick way'],
       data: { offer: ['Just use my admin password.', 'Then the AI can read the complaints itself.'], key: 'An admin password' },
       scene: shortcut,
     },
     {
       chapter: 'The problem', hue: 'rust', head: ['One password', 'opens everything'],
       data: {
-        key: 'Admin password', point: 'All of it, <b>within the AI’s reach</b>',
+        key: 'Admin password', point: 'The AI could <b>do all of this</b>',
         doors: [['check', 'Read the complaints', 'all that Sam needs', 1], ['users', 'Every customer', 'name, address and phone', 2], ['code', 'Change any record', 'without asking', 3], ['cross', 'Delete any record', 'without asking', 3.4]],
       },
       scene: opens,

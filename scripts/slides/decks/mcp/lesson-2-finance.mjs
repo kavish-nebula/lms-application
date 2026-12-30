@@ -22,7 +22,7 @@ export default await inField('finance', general, {
         '  "annotations": { "readOnlyHint": true } }',
       ],
       lit: [[1, 4], [5, 7]],
-      about: ['eye', 'The description', 'what, when, and its limits', 'teal', 2],
+      about: ['eye', 'The description', 'what, when, and the limits', 'teal', 2],
       input: ['search', '25 rows at most', 'but the total covers them all', 'sand', 3],
     },
   },
@@ -48,7 +48,7 @@ export default await inField('finance', general, {
         '     To find invoices by supplier,',
         '     use search_invoices with query.",',
       ],
-      next: ['Like someone new:', 'say what to try instead'],
+      next: ['Think of someone new:', 'say what to try instead'],
     },
   },
   7: {

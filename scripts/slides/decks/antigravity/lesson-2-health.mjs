@@ -17,7 +17,7 @@ export default await inField('health', general, {
         '- npm test. Open /swaps, pick 3 to 9 March',
       ],
       when: { goal: 1, check: 2, one: 4, two: 6, neither: 7 },
-      one: ['Only open or closed?', 'then where does “waiting” go?'],
+      one: ['Only open or closed?', 'what happens to “waiting”?'],
     },
   },
   3: {
@@ -28,7 +28,7 @@ export default await inField('health', general, {
         ['eye', 'Select the line', 'and write what you want', 'teal', 1],
         ['users', 'The rule at this clinic', 'the nurse in charge approves', 'plum', 3],
         ['bell', 'Waiting, shown as closed', 'everybody thinks it is covered', 'rust', 4],
-        ['clock', 'Put right in seconds', 'no file has changed yet', 'plum', 5],
+        ['clock', 'It takes seconds now', 'no file has changed yet', 'plum', 5],
       ],
     },
   },
@@ -48,8 +48,8 @@ export default await inField('health', general, {
         '+ Read dates with our own lib/dates.ts',
         '= Plan updated from 2 comments',
       ],
-      one: ['Waiting still shows', 'so the rota page is right'],
-      gain: 'saved a very awkward weekend',
+      one: ['Waiting still shows', 'staff can trust the rota page'],
+      gain: 'saves a problem at the weekend',
     },
   },
   6: {
@@ -69,7 +69,7 @@ export default await inField('health', general, {
   },
   7: {
     data: {
-      small: ['A typo on the Offer shift button', 'A larger page heading'],
+      small: ['Spelling on the Offer shift button', 'A larger page heading'],
       big: ['Who can approve a swap', 'Data that the rota page reads'],
     },
   },

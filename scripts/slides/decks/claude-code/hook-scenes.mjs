@@ -11,7 +11,7 @@ export function inherited(A, d) {
 
 export function offer(A, d) {
   A.card({ x: 140, y: 335, w: 800, h: 160, icon: 'chat', title: '“Use Claude Code.”', text: 'done in ten minutes, one colleague says', tone: 'teal', at: 0 })
-  A.card({ x: 980, y: 335, w: 800, h: 160, icon: 'bell', title: 'Another colleague winces', text: 'they remember last month', tone: 'rust', at: 3 })
+  A.card({ x: 980, y: 335, w: 800, h: 160, icon: 'bell', title: 'Another colleague is worried', text: 'they remember last month', tone: 'rust', at: 3 })
   const svg = A.svgLayer(A.stage)
   A.card({ x: 140, y: 560, w: 520, h: 300, center: true, icon: 'robot', title: 'Claude Code', text: 'an AI agent, inside your project', tone: 'plum', fill: true, at: 1 })
   d.can.forEach(([icon, title], i) => {
@@ -28,7 +28,7 @@ export function offer(A, d) {
 export function lastMonth(A, d) {
   const claim = A.card({ x: 140, y: 335, w: 800, h: 165, icon: 'robot', title: '“Finished. All tests pass.”', text: 'the agent’s own words', tone: 'slate', at: 0 })
   A.mark(claim, { at: 1.4, kind: 'cross' })
-  A.card({ x: 980, y: 335, w: 800, h: 165, icon: 'search', title: 'Tests it had run: none', text: 'nobody had asked to see them', tone: 'rust', at: 1 })
+  A.card({ x: 980, y: 335, w: 800, h: 165, icon: 'search', title: 'Tests it had run: none', text: 'nobody had asked for proof', tone: 'rust', at: 1 })
   A.card({ x: 140, y: 540, w: 800, h: 220, icon: d.broke[0], title: d.broke[1], text: d.broke[2], tone: 'rust', at: 2 })
   A.card({ x: 980, y: 540, w: 800, h: 220, icon: d.also[0], title: d.also[1], text: d.also[2], tone: 'rust', at: 3 })
   A.badge(d.now, { y: 838, at: 4 })

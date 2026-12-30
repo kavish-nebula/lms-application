@@ -729,6 +729,7 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
                 <T s={q.prompt} as="span" className="cx-prompt" />
               </span>
             </legend>
+            {q.figure ? <Figure f={q.figure} /> : null}
             <Options name={q.stepId} item={q} pick={answers[q.stepId] ?? null} setPick={(id) => setAnswers((a) => ({ ...a, [q.stepId]: id }))} disabled={s.busy} />
           </fieldset>
         </Rise>

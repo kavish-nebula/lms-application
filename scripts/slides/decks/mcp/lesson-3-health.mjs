@@ -14,8 +14,8 @@ export default await inField('health', general, {
       env: ['STOCK_DB_URL', 'STOCK_RO_URL'],
       cards: [
         ['users', 'Shared by the team', 'in the project folder', 'teal', 0],
-        ['check', 'No password in it', 'anyone may read this file', 'green', 1],
-        ['lock', 'Filled in for you', 'from your own computer', 'sand', 2],
+        ['check', 'No password in it', 'many people can read this file', 'green', 1],
+        ['lock', 'A placeholder', 'your own computer fills it in', 'sand', 2],
         ['eye', 'Each person approves', 'before a server is used', 'plum', 4],
       ],
       point: ['The same rule: <b>no logins on sticky notes</b>', 3],
@@ -27,28 +27,28 @@ export default await inField('health', general, {
       scopes: [['See your shifts', 1], ['Ask for cover', 1], ['Open staff files', 0]],
       cards: [
         ['users', 'Your own name', 'the history shows who did what', 'green', 2.4],
-        ['code', 'Start it with /mcp', 'tokens are kept and refreshed for you', 'slate', 3],
+        ['code', 'Start it with /mcp', 'Claude Code keeps the tokens for you', 'slate', 3],
       ],
     },
   },
   4: {
     data: {
       note: 'in a supplier’s message',
-      broad: 'it reaches patient records',
+      broad: 'it opens patient records',
     },
   },
   5: {
     data: {
       name: 'delete_shifts',
       about: 'Tidy up old shifts',
-      extra: 'Found out when nobody turns up',
+      extra: 'You find out when nobody comes',
     },
   },
   6: {
     data: {
-      bad: ['A server found on a list', 'A shared admin login', 'Every tool approved for good'],
-      good: ['It can read the stock, nothing else', 'A token with narrow access', 'Permission rules in your host'],
-      point: ['A locked door, <b>and no patient records behind it</b>', 3],
+      bad: ['A server found on a list', 'One shared admin login', 'Every tool allowed for ever'],
+      good: ['Read access to stock only', 'A token that opens little', 'Permission rules in the app'],
+      point: ['A trick <b>cannot reach the patient records</b>', 3],
     },
   },
   7: {
@@ -57,7 +57,7 @@ export default await inField('health', general, {
       allow: ['stock__search_stock', 'stock__get_item'],
       ask: 'rota__request_cover',
       deny: 'rota__delete_shift',
-      cards: ['reading the stock list', 'before a colleague’s phone rings', 'removing a shift'],
+      cards: ['reading the stock list', 'before it writes to a colleague', 'removing a shift'],
       when: { ask: 2, deny: 2.6, start: 3 },
     },
   },

@@ -11,7 +11,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Between patients, you hand over the follow-up list',
-        say: `The reminder calls start at five o'clock today, and the clinic's follow-up list is behind. Some patients are overdue, and have no new appointment. You have a full clinic, so before your next patient you hand the list to an AI agent. An agent does not only answer questions. It can open the list and change it.`,
+        say: "The reminder calls start at five o'clock today, and the clinic's follow-up list is not up to date. Some patients are overdue and have no new appointment. You have many patients today, so before the next one you give the list to an AI agent. An agent does not only answer questions. It can open the list and change it by itself.",
         nodes: [0, 1, 2],
         notes: [0, 1, 4],
         figure: {
@@ -25,7 +25,7 @@ const deck = {
       {
         kick: "The problem",
         title: "It will do whatever your words allow",
-        say: "But an agent does whatever its instructions allow. It needs to read the list. It could also move appointments, change what counts as overdue, or take a patient off the list. And you will be with your next patient, so nobody is watching. The clinic lead will ask you whether anyone has been missed.",
+        say: 'But the agent can do anything that you do not forbid. It needs to read the list. It could also move appointments, change what counts as overdue, or remove a patient from the list. And you will be with your next patient, so nobody is watching. The clinic lead will ask you if anyone was missed.',
         notes: [1, 2.6, 3],
         figure: 'module',
       },

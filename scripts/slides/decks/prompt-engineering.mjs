@@ -19,7 +19,7 @@ const deck = {
       {
         kick: "The situation",
         title: "Monday morning, ten past nine",
-        say: "Sam leads customer support at a broadband company. It is Monday morning, and the director wants to know the top three problems customers have. The answers are somewhere in last week's complaints, all two hundred and fourteen of them. On Thursday there is a planning meeting, and one of those problems will get the money to be fixed.",
+        say: "Sam leads customer support at a broadband company. It is Monday morning, and the director wants to know the top three problems that customers have. The answers are in last week's complaints, and there are two hundred and fourteen of them. On Thursday there is a planning meeting, and the director will choose one of those problems to pay to fix.",
         nodes: [1, 2, 3],
         notes: [1, 2, 3],
         figure: {
@@ -33,7 +33,7 @@ const deck = {
       {
         kick: "The situation",
         title: "Sam asks the AI, in four words",
-        say: "So Sam copies the complaints out of the support inbox. All of them go into the AI chat the company has approved. Then Sam types four words: summarise these customer complaints. And presses enter.",
+        say: 'So Sam copies the complaints from the support inbox. Sam pastes all of them into the AI chat that the company has approved. Then Sam types four words: summarise these customer complaints. And Sam presses enter.',
         notes: [2, 1],
         figure: {
           kind: 'window',
@@ -46,7 +46,7 @@ const deck = {
       {
         kick: "The situation",
         title: "Ten seconds later, five neat bullet points",
-        say: "Ten seconds later, there are five neat bullet points. Customers are frustrated with delays. Some users report issues with the app. A billing error is affecting many customers. It sounds confident, and it reads well. Sam is ready to send it.",
+        say: 'Ten seconds later, the AI gives Sam five short points. Customers are frustrated with delays. Some users report issues with the app. A billing error is affecting many customers. The summary sounds sure, and it is easy to read. Sam is ready to send it to the director.',
         notes: [1, 2, 3],
         figure: {
           kind: 'window',
@@ -59,7 +59,7 @@ const deck = {
       {
         kick: "The problem",
         title: "Then Sam checks, and nobody mentioned billing",
-        say: "But first, Sam checks. Sam searches the complaints for the word billing. Not one of them mentions it. The AI made that line up. And the rest could describe almost any company. The director will decide with this summary on Thursday, so Sam needs one that can be trusted.",
+        say: 'But first, Sam checks. Sam searches the complaints for the word billing. Not one complaint mentions it. The AI made up that line. And the other lines could be about almost any company. The director will use this summary on Thursday to make a decision, so Sam needs one that people can trust.',
         notes: [2, 3],
         figure: 'module',
       },

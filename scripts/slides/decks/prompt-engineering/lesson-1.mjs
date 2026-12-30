@@ -1,7 +1,7 @@
 import { lesson } from './words.mjs'
 
 export default lesson(1, {
-  title: ['Choose a small', 'tool worth building'],
+  title: ['Choose a small', 'first tool'],
   icon: 'rocket',
   slides: [
     {
@@ -10,14 +10,14 @@ export default lesson(1, {
       scene(A, d) {
         A.flow({ y: 320, h: 300, gap: 44, nodes: [
           { icon: 'chat', title: 'Prompt', text: 'what you ask for', fill: true, at: 2 },
-          { icon: 'send', title: 'Brief', text: 'direct an agent', tone: 'plum', at: 3 },
+          { icon: 'send', title: 'Brief', text: 'tell an agent the job', tone: 'plum', at: 3 },
           { icon: 'gear', title: 'Build', text: 'a working tool', tone: 'slate', at: 3.35 },
-          { icon: 'check', title: 'Check', text: 'prove it works', tone: 'sand', at: 3.65 },
+          { icon: 'check', title: 'Check', text: 'see that it works', tone: 'sand', at: 3.65 },
           { icon: 'link', title: 'Connect', text: 'real data, safely', tone: 'green', at: 4 },
         ] })
-        A.card({ x: 140, y: 680, w: 1640, h: 160, icon: 'rocket', title: 'By the end: a small tool for your own work', text: 'AI does the reading and the writing.', tone: 'rust', at: 1, out: [5, -0.3] })
+        A.card({ x: 140, y: 680, w: 1640, h: 160, icon: 'rocket', title: 'By the end: a small tool for your own work', text: 'AI reads and writes.', tone: 'rust', at: 1, out: [5, -0.3] })
         A.card({ x: 140, y: 680, w: 785, h: 160, icon: d.from[0], title: d.from[1], text: 'our one example', at: 5 })
-        A.card({ x: 995, y: 680, w: 785, h: 160, icon: 'doc', title: 'A short ranked summary', text: d.reader, tone: 'rust', at: 5.5 })
+        A.card({ x: 995, y: 680, w: 785, h: 160, icon: 'doc', title: 'A short summary', text: d.reader, tone: 'rust', at: 5.5 })
       },
     },
     {
@@ -28,17 +28,17 @@ export default lesson(1, {
         A.bars({ x: 140, y: 415, w: 1640, rows: [[d.next[0], 60, 'very likely'], [d.next[1], 34, 'likely'], [d.next[2], 3, 'unlikely']], at: 2, hi: [[2.5, 0]] })
         A.versus({ y: 625, h: 262,
           left: { title: 'Give it language work', icon: 'thumb', tone: 'teal', at: 3, points: [{ text: 'Read, sort and compare', icon: 'check', at: 3.2 }, { text: 'Summarise, explain and draft', icon: 'check', at: 3.6 }] },
-          right: { title: 'Check it every time', icon: 'eye', tone: 'rust', at: 4, points: [{ text: 'Facts it was not given', icon: 'cross', at: 5 }, { text: 'Counting a long list', icon: 'cross', at: 5.6 }] } })
+          right: { title: 'Check it every time', icon: 'eye', tone: 'rust', at: 4, points: [{ text: 'Facts you did not give it', icon: 'cross', at: 5 }, { text: 'Counting a long list', icon: 'cross', at: 5.6 }] } })
       },
     },
     {
       chapter: 'The choice', hue: 'sage', head: ['Four checks for', 'a first tool'],
       scene(A) {
         const checks = [
-          ['calendar', 'Often', 'The time you save adds up.', 'teal'],
-          ['doc', 'Small', 'One thing in, one thing out.', 'plum'],
-          ['search', 'Easy to check', 'You know a right answer.', 'sand'],
-          ['shield', 'Low harm', 'A person reads it before anyone acts.', 'slate'],
+          ['calendar', 'Often', 'It saves time again and again.', 'teal'],
+          ['doc', 'Small', 'One thing in, one result out.', 'plum'],
+          ['search', 'Easy to check', 'You know what a right answer is.', 'sand'],
+          ['shield', 'Low harm', 'A person reads it before anyone uses it.', 'slate'],
         ]
         checks.forEach(([icon, title, text, tone], i) => {
           const c = A.card({ x: 140 + (i % 2) * 840, y: 345 + Math.floor(i / 2) * 250, w: 800, h: 210, icon, title, text, tone, at: i + 2 })
@@ -49,7 +49,7 @@ export default lesson(1, {
     {
       chapter: 'The choice', hue: 'plum', head: ['Which idea would', 'you build first?'],
       ask: { at: 5, x: 980, y: 320, w: 800 },
-      data: { ideas: ['Rank the week’s complaints', 'Reply to every customer, unchecked', 'Predict who will leave next year'] },
+      data: { ideas: ['List the week’s top complaints', 'Reply to customers with no check', 'Predict who will leave next year'] },
       scene(A, d) {
         A.doc({ x: 140, y: 320, w: 780, h: 285, title: 'Ideas for a first tool', icon: 'spark', at: 0, lines: [
           { text: `1. ${d.ideas[0]}` },
@@ -63,11 +63,11 @@ export default lesson(1, {
     },
     {
       chapter: 'The roles', hue: 'teal', head: ['Software counts,', 'a person decides'],
-      data: { exact: ['Software', 'counts every row'], chat: 'The AI counts too, so check it by hand.', tool: 'Software takes over the counting.' },
+      data: { exact: ['Software', 'counts every row'], chat: 'The AI counts too, so check its numbers.', tool: 'Software does the counting.' },
       scene(A, d) {
         A.flow({ y: 330, h: 320, nodes: [
           { icon: 'gear', title: d.exact[0], text: d.exact[1], tone: 'slate', at: 2 },
-          { icon: 'spark', title: 'The AI', text: 'reads, and explains in plain words', tone: 'teal', at: 3 },
+          { icon: 'spark', title: 'The AI', text: 'reads, and explains in simple words', tone: 'teal', at: 3 },
           { icon: 'users', title: 'A person', text: 'checks the result and decides', fill: true, tone: 'plum', at: 4 },
         ] })
         A.card({ x: 140, y: 710, w: 800, h: 170, icon: 'chat', title: 'While you practise', text: d.chat, tone: 'sand', at: 5 })
@@ -87,7 +87,7 @@ export default lesson(1, {
           ...d.goesIn.map(([icon, text], i) => ({ icon, text, keep: true, when: [3.35, 3.65, 3.85][i] })),
           ...d.staysOut.map(([icon, text, when]) => ({ icon, text, when })),
         ] })
-        A.badge('What you never paste can <b>never leak</b>', { y: 868, at: 5 })
+        A.badge('If you never paste it, the AI tool <b>cannot leak it</b>', { y: 868, at: 5 })
       },
     },
     {
@@ -114,10 +114,10 @@ export default lesson(1, {
           { text: `Never:      ${d.page[7]}`, at: 4, lit: [4, 5], litTone: 'rust' },
         ] })
         A.pill('The tool and its user', { x: 1310, y: 330, icon: 'users', tone: 'teal', at: 1 })
-        A.pill('In, and out', { x: 1310, y: 420, icon: 'doc', tone: 'plum', at: 2 })
+        A.pill('What goes in and out', { x: 1310, y: 420, icon: 'doc', tone: 'plum', at: 2 })
         A.pill('Decision and check', { x: 1310, y: 510, icon: 'check', tone: 'sand', at: 3 })
-        A.pill('The limit', { x: 1310, y: 600, icon: 'lock', tone: 'rust', at: 4 })
-        A.card({ x: 1310, y: 700, w: 470, h: 180, title: 'Keep this page', text: 'A prompt next, your agent’s brief later.', fill: true, tone: 'plum', at: 5 })
+        A.pill('What it must not do', { x: 1310, y: 600, icon: 'lock', tone: 'rust', at: 4 })
+        A.card({ x: 1310, y: 700, w: 470, h: 180, title: 'Keep this page', text: 'Your next prompt starts here.', fill: true, tone: 'plum', at: 5 })
       },
     },
   ],

@@ -8,7 +8,7 @@ export default await inField('health', general, {
       go: 1,
       cards: [
         ['bolt', 'One line installs it', 'ask your IT team first', 'teal', 0.4],
-        ['folder', 'Its workspace', 'what it can see and change', 'plum', 2],
+        ['folder', 'Your project folder', 'what it can see and change', 'plum', 2],
         ['lock', 'Not a shared drive', 'with patient documents', 'rust', 3],
       ],
       never: true,
@@ -40,10 +40,10 @@ export default await inField('health', general, {
       file: '~ Write server/lib/rest.test.ts',
       lit: { command: 3, always: 2, no: 4 },
       cards: [
-        ['bell', 'An endless alarm', 'gets silenced without a look', 'rust', 0],
+        ['bell', 'An alarm all day', 'people stop looking at it', 'rust', 0],
         ['check', 'From now on', 'for safe, repeated commands', 'plum', 2],
-        ['eye', 'Read the command', 'before you answer, every time', 'teal', 3],
-        ['chat', 'No is not a dead end', 'say what you want instead', 'sand', 4],
+        ['eye', 'Read it, every time', 'before you answer', 'teal', 3],
+        ['chat', 'You can say no', 'say what you want instead', 'sand', 4],
       ],
     },
   },

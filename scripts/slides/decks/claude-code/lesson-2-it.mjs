@@ -36,9 +36,9 @@ export default await inField('it', general, {
       ],
       when: [1.15, 1.75, 1.45],
       cards: [
-        ['clock', 'Keep it short', 'every line costs attention', 'teal', 0],
-        ['cross', 'Not the obvious', 'the folder layout, for one', 'rust', 2],
-        ['spark', '/init drafts it', 'you trim it', 'plum', 3],
+        ['clock', 'Keep it short', 'Claude reads it for every job', 'teal', 0],
+        ['cross', 'Leave out the rest', 'Claude can see the folders itself', 'rust', 2],
+        ['spark', '/init writes it', 'you make it shorter', 'plum', 3],
       ],
     },
   },
@@ -62,7 +62,7 @@ export default await inField('it', general, {
   7: {
     data: {
       to: 'Rewind to: "send deliveries in batches of ten"',
-      try: 'the ambitious approach',
+      try: 'one prompt back if it goes badly',
     },
   },
 })

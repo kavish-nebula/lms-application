@@ -21,7 +21,7 @@ export default await inField('it', general, {
         '     "since":  created on or after this date },',
         '  "annotations": { "readOnlyHint": true } }',
       ],
-      first: ['doc', 'The name', 'short, and specific', 'slate', 1],
+      first: ['doc', 'The name', 'short and clear', 'slate', 1],
     },
   },
   3: {
@@ -49,7 +49,7 @@ export default await inField('it', general, {
   },
   6: {
     data: {
-      maker: 'Often run by the tool’s vendor',
+      maker: 'Often run by the tool’s maker',
     },
   },
   7: {

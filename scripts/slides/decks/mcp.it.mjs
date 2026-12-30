@@ -24,7 +24,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'So you copy and paste, as always',
-        say: 'So you do what you always do. You export the tickets, and paste them into your AI assistant. You copy two bug reports across, and hope that nothing important was cut off. Every piece of context passes through you, by hand. And the assistant only knows what you remembered to paste.',
+        say: 'So you do what you always do. You export the tickets, and paste them into your AI app. You copy two bug reports, and hope that nothing important is missing. You have to copy every piece of information by hand. And the AI only knows what you remembered to paste.',
         notes: [3, 4],
         figure: {
           kind: 'iso',
@@ -37,7 +37,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Then a colleague offers a shortcut',
-        say: 'Then a colleague offers a shortcut. Just give the assistant the production database password, so it can look things up itself. It would save you an hour every week. That is very tempting.',
+        say: 'Then a colleague offers a quick way to do it. Just give the AI the production database password, so it can look things up itself. It would save you an hour every week. It is hard to say no.',
         notes: [1, 2],
         figure: {
           kind: 'window',
@@ -50,7 +50,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'One password opens production',
-        say: 'Here is the problem. You only need the assistant to read last week’s refund tickets. But the production password opens every customer record you hold. And it can change or delete them too. One misunderstanding, and an AI tool could damage live data that customers depend on.',
+        say: 'But there is a problem. You only need the AI to read last week’s refund tickets. But the production password also opens every customer record. And it can change or delete them too. With one mistake, the AI could damage live data that customers need.',
         notes: [1, 2, 3],
         figure: 'module',
       },

@@ -46,7 +46,7 @@ export default await inField('health', general, {
         '     To find items by name,',
         '     use search_stock with query.",',
       ],
-      next: ['As on a first shift:', 'say what to try instead'],
+      next: ['Think of a first shift:', 'say what to try instead'],
     },
   },
   7: {
@@ -57,7 +57,7 @@ export default await inField('health', general, {
       options: ['Main', 'East'],
       pick: 1,
       found: '14 items are below the minimum at the east site.',
-      why: 'The wrong building is no help',
+      why: 'The wrong site does not help',
       when: { form: 2, old: 3 },
     },
   },

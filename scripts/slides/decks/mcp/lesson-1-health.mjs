@@ -21,7 +21,7 @@ export default await inField('health', general, {
     data: {
       apps: ['Chat app', 'Claude Code', 'Letter helper'],
       servers: [['calendar', 'Rota server'], ['folder', 'Stock server'], ['cert', 'Training server']],
-      gain: ['One stock server to check', 'instead of one in every app'],
+      gain: ['One server to check', 'not one in every app'],
       when: 5,
     },
   },
@@ -38,8 +38,8 @@ export default await inField('health', general, {
       result: 'gloves: low',
       cards: [
         ['users', 'What to use instead?', 'people decide that', 'teal', 3],
-        ['bell', 'Vague description?', 'the model guesses', 'rust', 4],
-        ['shield', 'What helps', 'clear servers, your limits', 'plum', 5, true],
+        ['bell', 'Unclear description?', 'the AI has to guess', 'rust', 4],
+        ['shield', 'What helps', 'clear text, good limits', 'plum', 5, true],
       ],
     },
   },
