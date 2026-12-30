@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Store, useStore } from '@/lib/store'
 import { nextStage } from './rules'
-import type { AskReply, EventResult, ModuleEvent, ModulePayload, PlayerPrefs, QuizResult, SeeRef, StageId } from './types'
+import type { AskReply, EventResult, ItemResult, ModuleEvent, ModulePayload, PlayerPrefs, QuizResult, SeeRef, StageId } from './types'
 
 /* ───────── Module player client state ─────────
    The server owns progress and grading. This store holds the latest payload
@@ -26,6 +26,8 @@ export interface PlayerUI {
   /** the quiz result shown right after submitting */
   quizResult: QuizResult | null
   precheckResult: QuizResult | null
+  /** every pre-check question explained, once the last one is answered */
+  explained: Record<string, ItemResult> | null
   /** 1 when the last move went forward through the module, -1 when it went back (drives the slide direction) */
   dir: 1 | -1
   /** the open lesson in the concept stage (index into its videos) */
@@ -57,6 +59,7 @@ export const player = new Store<PlayerUI>({
   notice: null,
   quizResult: null,
   precheckResult: null,
+  explained: null,
   dir: 1,
   topic: 0,
   part: '',
@@ -161,6 +164,7 @@ export async function loadPlayer(base: string) {
     s.notice = null
     s.quizResult = null
     s.precheckResult = null
+    s.explained = null
     s.sheet = false
     s.focus = null
     s.back = null
@@ -211,11 +215,13 @@ export async function send(ev: ModuleEvent, quiet = false): Promise<EventResult 
         s.part = ''
         s.quizResult = null
         s.precheckResult = null
+        s.explained = null
       }
       s.data = r
       if (!quiet) s.busy = false
       if (r.quiz) s.quizResult = r.quiz
       if (r.precheck) s.precheckResult = r.precheck
+      if (r.explained) s.explained = r.explained
     })
     return r
   } catch (e) {
@@ -348,6 +354,7 @@ export async function resetPlayer() {
       s.part = ''
       s.quizResult = null
       s.precheckResult = null
+      s.explained = null
       s.notice = { kind: 'ok', text: data.preview ? 'Preview progress cleared.' : 'Progress cleared. You are back at the start of this module.' }
     })
   } catch (e) {

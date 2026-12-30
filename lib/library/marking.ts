@@ -47,3 +47,28 @@ export function markItem(it: ItemDoc, value: string[], { lineId, optId }: Ids): 
       return { ok: false, error: 'That is not how this question is answered.' }
   }
 }
+
+/* ───────── The same question in a newer version ───────── */
+
+/** Everything the learner is asked and how it is marked. How it is explained does not count: an edited reason is still the same question. */
+function asked(it: ItemDoc): string {
+  const kind = it.kind ?? 'choice'
+  const own =
+    kind === 'choice'
+      ? // options are shown shuffled, so their order is not part of the question
+        it.options.map((o) => `${!!o.correct} ${o.text.trim()}`).sort()
+      : kind === 'spot'
+        ? [it.lines, it.target]
+        : kind === 'order'
+          ? it.lines
+          : kind === 'gap'
+            ? [it.gapText, it.bank]
+            : [it.lines, it.buckets, it.sortKey]
+  return JSON.stringify([kind, it.prompt.trim(), it.figure ?? null, own])
+}
+
+/** Answers to the pre-check of an older version that still count: those to questions the new version asks unchanged. */
+export function carryOver(was: ItemDoc[], now: ItemDoc[], results: Record<string, boolean>): Record<string, boolean> {
+  const known = new Map(was.filter((it) => it.key in results).map((it) => [asked(it), results[it.key]]))
+  return Object.fromEntries(now.flatMap((it) => (known.has(asked(it)) ? [[it.key, known.get(asked(it))!]] : [])))
+}

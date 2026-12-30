@@ -293,7 +293,8 @@ const forget = (id: string) => {
   for (const k of cache.keys()) if (k.startsWith(`${id}@`)) cache.delete(k)
 }
 
-async function versionOf(id: string, n: number): Promise<ModuleVersion | null> {
+/** One frozen version of a module, or null when there is no such version. */
+export async function versionOf(id: string, n: number): Promise<ModuleVersion | null> {
   const k = `${id}@${n}`
   const hit = cache.get(k)
   if (hit) return hit

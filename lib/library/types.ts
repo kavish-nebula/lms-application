@@ -798,10 +798,12 @@ export type ModuleEvent =
 
 export interface EventResult extends ModulePayload {
   quiz?: QuizResult
-  /** the pre-check question just answered, explained */
-  probe?: ItemResult
+  /** the pre-check question just answered: only whether it was right, because the pre-check can still skip the module */
+  probe?: { correct: boolean }
   /** the whole pre-check, with its last answer */
   precheck?: QuizResult
+  /** with it, every question explained, by step id */
+  explained?: Record<string, ItemResult>
 }
 
 /** A reply in the Ask panel. */

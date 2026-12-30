@@ -12,7 +12,7 @@ import { Btn, I, P, Ring, SPRING, STAGE_ICON, Svg, T, pop } from './kit'
 import { AskPanel, FieldChoices, OwnWorkTask, Transfer } from './adapt'
 import { Figure } from './figure'
 import { ListenButtons, OverviewDock, closeOverview } from './listen'
-import { Act, Screen, ShellContext, readMs } from './screens'
+import { Act, Screen, ShellContext } from './screens'
 import { AnswerInput, Concept, Hook, Practice, Quiz, Scenario, Worked, useAnswer } from './stages'
 
 /* ───────── Module player (/module/[moduleId], and the Studio preview) ─────────
@@ -464,10 +464,11 @@ function Precheck({ d }: { d: ModulePayload }) {
   const qs = pc?.questions ?? []
   const given = m.precheck?.answered
   const res = s.precheckResult
+  const open = qs.filter((q) => !(q.stepId in (pc?.answered ?? {}))).length
   const part = usePart(() => {
     if (!pc) return 'result'
-    const open = qs.findIndex((q) => !(q.stepId in pc.answered))
-    return open > 0 ? `q${open}` : 'intro'
+    const first = qs.findIndex((q) => !(q.stepId in pc.answered))
+    return first > 0 ? `q${first}` : 'intro'
   })
   const start = () => openStage(m.stages[0])
   const n = qs.length
@@ -479,7 +480,7 @@ function Precheck({ d }: { d: ModulePayload }) {
           <span className="cx-label">{m.title.text}</span>
           <h2>What do you know already?</h2>
           <p>
-            {n} quick questions, about {Math.max(2, Math.round(n / 2))} minutes. You see the answer and the reason after each one. {m.plan ? 'Lessons you know become a short recap.' : ''} Get {pc.passPct}% right and you can skip the module.
+            {open < n ? `${open} of the ${n} questions ${open === 1 ? 'is' : 'are'} new or changed. Your other answers still count.` : `${n} quick questions, about ${Math.max(2, Math.round(n / 2))} minutes.`} You see the answers and the reasons at the end. {m.plan ? 'Lessons you know become a short recap.' : ''} Get {pc.passPct}% right and you can skip the module.
           </p>
         </div>
         <Act>
@@ -492,7 +493,17 @@ function Precheck({ d }: { d: ModulePayload }) {
 
   if (part.startsWith('q') && pc) {
     const i = Math.min(n - 1, Number(part.slice(1)) || 0)
-    return <Probe key={qs[i].stepId} d={d} it={qs[i]} i={i} n={n} before={given?.[qs[i].stepId]} onward={() => openPart(i + 1 < n ? `q${i + 1}` : 'result')} />
+    // questions that kept their answer from an older version are passed over
+    const onward = () => {
+      const after = qs.findIndex((q, x) => x > i && !(q.stepId in (given ?? {})))
+      openPart(given && after > 0 ? `q${after}` : 'result')
+    }
+    return <Probe key={qs[i].stepId} d={d} it={qs[i]} i={i} n={n} before={given?.[qs[i].stepId]} onward={onward} />
+  }
+
+  if (part.startsWith('a') && s.explained) {
+    const i = Math.min(n - 1, Number(part.slice(1)) || 0)
+    return <Explained key={qs[i].stepId} d={d} it={qs[i]} i={i} n={n} res={s.explained[qs[i].stepId]} back={() => openPart(i ? `a${i - 1}` : 'result')} onward={() => openPart(i + 1 < n ? `a${i + 1}` : 'result')} />
   }
 
   const passed = res ? res.passed : d.state.testedOut
@@ -531,11 +542,18 @@ function Precheck({ d }: { d: ModulePayload }) {
           </ol>
         </div>
       ) : null}
-      {passed && d.path?.next ? (
+      {s.explained || (passed && d.path?.next) ? (
         <Act>
-          <Link href={`/module/${d.path.next.id}`} className="cx-btn">
-            Next: {d.path.next.title} <Svg d={P.arrowR} />
-          </Link>
+          {s.explained ? (
+            <button type="button" className="cx-link" onClick={() => openPart('a0')}>
+              See the answers
+            </button>
+          ) : null}
+          {passed && d.path?.next ? (
+            <Link href={`/module/${d.path.next.id}`} className="cx-btn">
+              Next: {d.path.next.title} <Svg d={P.arrowR} />
+            </Link>
+          ) : null}
         </Act>
       ) : null}
     </Screen>
@@ -544,42 +562,39 @@ function Precheck({ d }: { d: ModulePayload }) {
 
 const HOW: Partial<Record<PublicItem['kind'], string>> = { spot: 'Tap the line', order: 'Put these in order', gap: 'Fill the gaps', sort: 'Sort the cards' }
 
-/** One question of the pre-check: one go, then the answer and the reason. */
+/** One question of the pre-check: one go, then whether it was right. The answers come at the end. */
 function Probe({ d, it, i, n, before, onward }: { d: ModulePayload; it: PublicItem; i: number; n: number; before: boolean | undefined; onward: () => void }) {
   const busy = usePlayer().busy
   const a = useAnswer(d, it)
-  const [res, setRes] = useState<ItemResult | null>(null)
+  const [res, setRes] = useState<{ correct: boolean } | null>(null)
   const [chose, setChose] = useState<string | null>(null)
   const done = !!res || before !== undefined
   const answer = async (value: string[]) => {
     if (done || busy) return
     setChose(value[0] ?? null)
     const r = await send({ type: 'precheck', itemId: it.stepId, value })
-    if (r?.probe) setRes(r.probe)
-    else setChose(null)
+    if (!r?.probe) return setChose(null)
+    setRes(r.probe)
+    // kept, so the answers at the end show what they chose
+    if (a.one && value[0]) a.setPick(value[0])
   }
-  const said = res ? `${res.feedback.text} ${res.why?.text ?? ''}` : ''
-  const mark = (id: string) => (res?.answerId === id ? 'right' : res && chose === id && !res.correct ? 'wrong' : '')
+  const mark = (id: string) => (res && chose === id ? (res.correct ? 'right' : 'wrong') : '')
   const kind = it.kind === 'choice' && it.options.length === 2 ? 'True or false?' : HOW[it.kind]
   return (
-    <Screen k={it.stepId} label={`Question ${i + 1} of ${n}`} kicker={`Question ${i + 1} of ${n}${kind ? ` · ${kind}` : ''}`} at={i + (done ? 1 : 0)} of={n + 1} next={done ? { onGo: onward, auto: res ? readMs(said) : 0 } : null}>
+    <Screen k={it.stepId} label={`Question ${i + 1} of ${n}`} kicker={`Question ${i + 1} of ${n}${kind ? ` · ${kind}` : ''}`} at={i + (done ? 1 : 0)} of={n + 1} next={done ? { onGo: onward, auto: res ? 2500 : 0 } : null}>
       <fieldset id={it.stepId} className={`cx-item ${done ? 'answered' : ''}`}>
         <legend>
           <T s={it.prompt} as="span" className="cx-prompt" />
         </legend>
         {it.figure ? <Figure f={it.figure} /> : null}
-        <AnswerInput a={a} locked={done || busy} finished={done} res={res} state={mark} onTap={(id) => void answer([id])} />
+        <AnswerInput a={a} locked={done || busy} finished={done} res={null} state={mark} onTap={(id) => void answer([id])} />
         <div role="status">
           {res ? (
             <motion.div className={`cx-fb ${res.correct ? 'ok' : 'no'}`} variants={pop} initial="hidden" animate="show">
               <p>
-                <b>{res.correct ? 'Correct.' : chose === null ? 'No problem.' : 'Not quite.'}</b> <T s={res.feedback} as="span" />
+                <b>{res.correct ? 'Correct.' : chose === null ? 'No problem.' : 'Not quite.'}</b>
+                {res.correct ? null : ' You’ll see the answer at the end.'}
               </p>
-              {res.why?.text ? (
-                <p>
-                  <b>The right answer.</b> <T s={res.why} as="span" />
-                </p>
-              ) : null}
             </motion.div>
           ) : done ? (
             <p className="cx-fb shown">You have answered this one already.</p>
@@ -596,6 +611,25 @@ function Probe({ d, it, i, n, before, onward }: { d: ModulePayload; it: PublicIt
           </Btn>
         </Act>
       )}
+    </Screen>
+  )
+}
+
+/** One question after the pre-check is over: the right answer and the reason. */
+function Explained({ d, it, i, n, res, back, onward }: { d: ModulePayload; it: PublicItem; i: number; n: number; res: ItemResult; back: () => void; onward: () => void }) {
+  const a = useAnswer(d, it)
+  return (
+    <Screen k={`a-${it.stepId}`} label={`Answer ${i + 1} of ${n}`} kicker={`Answer ${i + 1} of ${n}`} at={i + 1} of={n + 1} back={back} next={{ label: i + 1 < n ? 'Next answer' : 'Back to your result', onGo: onward }}>
+      <fieldset className="cx-item answered">
+        <legend>
+          <T s={it.prompt} as="span" className="cx-prompt" />
+        </legend>
+        {it.figure ? <Figure f={it.figure} /> : null}
+        <AnswerInput a={a} locked finished res={res} state={(id) => (res.answerId === id ? 'right' : a.pick === id && !res.correct ? 'wrong' : '')} />
+        <p className={`cx-fb ${res.correct ? 'ok' : 'no'}`}>
+          <b>{res.correct ? 'You got this right.' : 'You missed this one.'}</b> <T s={res.feedback} as="span" />
+        </p>
+      </fieldset>
     </Screen>
   )
 }

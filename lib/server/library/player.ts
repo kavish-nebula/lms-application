@@ -29,13 +29,13 @@ import {
 } from '@/lib/library/types'
 import { allDone, criteriaMet, doneCount, emptyProgress, finishedOrKnown, gapsOf, overviewLines, prefsFromStyles, stagesOf } from '@/lib/library/rules'
 import { judge } from '@/lib/library/guide'
-import { markItem } from '@/lib/library/marking'
+import { carryOver, markItem } from '@/lib/library/marking'
 import { withoutNotes } from '@/lib/library/figure'
 import { SECTORS, SECTOR_LABEL, isSector, sectorOf } from '@/lib/library/sectors'
 import { looksPrivate } from '@/lib/library/private'
 import { learners, type LearnerRecord } from '@/lib/server/store'
 import { ApiError } from '@/lib/server/errors'
-import { getModule, liveModule, liveModules, type LiveModule } from './modules'
+import { getModule, liveModule, liveModules, versionOf, type LiveModule } from './modules'
 import { draftEditions, editionFor, servedEditions } from './editions'
 import { logEvent } from './log'
 import { serverSecret } from './files'
@@ -58,6 +58,8 @@ interface Src {
   sector: SectorId
   core: ModuleDoc
   editions: Map<SectorId, ModuleDoc>
+  /** the version this learner last answered pre-check questions in, when it is an older one */
+  was?: { version: number; precheck: ItemDoc[] }
 }
 
 type Bucket = 'modules' | 'previews'
@@ -338,13 +340,32 @@ function itemResult(lid: string, src: Src, stepId: string, it: ItemDoc, chosenKe
   }
 }
 
-/** A pre-check question once it is answered: the right answer and the reason, also after a miss. */
-function probeResult(lid: string, src: Src, stepId: string, it: ItemDoc, right: boolean, picked: string | undefined): ItemResult {
-  const r = itemResult(lid, src, stepId, it, null, { tries: 1, correct: right, revealed: !right, hintsUsed: 0 })
-  const chosen = right ? undefined : it.options.find((o) => o.key === picked)
+/** A pre-check question once the whole pre-check is done: the right answer and the reason. */
+function probeResult(lid: string, src: Src, it: ItemDoc, right: boolean): ItemResult {
+  const r = itemResult(lid, src, step(src, 'precheck', it.key), it, null, { tries: 1, correct: right, revealed: !right, hintsUsed: 0 })
   // the module teaches it next, so there is no link away from the pre-check
-  return { ...r, see: undefined, ...(chosen?.rationale.trim() && chosen.rationale !== it.options.find((o) => o.correct)?.rationale ? { feedback: slot(chosen.rationale, ''), why: r.feedback } : {}) }
+  return { ...r, see: undefined }
 }
+
+/** Closes the pre-check once every question has its one answer: the score, the pass, and the lessons already known. */
+function settlePrecheck(src: Src, lm: LearnerModule, results: Record<string, boolean>): QuizAttempt {
+  const { doc } = src
+  const items = Object.fromEntries(doc.precheck.map((x) => [x.key, results[x.key]]))
+  const score = Object.values(items).filter(Boolean).length
+  const attempt: QuizAttempt = { at: new Date().toISOString(), variant: 0, score, total: doc.precheck.length, passed: score / doc.precheck.length >= doc.quiz.passPct / 100, items }
+  lm.precheck = attempt
+  delete lm.probe
+  // a lesson counts as known when every question about it was right, and there were at least two (one could be a lucky guess)
+  lm.known = doc.concept.videos
+    .map((v) => v.key)
+    .filter((k) => {
+      const about = aboutLesson(doc, k)
+      return about.length >= 2 && about.every((it) => items[it.key])
+    })
+  return attempt
+}
+
+const precheckLine = (lid: string, src: Src, a: QuizAttempt): Omit<LogEvent, 'timestamp'> => ({ actor: lid, verb: a.passed ? 'tested-out' : 'failed', object: { type: 'precheck', id: step(src, 'precheck') }, result: { success: a.passed, score: a.score, max: a.total }, context: { moduleId: src.id, version: src.version, edition: src.sector } })
 
 function quizResultOf(src: Src, attempt: QuizAttempt, nextVariant: number): QuizResult {
   const set = src.doc.quiz.variants[attempt.variant] ?? []
@@ -412,13 +433,21 @@ function moduleFor(rec: LearnerRecord, src: Src, bucket: Bucket, out: Omit<LogEv
     lm.version = src.version
     lm.lastStage = null
     lm.restartedFrom = midway ? from : null
-    delete lm.probe
-    // a failed pre-check was about the old version, so the new one can be tried again
-    if (lm.precheck && !lm.precheck.passed) {
+    out.push({ actor: rec.id, verb: 'restarted', object: { type: 'module', id: src.id }, context: { moduleId: src.id, version: src.version } })
+    // each pre-check question has one answer: only the questions that changed can be answered again
+    const results = lm.precheck ? (lm.precheck.passed ? null : lm.precheck.items) : lm.probe
+    if (results) {
+      const kept = src.was?.version === from ? carryOver(src.was.precheck, src.doc.precheck, results) : {}
+      const failed = !!lm.precheck
       lm.precheck = null
       delete lm.known
+      delete lm.probe
+      if (src.doc.precheck.length && src.doc.precheck.every((it) => it.key in kept)) {
+        const attempt = settlePrecheck(src, lm, kept)
+        // the same failed result again is not news
+        if (attempt.passed || !failed) out.push(precheckLine(rec.id, src, attempt))
+      } else if (Object.keys(kept).length) lm.probe = kept
     }
-    out.push({ actor: rec.id, verb: 'restarted', object: { type: 'module', id: src.id }, context: { moduleId: src.id, version: src.version } })
   }
   return lm
 }
@@ -544,8 +573,9 @@ export function parseEvent(raw: unknown): ModuleEvent | null {
 
 interface Applied {
   quiz?: QuizResult
-  probe?: ItemResult
+  probe?: { correct: boolean }
   precheck?: QuizResult
+  explained?: Record<string, ItemResult>
   /** the option key picked in an item try */
   picked?: string
   /** a hands-on try: what to say about it, without giving the answer away */
@@ -741,22 +771,12 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
       const m = ev.value.length ? markItem(it, ev.value, idsFor(lid, ev.itemId)) : { ok: true as const, right: false, picked: undefined }
       if (!m.ok) throw new ApiError(m.error)
       so[it.key] = m.right
-      const probe = probeResult(lid, src, ev.itemId, it, m.right, m.picked)
+      // the answers stay hidden until the last question: seen earlier, they could be used to pass
+      const probe = { correct: m.right }
       if (!doc.precheck.every((x) => x.key in so)) return { probe }
       // that was the last one
-      const items = Object.fromEntries(doc.precheck.map((x) => [x.key, so[x.key]]))
-      const score = Object.values(items).filter(Boolean).length
-      const attempt: QuizAttempt = { at: now, variant: 0, score, total: doc.precheck.length, passed: score / doc.precheck.length >= doc.quiz.passPct / 100, items }
-      lm.precheck = attempt
-      delete lm.probe
-      // a lesson counts as known when every question about it was right, and there were at least two (one could be a lucky guess)
-      lm.known = doc.concept.videos
-        .map((v) => v.key)
-        .filter((k) => {
-          const about = aboutLesson(doc, k)
-          return about.length >= 2 && about.every((it) => attempt.items[it.key])
-        })
-      out.push({ actor: lid, verb: attempt.passed ? 'tested-out' : 'failed', object: { type: 'precheck', id: step(src, 'precheck') }, result: { success: attempt.passed, score: attempt.score, max: attempt.total }, context: ctx })
+      const attempt = settlePrecheck(src, lm, so)
+      out.push(precheckLine(lid, src, attempt))
       return {
         probe,
         precheck: {
@@ -764,10 +784,10 @@ function apply(lid: string, src: Src, lm: LearnerModule, ev: ModuleEvent, out: O
           total: attempt.total,
           passed: attempt.passed,
           passPct: doc.quiz.passPct,
-          // each answer was explained as it was given; what counts now is where to start
           items: {},
           nextVariant: 0,
         },
+        explained: Object.fromEntries(doc.precheck.map((x) => [step(src, 'precheck', x.key), probeResult(lid, src, x, attempt.items[x.key])])),
       }
     }
     case 'own': {
@@ -805,8 +825,10 @@ async function srcFor(lid: string, moduleId: string, bucket: Bucket): Promise<Sr
   const rec = await learners.get(lid)
   // an archived module stays open to learners who already started it
   if (live.archived && !rec?.modules?.[moduleId]) throw new ApiError('This module is no longer available.', 404)
-  const [{ m, sector }, editions] = await Promise.all([editionFor(live, rec), servedEditions(live)])
-  return { id: live.id, version: live.version, doc: m.doc, sector, core: live.doc, editions }
+  const lm = rec?.modules?.[moduleId]
+  const older = lm && lm.version !== live.version && (lm.probe || (lm.precheck && !lm.precheck.passed)) ? lm.version : 0
+  const [{ m, sector }, editions, before] = await Promise.all([editionFor(live, rec), servedEditions(live), older ? versionOf(live.id, older) : null])
+  return { id: live.id, version: live.version, doc: m.doc, sector, core: live.doc, editions, was: before ? { version: older, precheck: before.doc.precheck } : undefined }
 }
 
 const flush = (bucket: Bucket, out: Omit<LogEvent, 'timestamp'>[]) => {
@@ -854,7 +876,7 @@ async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleE
     return applied
   })
   flush(bucket, out)
-  const payload: EventResult = { ...(await payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))), quiz: result.quiz, probe: result.probe, precheck: result.precheck }
+  const payload: EventResult = { ...(await payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))), quiz: result.quiz, probe: result.probe, precheck: result.precheck, explained: result.explained }
   // an item try: explain the option they picked (a wrong pick never reveals the answer)
   if ((ev.type === 'answer' || ev.type === 'solve') && !payload.reveals.items[ev.itemId]) {
     // a miss on a hands-on task: say so, without the answer
@@ -879,14 +901,17 @@ async function handle(lid: string, moduleId: string, bucket: Bucket, ev: ModuleE
 async function reset(lid: string, moduleId: string, bucket: Bucket): Promise<ModulePayload> {
   const src = await srcFor(lid, moduleId, bucket)
   const prereqs = bucket === 'modules' ? await prereqsOf(src) : []
+  const out: Omit<LogEvent, 'timestamp'>[] = []
   const { rec } = await learners.update(lid, (r) => {
     const all = (r[bucket] ??= {})
-    const old = all[src.id]
+    // what is kept below must belong to the version on screen
+    const old = all[src.id] && moduleFor(r, src, bucket, out)
     const next = fresh(src.version)
     // starting over clears the work, not the record that the module was finished or tested out of
     if (old && bucket === 'modules') Object.assign(next, { completedAt: old.completedAt, completedVersion: old.completedVersion, precheck: old.precheck, startedAt: old.startedAt, known: old.known, probe: old.probe, own: old.own })
     all[src.id] = next
   })
+  flush(bucket, out)
   return payloadFor(lid, src, rec, bucket, lockOf(rec, prereqs, src.id))
 }
 
