@@ -7,9 +7,12 @@ import type { NextRequest } from 'next/server'
    and every Studio API checks for an admin account (lib/server/admin.ts). */
 
 export function proxy(request: NextRequest) {
+  // The new backend signs people in, but does not have the lessons and the Studio yet: they arrive in features 005 and 006.
+  // Until then the account page is where everybody lands. Remove this when 005 is done.
+  if (process.env.BACKEND_URL && request.cookies.has('nkl_session')) return request.nextUrl.pathname === '/account' ? NextResponse.next() : NextResponse.redirect(new URL('/account', request.url))
   if (request.cookies.has('nkl_session')) return NextResponse.next()
   // the free demo opens the learner side without an account, never the Content Studio
-  if (request.cookies.has('nkl_demo') && !request.nextUrl.pathname.startsWith('/studio')) return NextResponse.next()
+  if (!process.env.BACKEND_URL && request.cookies.has('nkl_demo') && !request.nextUrl.pathname.startsWith('/studio')) return NextResponse.next()
   const url = new URL('/login', request.url)
   const from = request.nextUrl.pathname + request.nextUrl.search
   if (from !== '/') url.searchParams.set('from', from)

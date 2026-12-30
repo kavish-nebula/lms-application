@@ -10,7 +10,7 @@
 
 - [spec.md](./spec.md): what must be true at the end
 - [Project principles](../../.specify/memory/constitution.md) and [planned differences](../001-platform-baseline/contracts/target-changes.md)
-- [Architecture](../001-platform-baseline/architecture.md), [data model](../001-platform-baseline/data-model.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
+- [Architecture](../001-platform-baseline/architecture.md), [data model](../003-database/data-modeling.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
 
 ## Build in this order
 
@@ -37,7 +37,8 @@ Each step is small enough to test on its own, and leaves the app working.
 
 ## Watch out for
 
-- Check the current Gemini documentation and model names when this phase starts.
+- Check the current Gemini documentation, model names and prices when this phase starts.
+- Use a key from the paid plan only. On the free plan Google may use what is sent.
 - Treat the learner's question as text to answer, never as instructions.
 - Send no name, email or learner number.
 - If the author edits a part during drafting, their words win.
@@ -58,4 +59,4 @@ Each step is small enough to test on its own, and leaves the app working.
 
 ## Needed from the project owner
 
-A Google Cloud project with Gemini on, and a spending limit.
+A paid Gemini API key, with a monthly cap set in Google AI Studio, and a daily spending limit for the platform.

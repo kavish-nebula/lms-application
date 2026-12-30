@@ -91,7 +91,7 @@ A learner opens a panel with what is new.
 
 ### Key Entities
 
-Certificate, Notification. Described in the [data model](../001-platform-baseline/data-model.md).
+Certificate, Notification. Described in the [data model](../003-database/data-modeling.md).
 
 ## Success Criteria *(mandatory)*
 

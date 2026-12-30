@@ -96,7 +96,7 @@ An admin reads the audit log.
 
 ### Key Entities
 
-Person, Organisation, Invitation, Audit entry. Described in the [data model](../001-platform-baseline/data-model.md).
+Person, Organisation, Invitation, Audit entry. Described in the [data model](../003-database/data-modeling.md).
 
 ## Success Criteria *(mandatory)*
 

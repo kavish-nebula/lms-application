@@ -1,8 +1,8 @@
-// Run with: node --test lib/landing.test.mjs
+// Run with: npm run test:unit
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { landing } from './landing.ts'
-import { questionsDone } from '@knowlab/shared/learner-types'
+import { questionsDone } from './learner-types.ts'
 
 test('a learner goes back to the page they came for once the first questions are answered', () => {
   assert.equal(landing('/path', 'learner', true), '/path')

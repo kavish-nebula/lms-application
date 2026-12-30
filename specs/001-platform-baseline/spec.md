@@ -10,7 +10,7 @@
 
 ## About this document
 
-This is the baseline specification for the whole product. It says **what** the finished platform does and **why**, for every person who uses it. How it is built is in [plan.md](./plan.md), [architecture.md](./architecture.md), [data-model.md](./data-model.md) and [contracts/](./contracts/). The order of building is in [roadmap.md](./roadmap.md), and each step there has its own specification (`specs/002-…` to `specs/012-…`).
+This is the baseline specification for the whole product. It says **what** the finished platform does and **why**, for every person who uses it. How it is built is in [plan.md](./plan.md), [architecture.md](./architecture.md), [data-modeling.md](../003-database/data-modeling.md) and [contracts/](./contracts/). The order of building is in [roadmap.md](./roadmap.md), and each step there has its own specification (`specs/002-…` to `specs/012-…`).
 
 Each user story carries a **Today** line: *Built* (works in the current application and must keep working), *Partly built*, or *New*.
 
@@ -650,3 +650,6 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 5. The data periods in FR-096.
 6. One organisation per learner, and what managers may see (FR-088).
 7. The target of 500 learners active at once (SC-005).
+8. Learners are 18 or older. Google's terms for the Gemini API need this.
+9. If the server is lost, the platform is back within 4 hours, missing at most the last 5 minutes (FR-106).
+10. Hand-ins and media are kept in Asia-Pacific where possible, which is not promised and may not be India (FR-057).

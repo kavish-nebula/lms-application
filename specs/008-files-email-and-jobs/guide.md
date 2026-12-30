@@ -10,14 +10,14 @@
 
 - [spec.md](./spec.md): what must be true at the end
 - [Project principles](../../.specify/memory/constitution.md) and [planned differences](../001-platform-baseline/contracts/target-changes.md)
-- [Architecture](../001-platform-baseline/architecture.md), [data model](../001-platform-baseline/data-model.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
+- [Architecture](../001-platform-baseline/architecture.md), [data model](../003-database/data-modeling.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
 
 ## Build in this order
 
-1. Job runner in `apps/worker`: retry, progress, repeat-safe
-2. Mailer that prints on a developer's computer and uses Resend online
+1. Job runner in `apps/worker` on pg-boss: retry, progress, repeat-safe
+2. Extend the mailer from phase 3 to every other email, sent as jobs. Sign-in codes stay direct
 3. Notices and every message in `contracts/events.md`
-4. File store with a local folder and a cloud version
+4. File store with a local folder and a Cloudflare R2 version
 5. Virus scan and short-lived download links
 6. Studio media upload and approval
 7. Reminders, daily summary, nightly clean-up
@@ -49,10 +49,12 @@ Narration and slides in `public/media` and `public/slides` move to the media sto
 
 ## Watch out for
 
-- Write the job in the same transaction as the change that causes it.
+- Write the `jobs` row and its pg-boss entry in the same transaction as the change that causes them. Put only the job's number in the pg-boss entry.
+- Give every job a heartbeat, and run scans and other heavy jobs one at a time.
+- Download links use R2's own address, not ours. Allow it in the content security policy.
 - Every handler must be safe to run twice.
 - Clear `dedupe_key` when repeatable work ends.
-- Follow the deletion table in `data-model.md` section 7 line by line.
+- Follow the deletion table in `data-modeling.md` section 7 line by line.
 - Emails never contain answers, written work or feedback.
 
 ## Prove it works
@@ -72,4 +74,4 @@ Narration and slides in `public/media` and `public/slides` move to the media sto
 
 ## Needed from the project owner
 
-The platform's web address and a Resend account, for real sending only.
+Nothing new for email: phase 3 set up the web address and Resend. A Cloudflare account and a small test server only if a test copy is put online.

@@ -1,0 +1,20 @@
+{
+  "name": "@knowlab/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The PostgreSQL database: its tables, migrations and connections. Used by the backend and the worker, never by the web app.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
+  },
+  "dependencies": {
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1"
+  }
+}

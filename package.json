@@ -14,16 +14,24 @@
     "typecheck": "tsc --noEmit -p tests && npm run typecheck --workspaces --if-present",
     "test": "npm run test:unit && vitest run",
     "test:unit": "node --test \"apps/web/lib/**/*.test.mjs\" \"packages/*/src/**/*.test.mjs\" \"scripts/*.test.mjs\"",
+    "test:db": "vitest run --project db",
     "test:contract": "vitest run --project contract",
     "test:api": "vitest run --project api",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:e2e:sign-in": "playwright test -c playwright.sign-in.config.ts",
+    "db:setup": "node packages/db/src/commands/run.ts setup",
+    "db:migrate": "node packages/db/src/commands/run.ts migrate",
+    "db:test-people": "node packages/db/src/commands/run.ts test-people",
+    "admin:create": "node packages/db/src/commands/run.ts admin"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
     "ajv": "^8.21.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "pg": "^8.23.1",
     "typescript": "^5",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"

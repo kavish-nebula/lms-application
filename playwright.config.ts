@@ -4,6 +4,8 @@ import { defineConfig, devices } from '@playwright/test'
    Uses the Chrome that is already installed, so there is no browser to download. */
 export default defineConfig({
   testDir: 'e2e',
+  // signing in on the new backend has its own set-up: playwright.sign-in.config.ts
+  testIgnore: 'sign-in/**',
   globalSetup: './e2e/setup.ts',
   fullyParallel: true,
   workers: 3,

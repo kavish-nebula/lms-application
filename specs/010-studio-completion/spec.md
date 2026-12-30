@@ -90,7 +90,7 @@ The full story, with all its scenarios, is baseline story 18, "Make narration an
 
 ### Key Entities
 
-Module, Field version, Goal project, Media. Described in the [data model](../001-platform-baseline/data-model.md).
+Module, Field version, Goal project, Media. Described in the [data model](../003-database/data-modeling.md).
 
 ## Success Criteria *(mandatory)*
 

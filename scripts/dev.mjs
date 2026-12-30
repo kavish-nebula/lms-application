@@ -1,13 +1,14 @@
 /* Starts everything for development, with one command: the web app on 3000, the backend on 4000 and the worker.
      npm run dev                 all three
      npm run dev -- --port 3001  the web app on another port
+     npm run dev -- --backend    sign in on the new backend (needs `npm run db:setup` once)
    Stop with Ctrl+C. */
 import { spawn, spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { parseArgs } from 'node:util'
 
 const root = path.resolve(import.meta.dirname, '..')
-const { values } = parseArgs({ options: { port: { type: 'string', short: 'p', default: '3000' } } })
+const { values } = parseArgs({ options: { port: { type: 'string', short: 'p', default: '3000' }, backend: { type: 'boolean', default: false } } })
 const bin = (p) => path.join(root, 'node_modules', p)
 const tsc = bin('typescript/bin/tsc')
 
@@ -43,10 +44,10 @@ function run(name, args, cwd = root, env = {}) {
   running.push(p)
 }
 
-run('web', [bin('next/dist/bin/next'), 'dev', '-p', values.port], path.join(root, 'apps/web'))
+run('web', [bin('next/dist/bin/next'), 'dev', '-p', values.port], path.join(root, 'apps/web'), values.backend ? { BACKEND_URL: 'http://127.0.0.1:4000' } : {})
 for (const s of services) {
   run(`${s}-ts`, [tsc, '-p', `apps/${s}/tsconfig.build.json`, '--watch', '--preserveWatchOutput'])
-  run(s, ['--watch', '--enable-source-maps', `apps/${s}/dist/main.js`], root, { PORT: '4000' })
+  run(s, ['--watch', '--enable-source-maps', `apps/${s}/dist/main.js`], root, { PORT: '4000', PUBLIC_URL: `http://localhost:${values.port}` })
 }
 process.on('SIGINT', () => stop())
 process.on('SIGTERM', () => stop())

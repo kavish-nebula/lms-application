@@ -23,17 +23,17 @@ One row in `learning_events` for each learning action, written in the same trans
 
 ## 2. Background jobs
 
-Every job is a row in `jobs`. "Never queued twice for" is its `dedupe_key`. For work that may be asked for again (marked "while one is running"), the key is cleared when the job ends. A handler must be safe to run twice. Tries are spaced further apart each time; after the last one the job is `failed`, its reason is kept, and the operator is alerted.
+Every job is a row in `jobs`, saved together with its entry in the pg-boss queue, which delivers it to the worker ([research.md](../research.md) R-16). pg-boss counts the tries, spaces them and starts the timed jobs; the `jobs` row shows people what is happening. "Never queued twice for" is its `dedupe_key`. For work that may be asked for again (marked "while one is running"), the key is cleared when the job ends. A handler must be safe to run twice. Tries are spaced further apart each time; after the last one the job is `failed`, its reason is kept, and the operator is alerted.
 
 | Kind | Started by | Does | Tries | Never queued twice for | Feature |
 |---|---|---|---|---|---|
 | `email.send` | Any notification with an email | Sends one email through Resend and records it in `email_log` | 5 | the same event and person | 008 |
 | `file.scan` | A hand-in with a file | Scans, then marks the file clean, or deletes it, marks the attempt void and tells the learner | 5 | the file | 008 |
 | `account.export` | A data download request | Writes the person's data to the private bucket, then emails a link | 3 | the person and day | 008 |
-| `account.delete` | An account deletion | Does everything in the deletion table of [data-model.md](../data-model.md) section 7 | 5 | the person | 008 |
+| `account.delete` | An account deletion | Does everything in the deletion table of [data-modeling.md](../../003-database/data-modeling.md) section 7 | 5 | the person | 008 |
 | `review.remind` | Every hour | Finds reviews due today with no reminder and queues one email each | 3 | the hour | 008 |
 | `reviewers.summary` | Every morning | One email to each reviewer when work is waiting | 3 | the day | 008 |
-| `cleanup.nightly` | Every night | Deletes what is past its period in [data-model.md](../data-model.md) section 7 | 3 | the day | 008 |
+| `cleanup.nightly` | Every night | Deletes what is past its period in [data-modeling.md](../../003-database/data-modeling.md) section 7 | 3 | the day | 008 |
 | `events.rollup` | Every month | Adds events older than 24 months to `event_totals`, then deletes them | 3 | the month | 008 |
 | `ai.draft-module` | An author | Drafts the chosen parts one by one and marks each unchecked | 2 for each part | the module, while one is running | 009 |
 | `ai.draft-edition` | An author | Drafts a field version in the module's shape | 2 for each part | the field version, while one is running | 009 |

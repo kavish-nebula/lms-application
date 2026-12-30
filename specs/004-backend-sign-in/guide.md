@@ -1,26 +1,29 @@
 # Phase 3 coding guide: Backend sign-in
 
-**Goal:** Sign in with a code, Google or the demo, on real sessions.
+**Goal:** Sign in with an emailed code, Google or the demo, on JWT sessions that can be ended at once.
 
-**Needs first:** Phase 2.
+**Needs first:** Phase 1. This phase is built before phase 2.
 
 **Branch:** `004-backend-sign-in`
 
 ## Read before coding
 
 - [spec.md](./spec.md): what must be true at the end
+- [plan.md](./plan.md): the design, the steps in detail and the checks
 - [Project principles](../../.specify/memory/constitution.md) and [planned differences](../001-platform-baseline/contracts/target-changes.md)
-- [Architecture](../001-platform-baseline/architecture.md), [data model](../001-platform-baseline/data-model.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
+- [Architecture](../001-platform-baseline/architecture.md), [data model](../003-database/data-modeling.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
 
 ## Build in this order
 
-1. Session guard, same-origin check and limits in `apps/api/src/core/`
-2. Codes: request, verify, limits, printed in the terminal
-3. Demo sessions, and keeping demo progress at sign-up
-4. Account page: name, email, devices
+1. PostgreSQL and the eight sign-in tables, in `packages/db`
+2. JWT, session guard, same-origin check and limits in `apps/api/src/core/`
+3. Codes: request, verify, limits, and sending through Resend
+4. Demo sessions, and keeping the demo's learner record at sign-up
 5. Google sign-in
-6. `admin:create`, and test staff for developers' computers
-7. The code form on the login page, shown when the switch is on
+6. Account operations: name, email, devices
+7. `admin:create`, and test people for developers' computers
+8. The new login form and the account page, shown when the switch is on
+9. Security pass and real-email test
 
 Each step is small enough to test on its own, and leaves the app working.
 
@@ -28,12 +31,14 @@ Each step is small enough to test on its own, and leaves the app working.
 
 `lib/server/accounts.ts`, `learner.ts`, `admin.ts` and `app/login/actions.ts` are the behaviour to replace. `lib/landing.ts` and the demo take-over rule (`askAgain`) carry over.
 
-**Tables used:** `users`, `login_codes`, `sessions`, `learners`, `user_roles`, `request_limits`.
+**Tables used:** `users`, `login_codes`, `sessions`, `learners`, `user_roles`, `request_limits`, `email_log`, `audit_log`.
 
-**New API operations:**
+**API operations:**
 
 | Operation | Who | Does |
 |---|---|---|
+| `GET /api/auth` | anyone | Say who is signed in |
+| `DELETE /api/auth` | anyone | Sign out of this browser |
 | `POST /api/auth/code` | anyone | Send a six-digit sign-in code to an email address |
 | `POST /api/auth/code/verify` | anyone | Check the code and sign in |
 | `POST /api/auth/name` | account | Give a new account its name |
@@ -51,7 +56,8 @@ Each step is small enough to test on its own, and leaves the app working.
 ## Watch out for
 
 - Answer the same, and take about the same time, whether or not an email has an account.
-- Keep only hashes, and never log a code or cookie value.
+- Store codes only as hashes, never store a token, and never log either.
+- Never trust a token without its session record.
 - Keep the password form until phase 5: it is still used when the switch is off.
 - Let the database create the account once when two sign-ups race.
 
@@ -72,4 +78,4 @@ Each step is small enough to test on its own, and leaves the app working.
 
 ## Needed from the project owner
 
-A Google sign-in client, for the Google part only.
+PostgreSQL 17 or Docker on this computer. A Resend account and a web address whose settings you can change, for real email. A Google sign-in client, for the Google part only.

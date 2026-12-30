@@ -95,7 +95,7 @@ The full story, with all its scenarios, is baseline story 17, "Learn from result
 
 ### Key Entities
 
-Module, Field version, Goal project, Hand-in, Certificate, Audit entry. Described in the [data model](../001-platform-baseline/data-model.md).
+Module, Field version, Goal project, Hand-in, Certificate, Audit entry. Described in the [data model](../003-database/data-modeling.md).
 
 ## Success Criteria *(mandatory)*
 

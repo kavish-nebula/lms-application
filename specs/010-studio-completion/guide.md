@@ -10,7 +10,7 @@
 
 - [spec.md](./spec.md): what must be true at the end
 - [Project principles](../../.specify/memory/constitution.md) and [planned differences](../001-platform-baseline/contracts/target-changes.md)
-- [Architecture](../001-platform-baseline/architecture.md), [data model](../001-platform-baseline/data-model.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
+- [Architecture](../001-platform-baseline/architecture.md), [data model](../003-database/data-modeling.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
 
 ## Build in this order
 
@@ -41,6 +41,7 @@ Each step is small enough to test on its own, and leaves the app working.
 - The locked core must be enforced by the backend, not only greyed out.
 - Same narrator voice, no logo on slides.
 - Record only sentences whose words changed.
+- The voice service shares the server with learners: one recording job at a time, inside a memory limit.
 
 ## Prove it works
 

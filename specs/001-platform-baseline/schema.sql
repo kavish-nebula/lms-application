@@ -3,7 +3,7 @@
 -- This file is the design of the database. The running schema is produced by
 -- Drizzle migrations in packages/db, which must match this file table for table.
 -- Explanations, relationships and the mapping from today's JSON files are in
--- data-model.md.
+-- specs/003-database/data-modeling.md and migration.md.
 --
 -- Conventions
 --   * Text identifiers kept from today's data: mod-..., cap-..., <module>-<field>, cert-...
@@ -130,8 +130,7 @@ CREATE TABLE learners (
 CREATE INDEX learners_demo_expiry_idx ON learners (demo_expires_at) WHERE demo_expires_at IS NOT NULL;
 
 CREATE TABLE sessions (
-  id             uuid PRIMARY KEY,
-  token_hash     text NOT NULL UNIQUE,   -- SHA-256 of the cookie value; the value is never stored
+  id             uuid PRIMARY KEY,       -- named in the signed token (JWT); the token itself is never stored
   kind           text NOT NULL CHECK (kind IN ('learner', 'staff', 'demo')),
   user_id        uuid REFERENCES users (id) ON DELETE CASCADE,
   learner_id     uuid REFERENCES learners (id) ON DELETE CASCADE,
@@ -362,6 +361,7 @@ CREATE TABLE learning_paths (
   FOREIGN KEY (capstone_id, capstone_version)
     REFERENCES capstone_versions (capstone_id, version)
 );
+CREATE INDEX learning_paths_learner_idx ON learning_paths (learner_id);
 -- one active path per learner
 CREATE UNIQUE INDEX learning_paths_one_active ON learning_paths (learner_id) WHERE active;
 
@@ -586,6 +586,9 @@ CREATE INDEX audit_log_entity_idx ON audit_log (entity_type, entity_id);
 -- 6. Background work and messages (3 tables)
 -- =====================================================================
 
+-- What people see about background work. pg-boss delivers the work from its own tables
+-- in the schema "pgboss", which its library creates, so they are not in this file.
+-- max_attempts and run_after are passed to pg-boss; attempts is copied back from it.
 CREATE TABLE jobs (
   id           uuid PRIMARY KEY,
   kind         text NOT NULL,       -- email.send, ai.draft-module, file.scan, ...
@@ -604,7 +607,6 @@ CREATE TABLE jobs (
   started_at   timestamptz,
   finished_at  timestamptz
 );
-CREATE INDEX jobs_ready_idx ON jobs (run_after) WHERE status = 'queued';
 CREATE INDEX jobs_creator_idx ON jobs (created_by, created_at DESC);
 
 CREATE TABLE notifications (

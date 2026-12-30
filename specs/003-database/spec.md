@@ -6,11 +6,11 @@
 
 **Status**: Draft
 
-**Builds on**: 002
+**Builds on**: 002 and 004, which is built first and brings the eight sign-in tables
 
 **Input**: "PostgreSQL with every table, a repeatable set-up, today's content imported and proven identical, and a speed check."
 
-Learners still use the current storage until features 004 to 006 move them over. This feature builds the store and proves it. The whole product is specified in [001-platform-baseline](../001-platform-baseline/spec.md); numbers such as FR-001 below refer to it.
+Learners still use the current storage until features 005 and 006 move them over. This feature builds the store and proves it. The whole product is specified in [001-platform-baseline](../001-platform-baseline/spec.md); numbers such as FR-001 below refer to it.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -24,7 +24,7 @@ A developer gets a working database from nothing.
 
 **Acceptance Scenarios**:
 
-1. **Given** an empty database, **When** the set-up runs, **Then** all 39 tables exist and match the design.
+1. **Given** an empty database, or one with only the sign-in tables, **When** the set-up runs, **Then** all 39 tables exist and match the design, and existing accounts are untouched.
 2. **Given** a database already set up, **When** it runs again, **Then** nothing changes and nothing fails.
 
 ---
@@ -75,10 +75,11 @@ The project owner sees measurements before choosing a paid database size.
 - **003-R05**: Published versions MUST be impossible to change or delete with the backend's own database access. (FR-068)
 - **003-R06**: Saving code MUST go through repositories with tests for two saves at the same moment. (FR-066)
 - **003-R07**: Lists and counts MUST NOT load whole content documents.
+- **003-R08**: Every table MUST have row-level security, and tests MUST try each rule as each kind of person. (FR-088, SC-003)
 
 ### Key Entities
 
-All records in the baseline data model. Described in the [data model](../001-platform-baseline/data-model.md).
+All records in the baseline data model. Described in the [data model](./data-modeling.md).
 
 ## Success Criteria *(mandatory)*
 

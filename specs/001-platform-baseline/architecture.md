@@ -8,7 +8,7 @@ Diagrams of the finished system, from the outside in. The reasons behind each ch
 3. [Inside the repository](#3-inside-the-repository)
 4. [Inside the backend](#4-inside-the-backend)
 5. [What happens to every request](#5-what-happens-to-every-request)
-6. [On Google Cloud](#6-on-google-cloud)
+6. [On the server](#6-on-the-server)
 7. [On a developer's computer](#7-on-a-developers-computer)
 8. [Flows](#8-flows)
 9. [Statuses](#9-statuses)
@@ -65,7 +65,7 @@ flowchart LR
   api --> db
   api --> private
   api --> outside
-  api -->|"adds jobs<br/>(Cloud Tasks)"| worker
+  api -->|"adds jobs<br/>(pg-boss, in PostgreSQL)"| worker
   worker --> db
   worker --> private
   worker --> outside
@@ -164,7 +164,7 @@ The worker loads the same shared services and adds one handler for each kind of 
 flowchart LR
   req["Request to /api/*"] --> origin{"Changes data?<br/>Same-origin check"}
   origin -->|"fails"| e403["403"]
-  origin --> sess{"Session cookie<br/>found and not ended?"}
+  origin --> sess{"Token signed by us,<br/>session not ended?"}
   sess -->|"no, route needs one"| e401["401"]
   sess --> status{"Person active?"}
   status -->|"suspended"| e401
@@ -183,52 +183,60 @@ flowchart LR
 
 Roles are read from the database on every request, so a role change or suspension applies at the next click. A role alone does not open the Studio: the person must pass the second step, which replaces their session with a new 12-hour staff session.
 
-## 6. On Google Cloud
+## 6. On the server
 
 ```mermaid
 flowchart LR
-  user["Browsers"] --> lb["Load balancer<br/>and CDN, HTTPS"]
+  user["Browsers"] --> cdn
 
-  subgraph gcp["Google Cloud project, region asia-south1"]
-    lb
-    subgraph run["Cloud Run"]
-      web["web"]
-      api["api"]
-      worker["worker"]
-      voice["voice"]
-    end
-    tasks["Cloud Tasks<br/>Cloud Scheduler"]
-    subgraph data["Data"]
-      sql[("Cloud SQL<br/>private address, backups,<br/>7-day recovery")]
-      private[("Bucket: private")]
-      media[("Bucket: media")]
-    end
-    ops["Secret Manager, Cloud Logging,<br/>error reports, alerts"]
+  subgraph cf["Cloudflare"]
+    cdn["CDN<br/>HTTPS, caching, protection"]
+    media[("Media bucket")]
+    private[("Private bucket")]
+    backups[("Backups bucket")]
   end
 
-  ext["Gemini on Vertex AI<br/>Resend, Google sign-in"]
-  gh["GitHub Actions<br/>tests, builds, releases"]
+  subgraph server["One server in India, run with Coolify"]
+    proxy["Traefik"]
+    web["web"]
+    api["api"]
+    worker["worker"]
+    clam["ClamAV"]
+    voice["voice<br/>Kokoro"]
+    db[("PostgreSQL<br/>records and job queue")]
+    pgb["pgBackRest"]
+    logs["Loki and Grafana<br/>logs, alerts"]
+  end
 
-  lb --> web
-  lb -->|"/api/*"| api
-  lb -->|"/media/*, /slides/*"| media
-  api --> tasks
-  tasks --> worker
-  worker --> voice
-  api --> sql
+  ext["Gemini API<br/>Resend, Google sign-in"]
+  gh["GitHub Actions<br/>tests, builds, releases"]
+  up["Uptime check<br/>outside the server"]
+
+  cdn -->|"/media/*, /slides/*"| media
+  cdn -->|"everything else"| proxy
+  proxy --> web
+  proxy -->|"/api/*"| api
+  api --> db
+  worker --> db
   api --> private
-  worker --> sql
   worker --> private
+  worker --> clam
+  worker --> voice
   voice --> media
   api --> ext
   worker --> ext
-  gh --> run
-  run -.-> ops
+  db --> pgb
+  pgb -->|"encrypted"| backups
+  gh --> server
+  up -.-> cdn
+  api -.-> logs
+  worker -.-> logs
 ```
 
-- Only the load balancer is open to the internet. The backend accepts traffic from the load balancer and the web service; the worker and voice service accept only Cloud Tasks, Cloud Scheduler and each other.
-- The database has no public address. Services connect with their own Google identity.
-- In the test and pilot stages there is no load balancer: the web service is the one public address and forwards `/api/*` to the backend ([research.md](./research.md) R-04, R-24).
+- The server accepts web traffic only from our own Cloudflare account. The database, worker, ClamAV and voice service do not answer from the internet. Coolify and Grafana open only for signed-in team members and GitHub's release step ([research.md](./research.md) R-23).
+- The test copy runs on the same server with its own containers, database and buckets, inside fixed limits.
+- Backups are encrypted before they leave the server, and their bucket has its own key.
+- If the server is lost, scripts in `infra/` build a new one and the backups are restored to it ([research.md](./research.md) R-29).
 
 ## 7. On a developer's computer
 
@@ -237,7 +245,7 @@ flowchart LR
   b["Browser<br/>localhost:3000"] --> w["apps/web<br/>next dev"]
   w -->|"forwards /api/*"| a["apps/api<br/>localhost:4000"]
   a --> p[("PostgreSQL<br/>local")]
-  k["apps/worker<br/>polls the jobs table"] --> p
+  k["apps/worker<br/>takes jobs from pg-boss"] --> p
   a --> f[("Folder .storage/<br/>stands in for the buckets")]
   k --> f
   a -.->|"codes and emails are printed,<br/>never sent"| c["Console"]
@@ -279,8 +287,8 @@ sequenceDiagram
       A-->>W: Ask for the authenticator code
       W->>A: POST /api/auth/second-step
     end
-    A->>D: Save the session's hash (staff get a new 12-hour session)
-    A-->>W: Secure cookie and where to go next
+    A->>D: Save the session (staff get a new 12-hour session)
+    A-->>W: Signed token in a secure cookie, and where to go next
   end
 ```
 
@@ -390,13 +398,13 @@ sequenceDiagram
   actor Au as Author
   participant A as Backend API
   participant D as PostgreSQL
-  participant Q as Cloud Tasks
+  participant Q as pg-boss queue
   participant K as Worker
   participant G as Gemini
 
   Au->>A: POST /api/studio/modules/{id}/ai (parts, notes)
-  A->>D: Check the author's limit, add a job
-  A->>Q: Deliver the job
+  A->>D: Check the author's limit
+  A->>Q: Save the job and its queue entry together
   A-->>Au: Job number
   Q->>K: Run the job
   loop Each part
@@ -513,18 +521,18 @@ flowchart LR
     n1 --> n3["Password login<br/>learner or admin"]
   end
 
-  subgraph step1["After features 002 and 003"]
+  subgraph step1["After features 002 to 004"]
     s1["Same app, moved to apps/web<br/>behaviour recorded as tests"]
-    s2[("PostgreSQL with the content imported")]
+    s2[("PostgreSQL with new sign-in<br/>and the content imported")]
   end
 
-  subgraph step2["After features 004 to 006"]
+  subgraph step2["After features 005 and 006"]
     t1["Web app, pages only"] --> t2["Backend API"]
     t2 --> t3[("PostgreSQL")]
   end
 
   subgraph step3["After features 007 to 012"]
-    u1["Roles, organisations, files, email,<br/>jobs, Gemini, full Studio,<br/>live on Google Cloud"]
+    u1["Roles, organisations, files, email,<br/>jobs, Gemini, full Studio,<br/>live on its own server"]
   end
 
   now --> step1 --> step2 --> step3

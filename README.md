@@ -19,14 +19,33 @@ Open http://localhost:3000. On a new computer the library is empty; `docs/CHANGE
 
 Settings are optional. Copy `.env.example` to `.env.local` to change them.
 
+### Try signing in on the new backend
+
+Needs PostgreSQL 17 on this computer. Once:
+
+```
+npm run db:setup
+```
+
+It asks for your PostgreSQL administrator password, makes the database and saves the settings in `.env.local`. Then:
+
+```
+npm run dev -- --backend
+```
+
+Open http://localhost:3000 and sign in with any email address: the code shows in the terminal. The lessons are not on the new backend yet, so you arrive on your account page. Without `--backend` everything works as before.
+
+`npm run db:test-people` makes a test learner, author, reviewer and admin. `npm run admin:create -- name@company.com` makes the first real admin. Real email and Google are switched on in `.env.local`; see `.env.example`.
+
 ## Where things are
 
 | Folder | What it is |
 |---|---|
 | `apps/web` | The web app: learner pages and Content Studio (Next.js) |
-| `apps/api` | The new backend (NestJS). Empty until phase 3 |
+| `apps/api` | The new backend (NestJS). Signs people in; the rest follows |
 | `apps/worker` | Slow jobs in the background. Empty until phase 7 |
 | `packages/shared` | Types and rules that the web app and the backend both use |
+| `packages/db` | The PostgreSQL database: tables, migrations and access rules |
 | `tests/contract` | How the API behaves, checked against the API contract |
 | `e2e` | Whole journeys in a real browser |
 | `deploy` | The published course, and what a host runs |
@@ -44,6 +63,7 @@ npm run lint
 npm run build        # needed before the tests below
 npm test             # rules, API behaviour and the new backend
 npm run test:e2e     # whole journeys; uses your installed Chrome
+npm run test:e2e:sign-in   # signing in on the new backend, in a browser
 ```
 
-The tests start their own copy of the app with an empty temporary data folder, so your accounts and progress are never touched. GitHub runs the same checks on every pull request.
+The tests start their own copy of the app with an empty temporary data folder and their own temporary PostgreSQL, so your accounts, progress and database are never touched. GitHub runs the same checks on every pull request.

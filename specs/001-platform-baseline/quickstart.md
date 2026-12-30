@@ -18,7 +18,7 @@ npm run db:setup                  # creates the tables, loads the course and tes
 npm run dev                       # web on 3000, backend on 4000, worker
 ```
 
-Open http://localhost:3000. Sign-in codes and all emails are printed in the terminal, never sent.
+Open http://localhost:3000. Sign-in codes and all emails are printed in the terminal. They are sent only if you switch email on in `.env.local`.
 
 | Command | Does |
 |---|---|

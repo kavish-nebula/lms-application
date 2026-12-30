@@ -14,19 +14,19 @@ This plan covers the whole platform. It is delivered as eleven features, 002 to 
 
 **Language/Version**: TypeScript 5 on Node.js 26 (24 or newer)
 
-**Primary Dependencies**: Next.js 16.5 and React 19.3 (web); NestJS (API and worker); Drizzle and `pg` (database); Zod (request checks); Vertex AI SDK (Gemini); Resend (email); ClamAV (file scanning)
+**Primary Dependencies**: Next.js 16.5 and React 19.3 (web); NestJS (API and worker); Drizzle and `pg` (database); pg-boss (job queue); Zod (request checks); `@google/genai` (Gemini); Resend (email); ClamAV (file scanning)
 
-**Storage**: PostgreSQL 17 (Cloud SQL); Cloud Storage for media and private files
+**Storage**: PostgreSQL 17 on the server; Cloudflare R2 for media, private files and backups
 
 **Testing**: Vitest (unit), Supertest with a real PostgreSQL (API contract), Playwright (whole journeys)
 
-**Target Platform**: Google Cloud Run, region `asia-south1`; current browsers on phone and desktop
+**Target Platform**: Containers on one Linux server in India, run with Coolify, behind Cloudflare; current browsers on phone and desktop
 
 **Project Type**: Web application with a separate backend and worker, in one repository
 
 **Performance Goals**: everyday pages open in under 2 seconds on a mid-range phone on 4G; main database queries under 50 ms with 10,000 learners; sign-in codes delivered within 30 seconds for 95%
 
-**Constraints**: answer keys never reach the browser early; no personal details to the AI; works without the AI or email service; WCAG 2.2 AA; about $150 a month for the first 1,000 learners
+**Constraints**: answer keys never reach the browser early; no personal details to the AI; works without the AI or email service; WCAG 2.2 AA; about $70 a month for the first 1,000 learners
 
 **Scale/Scope**: 10,000 learners, 500 active at once; 108 API operations (48 exist today); 39 tables; about 30 screens
 
@@ -43,7 +43,7 @@ This plan covers the whole platform. It is delivered as eleven features, 002 to 
 | V. Specification first, tested always | Contract tests recorded before code moves (002) | Pass |
 | VI. Small, reversible steps | Eleven features, each leaving the app working; repeatable import with comparison | Pass |
 | VII. One polished product | Existing screens and design system kept; wording fixed in 011 | Pass |
-| VIII. Simple and affordable | PostgreSQL also does limits, jobs and reports; services scale to zero | Pass, with the two exceptions below |
+| VIII. Simple and affordable | PostgreSQL also does limits, the job queue and reports; one server with open-source tools | Pass, with the two exceptions below |
 
 ## Project Structure
 
@@ -54,9 +54,8 @@ specs/001-platform-baseline/
 ├── spec.md              # What the platform does, for whom
 ├── plan.md              # This file
 ├── research.md          # Technical decisions and alternatives
-├── architecture.md      # Diagrams: context, parts, cloud, flows, statuses
-├── data-model.md        # Records, links, rules, mapping from today's data
-├── schema.sql           # The tables
+├── architecture.md      # Diagrams: context, parts, server, flows, statuses
+├── schema.sql           # The tables. Explained in specs/003-database: data-modeling, schema, migration, rls-policy
 ├── quickstart.md        # Running and checking the finished system
 ├── roadmap.md           # Build order
 ├── contracts/
@@ -82,7 +81,7 @@ packages/
 └── db/                  # Drizzle schema, migrations/, repositories/, import command
 services/
 └── voice/               # Narration and slides (feature 010)
-infra/                   # Google Cloud set-up scripts (feature 012)
+infra/                   # Server set-up scripts (feature 012)
 e2e/                     # Playwright journeys
 specs/                   # Specifications
 ```

@@ -81,7 +81,7 @@ Checked answers and spaced reviews work on the backend.
 
 ### Key Entities
 
-Learner, Path, Module progress, Review schedule, Learning event. Described in the [data model](../001-platform-baseline/data-model.md).
+Learner, Path, Module progress, Review schedule, Learning event. Described in the [data model](../003-database/data-modeling.md).
 
 ## Success Criteria *(mandatory)*
 

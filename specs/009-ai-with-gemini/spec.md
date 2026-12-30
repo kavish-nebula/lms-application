@@ -77,7 +77,7 @@ An author gets a first version for a new field.
 
 ### Key Entities
 
-Background job, Module, Field version. Described in the [data model](../001-platform-baseline/data-model.md).
+Background job, Module, Field version. Described in the [data model](../003-database/data-modeling.md).
 
 ## Success Criteria *(mandatory)*
 
@@ -90,5 +90,6 @@ Background job, Module, Field version. Described in the [data model](../001-plat
 
 ## Assumptions
 
-- Needs a Google Cloud project with Gemini switched on. This has a small cost.
+- Needs a paid Gemini API key. This has a small cost: about $19 a month for 10,000 questions ([research.md](../001-platform-baseline/research.md) R-24).
+- Learners are 18 or older, as Google's terms for the Gemini API need.
 - The prepared question set is written with the subject reviewers.

@@ -104,7 +104,7 @@ components:
       type: apiKey
       in: cookie
       name: nkl_session
-      description: Signed account session, set by POST /api/auth or the sign-in form
+      description: Today a signed account session, set by POST /api/auth or the sign-in form. On the new backend a JWT that names a session record, set when a code, Google or the demo is accepted (004)
     demoCookie:
       type: apiKey
       in: cookie
@@ -984,7 +984,8 @@ paths:
                       - { $ref: '#/components/schemas/SessionUser' }
                       - { type: 'null' }
                   demo: { type: boolean, description: Not signed in and the nkl_demo cookie is present }
-                  devAdminCode: { type: [string, 'null'], description: Null in production and whenever STUDIO_PASSCODE is set }
+                  devAdminCode: { type: [string, 'null'], description: Null in production and whenever STUDIO_PASSCODE is set. Always null on the new backend }
+                  google: { type: boolean, description: New backend only. Whether signing in with Google is switched on }
               example: { user: { name: Sam Example, email: sam@example.test, role: learner }, demo: false, devAdminCode: null }
         '500': { $ref: '#/components/responses/Error' }
     post:
@@ -2353,7 +2354,7 @@ paths:
       x-feature: '004'
       description: Always the same answer, whether or not the email has an account. Sets a short-lived cookie that
         ties the code to this browser. One code a minute and five an hour for each email, plus a limit for each network
-        address.
+        address. Answers 503, for any email, when the email service cannot send.
       security: []
       requestBody:
         required: true
@@ -2394,6 +2395,12 @@ paths:
                 $ref: '#/components/schemas/ErrorBody'
         '429':
           description: Too many tries; the answer says when to try again
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
+        '503':
+          description: The email service could not send; try again or use Google
           content:
             application/json:
               schema:
@@ -2490,6 +2497,9 @@ paths:
                   type: string
                   minLength: 2
                   maxLength: 40
+                from:
+                  type: string
+                  description: Page to return to
               required:
                 - name
       responses:
@@ -2539,7 +2549,8 @@ paths:
       x-access: anyone
       x-status: new
       x-feature: '004'
-      description: Answers 302 to Google with a one-time state and PKCE challenge.
+      description: Answers 302 to Google with a one-time state and PKCE challenge, or to the sign-in page when Google is
+        switched off or there were too many tries.
       security: []
       responses:
         '302':
@@ -5337,6 +5348,12 @@ paths:
                       - ok
                   version:
                     type: string
+        '503':
+          description: The database does not answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorBody'
   /api/studio/organisations/{organisationId}/members:
     get:
       operationId: listOrganisationMembers

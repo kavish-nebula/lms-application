@@ -2,7 +2,7 @@
 
 **Goal:** A learner can do everything up to finishing a module on the new backend.
 
-**Needs first:** Phase 3.
+**Needs first:** Phases 2 and 3.
 
 **Branch:** `005-backend-learning`
 
@@ -10,7 +10,7 @@
 
 - [spec.md](./spec.md): what must be true at the end
 - [Project principles](../../.specify/memory/constitution.md) and [planned differences](../001-platform-baseline/contracts/target-changes.md)
-- [Architecture](../001-platform-baseline/architecture.md), [data model](../001-platform-baseline/data-model.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
+- [Architecture](../001-platform-baseline/architecture.md), [data model](../003-database/data-modeling.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
 
 ## Build in this order
 

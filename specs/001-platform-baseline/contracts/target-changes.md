@@ -6,7 +6,7 @@ Every operation marked `built` in [openapi.yaml](./openapi.yaml) must behave the
 
 | Today | In the backend | Feature | Why |
 |---|---|---|---|
-| Identity comes from `nkl_session`, or an unsigned `nkl_lid`, or `nkl_demo` | One session cookie, looked up in the database. Demo visitors get a real 7-day session | 004 | Any well-formed learner number in `nkl_lid` is accepted today |
+| Identity comes from `nkl_session`, or an unsigned `nkl_lid`, or `nkl_demo` | One cookie, `nkl_session`, holding a JWT that names a session, looked up in the database. Demo visitors get a real 7-day session | 004 | Any well-formed learner number in `nkl_lid` is accepted today |
 | The same-origin check runs only where a JSON body is read, on `DELETE /api/auth` and on the upload | It runs on every request that changes data. A request with no `Origin` header is judged by `Sec-Fetch-Site`, and refused if both are missing | 004 | Five `DELETE` operations have no check |
 | A signed-in person without the role gets 401 | 401 only when nobody is signed in, 403 when the role is missing | 007 | Screens can tell the two apart |
 | `POST /api/review` and `POST /api/capstone/{id}` answer 409 without an identity | 401, like every other learner operation | 005, 006 | One rule everywhere |

@@ -92,7 +92,7 @@ Rationale: it should feel like one product made by people who cared about every 
 ### VIII. Simple and affordable to run
 
 - Add a service, a library or a table only when a requirement in the specification needs it.
-- Pay for each stage only when it starts: build on a local database, and size cloud machines from
+- Pay for each stage only when it starts: build on a local database, and size servers from
   measurements.
 - Prefer one database doing several jobs over several specialised stores, until measurements say
   otherwise.
@@ -106,8 +106,9 @@ Rationale: a small team has to be able to run, understand and afford the whole s
   the types and rules both sides use. One repository holds all four.
 - **Data:** PostgreSQL is the one place records are kept, accessed through Drizzle. Files live in
   object storage, and the database keeps only their details.
-- **Cloud:** Google Cloud (Cloud Run, Cloud SQL, Cloud Storage with CDN, Cloud Tasks, Secret
-  Manager, Cloud Logging).
+- **Hosting:** open-source tools on one server, run with Coolify, behind Cloudflare, which also
+  stores the files. Google is used only for Gemini and the optional Google sign-in. Hosting MUST
+  stay replaceable: standard PostgreSQL, containers and S3 storage.
 - **AI:** Gemini, behind a provider interface so the model can be changed without touching
   features. Every AI feature MUST work, with a sensible fallback, when no model is available.
 - **Email:** a transactional email service (Resend).
@@ -143,4 +144,4 @@ Rationale: a small team has to be able to run, understand and afford the whole s
   exception and why it is justified.
 - Day-to-day guidance for coding agents is in `AGENTS.md`.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-29
+**Version**: 1.1.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-30

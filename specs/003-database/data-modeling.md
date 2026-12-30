@@ -1,6 +1,34 @@
-# Data model: Nebula KnowLab platform
+# Data modeling: Nebula KnowLab platform
 
-The records the platform keeps, how they link, the rules that protect them, and where each piece of today's stored data goes. The exact tables are in [schema.sql](./schema.sql), which was loaded into a test PostgreSQL and exercised (39 tables, with links, unique rules and indexes).
+**Status**: design, loaded into PostgreSQL 17.12 on 2026-12-30
+
+What the platform keeps, how the records link, and the rules that protect them.
+
+| Document | Answers |
+|---|---|
+| **data-modeling.md** (this one) | What do we store, and why like this? |
+| [schema.md](./schema.md) | Which tables and columns exist? |
+| [migration.md](./migration.md) | How are they created, changed and filled? |
+| [rls-policy.md](./rls-policy.md) | Who may see or change each row? |
+
+The whole model in one picture:
+
+```mermaid
+flowchart LR
+  person["Person"] -->|"signs in with"| session["Session"]
+  person -->|"may hold"| role["Staff role"]
+  person -->|"may belong to"| org["Organisation"]
+  person -->|"learns as"| learner["Learner"]
+  learner -->|"follows"| path["Path"]
+  path -->|"leads to"| project["Goal project"]
+  path -->|"contains"| module["Module"]
+  module -->|"has"| edition["Field versions"]
+  learner -->|"makes"| progress["Progress"]
+  progress -->|"in a published version of"| module
+  learner -->|"hands in"| work["Hand-in"]
+  work -->|"answers"| project
+  work -->|"earns"| cert["Certificate"]
+```
 
 ## 1. How we decide where data goes
 
@@ -11,7 +39,7 @@ The records the platform keeps, how they link, the rules that protect them, and 
 | Files (narration, slides, pictures, hand-ins) | Object storage | Keeps the database and its backups small |
 | Published versions | Rows that are inserted once and never updated | A pass must always refer to the same content |
 
-39 tables in six groups: people and access (9), learners (8), content (10), project results (5), activity and reports (4), background work and messages (3).
+39 tables in six groups, in the order they are created: sign-in (8), organisations and staff security (4), content (10), learning (7), projects (5), reports and background work (5).
 
 ## 2. People and access
 
@@ -60,8 +88,7 @@ erDiagram
     timestamptz expires_at
   }
   sessions {
-    uuid id PK
-    text token_hash UK
+    uuid id PK "named in the JWT"
     text kind "learner, staff, demo"
     uuid user_id FK
     uuid learner_id FK
@@ -78,7 +105,7 @@ erDiagram
 Also in this group: `login_codes` (the scrambled sign-in codes, removed after a day) and `request_limits` (counters for codes sent, wrong codes, invitations and AI use).
 
 **Rules**
-- There are no passwords. A code is stored only as an HMAC made with the server secret, and a session only as the SHA-256 of its cookie value.
+- There are no passwords. A code is stored only as an HMAC made with the server secret, and the signed token (JWT) in the cookie is never stored. The token names a row in `sessions`; without a live row it opens nothing.
 - Staff roles are rows in `user_roles`. Being a learner needs no row. `admin` includes every permission.
 - A person belongs to at most one organisation (`memberships.user_id` is unique).
 - An invitation is either for a staff role (no organisation) or for an organisation (learner or manager); the database refuses a mixture.
@@ -262,9 +289,9 @@ erDiagram
 ```
 
 **Rules**
-- A published version row is inserted once and never changed. The database user the backend runs as has no permission to update or delete the three `*_versions` tables.
+- A published version row is inserted once and never changed. No running service has permission to update or delete the three `*_versions` tables.
 - `revision` rises on every save. A save or a publish that names an older revision is refused, so two editors cannot overwrite each other, and a reviewer publishes exactly what they read (`submitted_revision`).
-- Every person who changes a draft is added to its `contributors`. Nobody in `contributors`, and not `submitted_by`, may publish or approve it, compared by user number. The list is emptied when a version is published. So a reviewer who wants a change asks for it instead of making it.
+- Every person who changes a draft is added to its `contributors`. Nobody in `contributors`, and not `submitted_by`, may publish or approve it, compared by user number. The database refuses it too ([rls-policy.md](./rls-policy.md)). The list is emptied when a version is published. So a reviewer who wants a change asks for it instead of making it.
 - A field version is served only while its `core_shape` equals the live module version's `shape`.
 - Content documents keep today's shapes (`ModuleDoc`, `EditionDoc`, `CapstoneDoc` in `lib/library/types.ts`) and are rebuilt by the existing cleaners on every read, so older rows are brought up to the current shape.
 - `media_uses` says where a recording or picture is used. The same sentence in two modules shares one recording.
@@ -341,7 +368,7 @@ erDiagram
 | `event_totals` | Monthly totals by module, version, field and verb | What remains after events older than 24 months are deleted |
 | `report_cache` | The Insights result | Recomputed at most once an hour |
 | `audit_log` | Staff sign-ins, role changes, invitations, publishing, project decisions, certificate changes | Readable by admins; kept 24 months |
-| `jobs` | Each piece of background work, its progress, result or error | `dedupe_key` stops the same work being queued twice |
+| `jobs` | Each piece of background work, its progress, result or error | `dedupe_key` stops the same work being queued twice. pg-boss delivers the work from its own tables, in a separate `pgboss` schema that its library creates. They hold only the job's number and are not counted in the 39 |
 | `notifications` | In-app notices | One row for each person and event |
 | `email_log` | Every email sent, its status and any error | No message bodies; kept 90 days |
 
@@ -361,7 +388,7 @@ erDiagram
 | Learning events | 24 months, then totals only | Monthly roll-up job |
 | Audit log | 24 months | Nightly clean-up |
 | Deleted account | Personal details and uploads gone within 30 days | Account deletion job |
-| Database backups | Daily, with recovery to any moment in the last 7 days | Cloud SQL |
+| Database backups | Daily, with recovery to any moment in the last 7 days | pgBackRest |
 
 These periods are defaults for the project owner to confirm.
 
@@ -378,60 +405,3 @@ These periods are defaults for the project owner to confirm.
 | `content_history.actor_name` | Replaced by "Former staff member" |
 | `audit_log.note` | Never holds names or emails, by rule |
 | `certificates.reviewed_by_name` on other people's certificates | Kept. A certificate stays as issued. This is the one exception, and the privacy notice says so |
-
-## 8. Where today's stored data goes
-
-Today's data is JSON files under `.data` (types in `lib/library/types.ts`, `lib/server/store.ts`, `lib/server/accounts.ts`).
-
-| Today (file and field) | New home | Notes |
-|---|---|---|
-| `library/accounts/acc-*.json`: `email`, `name`, `createdAt` | `users.email`, `users.name`, `users.created_at` | Accounts are test data and are not moved |
-| account `role` | `user_roles` | `learner` needs no row |
-| account `salt`, `hash` | dropped | No passwords |
-| account `session` counter, `nkl_session` cookie | `sessions` | A row for each device |
-| account `learnerId` | `learners.user_id` | |
-| `learners/<uuid>.json` `createdAt`, `updatedAt` | `learners.created_at`, `learner_profiles.updated_at` | |
-| `profile.name` | `learner_profiles.display_name` | Demo visitors have no user row |
-| `profile.field`, `fieldOther`, `role`, `roleOther`, `goalText` | same-named columns | |
-| `profile.chips` | `learner_profiles.topics` | |
-| `profile.hours`, `weeks` | `hours_per_week`, `weeks` | |
-| `profile.needs` | `learner_profiles.needs` | The seven questions |
-| `profile.styles` | `learner_profiles.styles` | Old learning-style cards: no longer asked, still respected |
-| `profile.max` | `learner_profiles.onboarding_step` | |
-| `profile.rhythmDone` (and `styleIdx`, `deckDone`, `tutSeen` in older records, dropped) | `learner_profiles.onboarding_flags` | |
-| `profile.enrolled`, record `courses` | dropped | Always empty; leftovers of the old course catalogue |
-| `prefs` | `learner_profiles.preferences` | |
-| `sector` | `learner_profiles.chosen_sector` | |
-| `previews`, `previewSector` | `preview_progress` | Keyed by user, not learner |
-| `path.capstoneId`, `capstoneVersion`, `createdAt` | `learning_paths` | |
-| `path.moduleIds`, `milestoneOf`, `prerequisites` | `path_modules.position`, `milestone_key`, `prerequisite` | |
-| `modules[id].version`, `startedAt`, `updatedAt`, `lastStage`, `completedAt`, `completedVersion`, `restartedFrom` | same-named `module_progress` columns | |
-| `modules[id].precheck` | `quiz_attempts` with `kind = 'precheck'`; a pass also sets `tested_out` | |
-| `modules[id].progress` (`done`, `videos`, `workedRevealed`, `items`, `scenarioChoice`), `known`, `own` | `module_progress.state` | |
-| `modules[id].progress.quiz[]` | `quiz_attempts` with `kind = 'quiz'` | `cycle` replaces "count since the last restart" |
-| `reviews[id].done`, `lastAt` | `review_progress.completed_at` for each day | `due_at` and `reminded_at` are new |
-| `submissions`, `certificates` (lists of ids on the learner) | dropped | Found by `learner_id` |
-| `library/modules/mod-*.json`: `id`, `status`, `live`, `draft`, `aiPending`, `createdAt`, `updatedAt`, `publishedAt` | `modules` | `updatedAt` as a lock becomes `revision` |
-| module `draft.title`, `labels.topic`, `labels.level`, `labels.minutes` | also copied to `modules.title`, `topic`, `level`, `minutes` | So lists do not load whole documents |
-| module `comments[]` | `review_comments` | `by` (a name) becomes `author_id` |
-| module `history[]` | `content_history` | Moved with the name as `actor_name`, no `actor_id` |
-| `library/versions/<module>/<n>.json`: `version`, `publishedAt`, `publishedBy`, `doc` | `module_versions` | All 45 files move; `shape` is computed on import |
-| `library/editions/<module>-<sector>.json`: `id`, `moduleId`, `sector`, `status`, `doc`, `writtenBy`, timestamps | `editions` | `writtenBy` is a name, so it goes to `content_history` |
-| edition `live.doc`, `live.core`, `live.shape`, `live.at`, `live.by` | `edition_versions` version 1 | Earlier approved copies were never kept |
-| edition `history[]` | `content_history` | |
-| `library/capstones/cap-*.json`: `id`, `status`, `draft`, timestamps | `capstones` | |
-| capstone `live.version`, `live.doc`, `live.at`, `live.by` | `capstone_versions` | Only the latest exists; it keeps its number |
-| capstone `history[]` | `content_history` | |
-| `library/submissions/sub-*.json`: `learnerId`, `capstoneId`, `capstoneVersion`, `part`, `status`, `learnerName`, `capstoneTitle`, `partTitle` | `submissions`, same-named columns | Not moved (test data) |
-| submission `attempts[]` | `submission_attempts`, file details in `files` | `scan_status` is new |
-| submission `reviews[]` | `submission_reviews` | `by` becomes `reviewer_id`, tied to one attempt |
-| `library/certificates/cert-*.json`: `learnerName`, `capstoneTitle`, `issuedAt`, `modules`, `skills`, `reviewedBy` | `certificates`: `learner_name`, `project_title`, `issued_at`, `modules`, `skills`, `reviewed_by_name` | Gains `learner_id`, `submission_id`, revocation |
-| `library/events/yyyy-mm-dd.jsonl`: `timestamp`, `actor`, `verb`, `object`, `result`, `context.*` | `learning_events` | Not moved. `context.edition` becomes `sector`; `stage` and `capstone_id` are kept |
-| `library/uploads/<submission>/` | private bucket, `files.storage_key` | |
-| `library/secret` | a secret in the secret store | Signs codes and per-learner option numbers |
-| `ai-cache/` | dropped | Never used |
-| Sign-in tries, AI limits (in memory) | `request_limits` | |
-| Published-version and merged-field-version caches (in memory) | stay in memory | Safe: versions never change |
-| `public/media/**` (745 files, 172 MB), `public/slides/**` (89 files, 7 MB) | media bucket, with a `media_assets` row each and `media_uses` for where they are used | Addresses `/media/...` and `/slides/...` stay the same |
-
-**Moved:** 10 modules, 45 versions, 15 field versions, 2 goal projects, their histories and comments, and all media. **Not moved:** accounts, learners, hand-ins, certificates and events, which are test data. The import can be run again safely and ends by comparing counts and content hashes with the source.

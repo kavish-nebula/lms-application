@@ -2,7 +2,7 @@
 
 **Goal:** PostgreSQL with all content imported and proven identical.
 
-**Needs first:** Phase 1.
+**Needs first:** Phases 1 and 3. Phase 3 (sign-in) is built first.
 
 **Branch:** `003-database`
 
@@ -10,12 +10,12 @@
 
 - [spec.md](./spec.md): what must be true at the end
 - [Project principles](../../.specify/memory/constitution.md) and [planned differences](../001-platform-baseline/contracts/target-changes.md)
-- [Architecture](../001-platform-baseline/architecture.md), [data model](../001-platform-baseline/data-model.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
+- [Architecture](../001-platform-baseline/architecture.md), [data model](./data-modeling.md), [tables](./schema.md), [migrations](./migration.md), [row-level security](./rls-policy.md) and [technical decisions](../001-platform-baseline/research.md) for the parts below
 
 ## Build in this order
 
-1. Create `packages/db` and describe the tables in Drizzle
-2. Generate the first migration, then check it table for table against `schema.sql`
+1. Add the other 31 tables to `packages/db`, which phase 3 created
+2. Generate the migration, then check the result table for table against `schema.sql`
 3. Write one repository for each group of tables, with revision checks and transactions
 4. Write `db:import` and its comparison report
 5. Add test people and `db:seed:load`, then time the main queries
@@ -31,7 +31,8 @@ Each step is small enough to test on its own, and leaves the app working.
 ## Watch out for
 
 - Links from `modules.live_version` are checked at the end of the transaction: insert the version and set it live together.
-- The backend's own database user must not be able to update or delete the three `*_versions` tables.
+- Every table needs its access rules in the same migration ([rls-policy.md](./rls-policy.md)).
+- No running service may be able to update or delete the three `*_versions` tables.
 - Run content through the existing cleaner before comparing, so old shapes do not show as differences.
 - Lists must read columns, never whole documents.
 

@@ -4,9 +4,9 @@ Eleven features, built one at a time. Each starts from its own specification, ge
 
 ```mermaid
 flowchart LR
-  f2["002 Foundations"] --> f3["003 Database"]
-  f3 --> f4["004 Backend sign-in"]
-  f4 --> f5["005 Backend learning"]
+  f2["002 Foundations"] --> f4["004 Backend sign-in"]
+  f4 --> f3["003 Database"]
+  f3 --> f5["005 Backend learning"]
   f5 --> f6["006 Backend Studio<br/>and projects"]
   f6 --> f7["007 Roles and<br/>organisations"]
   f6 --> f8["008 Files, email<br/>and jobs"]
@@ -26,15 +26,17 @@ flowchart LR
 | [005](../005-backend-learning/spec.md) | Backend learning | A whole module on the new backend | 2, 3, 4, 9, 10 | L | $0 |
 | [006](../006-backend-studio-and-projects/spec.md) | Backend Studio and projects | The complete app on the new backend; old server code gone | 5, 6, 7, 11, 16, 17 | L | $0 |
 | [007](../007-roles-and-organisations/spec.md) | Roles and organisations | Inviting a reviewer; a manager following their people | 8, 13 | L | $0 |
-| [008](../008-files-email-and-jobs/spec.md) | Files, email and background jobs | A real email with a project result; scanned hand-ins | 5, 10, 14, 15 | L | about $15 a month if a test copy is put online |
+| [008](../008-files-email-and-jobs/spec.md) | Files, email and background jobs | A real email with a project result; scanned hand-ins | 5, 10, 14, 15 | L | $9 to $15 a month if a test copy is put online |
 | [009](../009-ai-with-gemini/spec.md) | AI with Gemini | A live Ask Orbi answer; a module drafted while you do something else | 9, 11, 12 | M | AI use, a few dollars |
 | [010](../010-studio-completion/spec.md) | Studio completion | A new module with field versions and narration, with no developer | 6, 11, 16, 18 | L | as 009 |
 | [011](../011-learner-completion/spec.md) | Learner completion | Your certificates, notices, and a polished phone and keyboard experience | 2, 5, 15, 20 | M | none added |
-| [012](../012-launch-on-google-cloud/spec.md) | Launch on Google Cloud | The platform at its own address | 19 | L | about $40 a month for a pilot, $150 at launch |
+| [012](../012-launch/spec.md) | Launch | The platform at its own address, on its own server | 19 | L | $15 to $35 a month for a pilot, about $70 at launch |
 
 Sizes compare the features with each other: M is medium, L is large. They are not dates. A date estimate belongs in each feature's plan, once it is known who builds it.
 
-007 can be built before 008 because invitation links and codes are printed in the terminal until real email exists.
+004 is built before 003 (owner decision, 2026-12-30). It creates the eight tables sign-in needs; 003 adds the other 31 and the course content. The numbers stay as they are.
+
+004 sends sign-in codes and "email changed" messages by real email. Invitation links from 007 are printed in the terminal until 008 connects every other message.
 
 ## Milestones
 
@@ -50,7 +52,8 @@ Sizes compare the features with each other: M is medium, L is large. They are no
 - [ ] Someone listens to all narration and audio overviews
 - [ ] Someone responsible for privacy confirms the data periods, and a privacy notice and terms are written
 - [ ] The platform's web address and email sending are set up
-- [ ] A restore from backup has been practised
+- [ ] A restore from backup, and a rebuild on a new server, have been practised
+- [ ] The backup key and secrets are also kept away from the server, in the owner's password manager
 
 ## Running today's site meanwhile
 

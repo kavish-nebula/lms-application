@@ -1,0 +1,286 @@
+'use client'
+
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { backend, codeDigits } from '@/lib/backend'
+import { toggleTheme } from '@/lib/theme'
+import Sky from '@/components/Sky'
+
+/* ───────── My account ─────────
+   Name, email and signed-in devices. Until the lessons move to the new backend (feature 005) this is also where people
+   arrive after signing in. */
+
+interface Me {
+  name: string
+  email: string
+  google: boolean
+  roles: string[]
+}
+interface Device {
+  id: string
+  device: string
+  createdAt: string
+  lastSeenAt: string
+  current: boolean
+}
+interface Said {
+  text: string
+  bad?: boolean
+}
+
+const when = (iso: string) => {
+  const minutes = (Date.now() - Date.parse(iso)) / 60_000
+  return minutes < 10 ? 'just now' : new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+}
+const toLogin = () => location.assign('/login?from=/account')
+
+/** What came of the last thing done in a card. Always there, so a screen reader hears it change. */
+const Message = ({ said }: { said: Said | null }) => (
+  <p className={`ac-said${said?.bad ? ' bad' : ''}`} role="status">
+    {said?.text}
+  </p>
+)
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="panel ac-card" aria-label={title}>
+      <h2>{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function NameCard({ me, onSaved }: { me: Me; onSaved: (name: string) => void }) {
+  const [name, setName] = useState(me.name)
+  const [busy, setBusy] = useState(false)
+  const [said, setSaid] = useState<Said | null>(null)
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    const r = await backend('PATCH', '/api/account', { name })
+    setBusy(false)
+    if (!r.ok) return r.status === 401 ? toLogin() : setSaid({ text: r.error, bad: true })
+    setSaid({ text: 'Your name is saved.' })
+    onSaved(name)
+  }
+  return (
+    <Card title="Name">
+      <form className="ac-row" onSubmit={save} noValidate>
+        <div className="ac-field">
+          <label htmlFor="acName">Your name</label>
+          <input id="acName" autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <button className="btn" disabled={busy}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+      </form>
+      <Message said={said} />
+    </Card>
+  )
+}
+
+function EmailCard({ me, onChanged }: { me: Me; onChanged: (email: string) => void }) {
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [sentTo, setSentTo] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [said, setSaid] = useState<Said | null>(null)
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    const r = sentTo ? await backend('POST', '/api/account/email/verify', { code }) : await backend('POST', '/api/account/email', { email })
+    setBusy(false)
+    if (!r.ok) return r.status === 401 ? toLogin() : setSaid({ text: r.error, bad: true })
+    if (!sentTo) {
+      setSentTo(email.trim())
+      setSaid({ text: `We sent six digits to ${email.trim()}. Your address changes when you type them here.` })
+      return
+    }
+    onChanged(sentTo.toLowerCase())
+    setSaid({ text: 'Your email address is changed.' })
+    setSentTo('')
+    setEmail('')
+    setCode('')
+  }
+  return (
+    <Card title="Email">
+      <p>
+        You sign in with <b>{me.email}</b>
+        {me.google ? ', or with Google. A new address disconnects Google, unless your Google account uses that address too.' : '.'}
+      </p>
+      <form className="ac-row" onSubmit={submit} noValidate>
+        {sentTo ? (
+          <div className="ac-field">
+            <label htmlFor="acCode">Six-digit code</label>
+            <input key="code" id="acCode" className="code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(codeDigits(e.target.value))} />
+          </div>
+        ) : (
+          <div className="ac-field">
+            <label htmlFor="acEmail">New email address</label>
+            <input key="email" id="acEmail" type="email" autoComplete="email" maxLength={254} spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+        )}
+        <button className="btn" disabled={busy}>
+          {sentTo ? (busy ? 'Checking…' : 'Confirm') : busy ? 'Sending…' : 'Send a code'}
+        </button>
+      </form>
+      <Message said={said} />
+      {sentTo ? (
+        <button
+          type="button"
+          className="link"
+          style={{ alignSelf: 'flex-start' }}
+          onClick={() => {
+            setSentTo('')
+            setCode('')
+            setSaid(null)
+          }}
+        >
+          Keep my address, or use another
+        </button>
+      ) : null}
+    </Card>
+  )
+}
+
+function DevicesCard() {
+  const [devices, setDevices] = useState<Device[] | null>(null)
+  const [busy, setBusy] = useState('')
+  const [said, setSaid] = useState<Said | null>(null)
+  const load = useCallback(async () => {
+    const r = await backend<{ sessions: Device[] }>('GET', '/api/account/sessions')
+    if (r.ok) setDevices(r.data.sessions)
+    else if (r.status === 401) toLogin()
+    else setSaid({ text: r.error, bad: true })
+  }, [])
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the list comes from the server, after the page is drawn
+    void load()
+  }, [load])
+  async function end(d: Device) {
+    setBusy(d.id)
+    const r = await backend('DELETE', `/api/account/sessions/${d.id}`)
+    setBusy('')
+    if (!r.ok && r.status === 401) return toLogin()
+    setSaid(r.ok ? { text: `${d.device} is signed out.` } : { text: r.error, bad: true })
+    await load()
+  }
+  async function everywhere() {
+    setBusy('all')
+    const r = await backend('POST', '/api/auth/sign-out-everywhere')
+    if (r.ok || r.status === 401) return location.assign('/login')
+    setBusy('')
+    setSaid({ text: r.error, bad: true })
+  }
+  return (
+    <Card title="Signed-in devices">
+      <p>If you do not know one of these, sign it out.</p>
+      {devices ? (
+        <ul className="ac-devices">
+          {devices.map((d) => (
+            <li key={d.id}>
+              <div>
+                <b>{d.device}</b>
+                <span>{d.current ? 'This device' : `Last used ${when(d.lastSeenAt)}`}</span>
+              </div>
+              {d.current ? null : (
+                <button type="button" className="link" disabled={!!busy} onClick={() => void end(d)} aria-label={`Sign out ${d.device}, last used ${when(d.lastSeenAt)}`}>
+                  {busy === d.id ? 'Signing out…' : 'Sign out'}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : said ? null : (
+        <p>Loading your devices…</p>
+      )}
+      <Message said={said} />
+      <button type="button" className="btn ghost" disabled={!!busy} onClick={() => void everywhere()}>
+        {busy === 'all' ? 'Signing out…' : 'Sign out everywhere'}
+      </button>
+    </Card>
+  )
+}
+
+export default function AccountPage() {
+  const [me, setMe] = useState<Me | 'demo' | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let live = true
+    void (async () => {
+      const account = await backend<Me>('GET', '/api/account')
+      if (!live) return
+      if (account.ok) return account.data.name ? setMe(account.data) : location.replace('/login')
+      if (account.status !== 401) return setError(account.error)
+      const who = await backend<{ demo: boolean }>('GET', '/api/auth')
+      if (!live) return
+      if (who.ok && who.data.demo) setMe('demo')
+      else toLogin()
+    })()
+    return () => {
+      live = false
+    }
+  }, [])
+
+  async function signOut() {
+    const r = await backend('DELETE', '/api/auth')
+    if (r.ok) location.assign('/login')
+    else setError(r.error)
+  }
+
+  return (
+    <>
+      <Sky />
+      <div className="app">
+        <header className="ac-top">
+          <Link href="/account" className="ac-brand">
+            <span className="logo" aria-hidden="true" />
+            <span>Nebula KnowLab</span>
+          </Link>
+          <div className="ac-actions">
+            <button className="icon-btn" aria-label="Toggle light and dark theme" title="Toggle theme" onClick={toggleTheme}>
+              <svg className="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" />
+              </svg>
+              <svg className="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" />
+              </svg>
+            </button>
+            {me ? (
+              <button className="link" onClick={() => void signOut()}>
+                {me === 'demo' ? 'Leave the demo' : 'Sign out'}
+              </button>
+            ) : null}
+          </div>
+        </header>
+        <main className="ac-main">
+          {error ? (
+            <p className="ac-said bad" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {!me ? (
+            error ? null : <p className="ac-lead">Opening your account…</p>
+          ) : me === 'demo' ? (
+            <>
+              <h1>You are in the free demo</h1>
+              <p className="ac-lead">It lasts 7 days. Make an account in that time and you keep what you did.</p>
+              <Link href="/login" className="btn ghost">
+                Make an account
+              </Link>
+            </>
+          ) : (
+            <>
+              <h1>Hello, {me.name}</h1>
+              <p className="ac-lead">Your name, your email address and the devices you are signed in on.</p>
+              <NameCard me={me} onSaved={(name) => setMe({ ...me, name })} />
+              <EmailCard me={me} onChanged={(email) => setMe({ ...me, email, google: false })} />
+              <DevicesCard />
+            </>
+          )}
+        </main>
+      </div>
+    </>
+  )
+}

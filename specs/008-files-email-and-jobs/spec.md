@@ -96,7 +96,7 @@ The full story, with all its scenarios, is baseline story 14, "Manage my own acc
 
 ### Key Entities
 
-Notification, Background job, File, Email record. Described in the [data model](../001-platform-baseline/data-model.md).
+Notification, Background job, File, Email record. Described in the [data model](../003-database/data-modeling.md).
 
 ## Success Criteria *(mandatory)*
 
@@ -108,4 +108,5 @@ Notification, Background job, File, Email record. Described in the [data model](
 
 ## Assumptions
 
-- Needs the platform's web address and a Resend account from the project owner for real sending. It can be built and tested without them.
+- Uses the web address and Resend account set up in 004 for real sending. It can be built and tested without them.
+- Online, files are in Cloudflare R2 and jobs are delivered by pg-boss ([research.md](../001-platform-baseline/research.md) R-16 and R-18).
