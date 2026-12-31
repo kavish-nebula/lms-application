@@ -475,7 +475,7 @@ function Precheck({ d }: { d: ModulePayload }) {
 
   if (part === 'intro' && pc)
     return (
-      <Screen k="intro" label="Pre-check" of={n + 1} next={{ label: 'Start', onGo: () => openPart('q0') }}>
+      <Screen size="slide" k="intro" label="Pre-check" of={n + 1} next={{ label: 'Start', onGo: () => openPart('q0') }}>
         <div className="fx-point">
           <span className="cx-label">{m.title.text}</span>
           <h2>What do you know already?</h2>
@@ -510,7 +510,7 @@ function Precheck({ d }: { d: ModulePayload }) {
   const known = m.concept.videos.filter((v) => v.known).length
   const pct = res ? Math.round((res.score / res.total) * 100) : 0
   return (
-    <Screen k="result" label="Your pre-check result" at={1} of={1} next={{ label: passed ? 'Go through it anyway' : 'Start the module', onGo: start, quiet: passed && !!d.path?.next }}>
+    <Screen size="slide" k="result" label="Your pre-check result" at={1} of={1} next={{ label: passed ? 'Go through it anyway' : 'Start the module', onGo: start, quiet: passed && !!d.path?.next }}>
       <div className={`cx-result fx-result ${passed ? 'ok' : 'no'}`}>
         {res ? (
           <Ring
@@ -581,7 +581,7 @@ function Probe({ d, it, i, n, before, onward }: { d: ModulePayload; it: PublicIt
   const mark = (id: string) => (res && chose === id ? (res.correct ? 'right' : 'wrong') : '')
   const kind = it.kind === 'choice' && it.options.length === 2 ? 'True or false?' : HOW[it.kind]
   return (
-    <Screen k={it.stepId} label={`Question ${i + 1} of ${n}`} kicker={`Question ${i + 1} of ${n}${kind ? ` · ${kind}` : ''}`} at={i + (done ? 1 : 0)} of={n + 1} next={done ? { onGo: onward, auto: res ? 2500 : 0 } : null}>
+    <Screen size="slide" page={[i, n]} k={it.stepId} label={`Question ${i + 1} of ${n}`} kicker={`Question ${i + 1} of ${n}${kind ? ` · ${kind}` : ''}`} at={i + (done ? 1 : 0)} of={n + 1} next={done ? { onGo: onward, auto: res ? 1800 : 0 } : null}>
       <fieldset id={it.stepId} className={`cx-item ${done ? 'answered' : ''}`}>
         <legend>
           <T s={it.prompt} as="span" className="cx-prompt" />
@@ -619,7 +619,7 @@ function Probe({ d, it, i, n, before, onward }: { d: ModulePayload; it: PublicIt
 function Explained({ d, it, i, n, res, back, onward }: { d: ModulePayload; it: PublicItem; i: number; n: number; res: ItemResult; back: () => void; onward: () => void }) {
   const a = useAnswer(d, it)
   return (
-    <Screen k={`a-${it.stepId}`} label={`Answer ${i + 1} of ${n}`} kicker={`Answer ${i + 1} of ${n}`} at={i + 1} of={n + 1} back={back} next={{ label: i + 1 < n ? 'Next answer' : 'Back to your result', onGo: onward }}>
+    <Screen size="slide" page={[i, n]} k={`a-${it.stepId}`} label={`Answer ${i + 1} of ${n}`} kicker={`Answer ${i + 1} of ${n}`} at={i + 1} of={n + 1} back={back} next={{ label: i + 1 < n ? 'Next answer' : 'Back to your result', onGo: onward }}>
       <fieldset className="cx-item answered">
         <legend>
           <T s={it.prompt} as="span" className="cx-prompt" />

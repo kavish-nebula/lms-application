@@ -109,14 +109,17 @@ function Continue({ label = 'Continue', onGo, disabled, auto = 0, quiet }: Next)
 
 /** The smallest a screen is made before it may scroll instead. */
 const SMALLEST = 0.8
+/** A slide always shows everything at once, so it may get smaller, also on a phone. */
+const SMALLEST_SLIDE = 0.6
 
 /** Makes `inner` just small enough to fit inside `outer`. */
-function useFit(k: string, least: number) {
+function useFit(k: string, least: number, slide: boolean) {
+  const card = useRef<HTMLDivElement>(null)
   const outer = useRef<HTMLDivElement>(null)
   const inner = useRef<HTMLDivElement>(null)
   const [more, setMore] = useState(false)
   useLayoutEffect(() => {
-    const box = outer.current
+    const box = card.current ?? outer.current
     const el = inner.current
     if (!box || !el) return
     let seen = ''
@@ -125,7 +128,8 @@ function useFit(k: string, least: number) {
       frame = 0
       const sign = () => `${box.clientWidth}x${box.clientHeight}x${el.offsetHeight}`
       if (sign() === seen) return
-      const pad = parseFloat(getComputedStyle(el.parentElement!).paddingTop) * 2
+      const around = getComputedStyle(el.parentElement!)
+      const pad = parseFloat(around.paddingTop) + parseFloat(around.paddingBottom)
       const room = box.clientHeight - pad
       // smaller text gets a wider column, so the screen keeps its shape and needs less height
       const size = (z: number) => {
@@ -136,8 +140,8 @@ function useFit(k: string, least: number) {
         size(z)
         return el.getBoundingClientRect().height
       }
-      // a phone shows text at its real size and scrolls
-      const min = box.clientWidth < 640 ? 1 : least
+      // a phone shows text at its real size and scrolls, except on a slide
+      const min = box.clientWidth < 640 && !slide ? 1 : least
       if (tall(1) > room + 1 && min < 1) {
         let [lo, hi] = [min, 1]
         if (tall(min) < room) {
@@ -163,13 +167,19 @@ function useFit(k: string, least: number) {
       ro.disconnect()
       cancelAnimationFrame(frame)
     }
-  }, [k, least])
-  return { outer, inner, more }
+  }, [k, least, slide])
+  return { outer, inner, card, more }
 }
 
 const arrive: Variants = {
   enter: (dir: number) => ({ opacity: 0, x: dir * 28 }),
   center: { opacity: 1, x: 0, transition: { duration: 0.32, ease: [0.22, 1, 0.36, 1], staggerChildren: 0.05 } },
+}
+
+/** The next slide pushes in from the side, the way slides in a presentation do. It never changes size: its content is measured as it arrives. */
+const push: Variants = {
+  enter: (dir: number) => ({ opacity: 0, x: dir * 140 }),
+  center: { opacity: 1, x: 0, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] } },
 }
 
 /** Whether a screen has been open before: the first one on the page leaves the keyboard where it is. */
@@ -182,7 +192,8 @@ export function Screen({
   at = 0,
   of = 1,
   size = '',
-  least = SMALLEST,
+  least,
+  page,
   back,
   next,
   children,
@@ -194,15 +205,18 @@ export function Screen({
   kicker?: React.ReactNode
   at?: number
   of?: number
-  /** wide: slides and scenes. film: exactly as tall as the screen allows */
-  size?: '' | 'wide' | 'film'
+  /** wide: slides and scenes. film: exactly as tall as the screen allows. slide: a page of a question deck, which never scrolls */
+  size?: '' | 'wide' | 'film' | 'slide'
   least?: number
+  /** slide only: which page of how many, for the dots */
+  page?: [number, number]
   back?: (() => void) | null
   next?: Next | null
   children: React.ReactNode
 }) {
   const shell = useContext(ShellContext)
-  const { outer, inner, more } = useFit(k, least)
+  const slide = size === 'slide'
+  const { outer, inner, card, more } = useFit(k, least ?? (slide ? SMALLEST_SLIDE : SMALLEST), slide)
   const { dir } = usePlayer()
   const { report } = shell
   useEffect(() => report(at, of), [report, at, of])
@@ -227,10 +241,26 @@ export function Screen({
     <>
       <div ref={outer} id="cx-stage" className={`fx-body ${size} ${more ? 'more' : ''}`} tabIndex={-1} role="region" aria-label={label}>
         <div className="fx-mid">
-          <motion.div key={k} ref={inner} className="fx-in" custom={dir} variants={arrive} initial="enter" animate="center">
-            {kicker ? <p className="fx-kick cx-kicker">{kicker}</p> : null}
-            {children}
-          </motion.div>
+          {slide ? (
+            <motion.div key={k} ref={card} className="fx-slide" custom={dir} variants={push} initial="enter" animate="center">
+              <div ref={inner} className="fx-in">
+                {kicker ? <p className="fx-kick cx-kicker">{kicker}</p> : null}
+                {children}
+              </div>
+              {page ? (
+                <span className="fx-dots" aria-hidden="true">
+                  {Array.from({ length: page[1] }, (_, i) => (
+                    <i key={i} className={i === page[0] ? 'on' : i < page[0] ? 'was' : ''} />
+                  ))}
+                </span>
+              ) : null}
+            </motion.div>
+          ) : (
+            <motion.div key={k} ref={inner} className="fx-in" custom={dir} variants={arrive} initial="enter" animate="center">
+              {kicker ? <p className="fx-kick cx-kicker">{kicker}</p> : null}
+              {children}
+            </motion.div>
+          )}
         </div>
       </div>
       {shell.back && back

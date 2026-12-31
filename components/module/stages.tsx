@@ -605,7 +605,7 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
     const pct = Math.round((fresh.score / fresh.total) * 100)
     const list = Object.values(fresh.items)
     return (
-      <Screen k="result" label="Your quiz result" at={1} of={1} next={fresh.passed ? { onGo: () => openView('finish') } : { label: 'Try new questions', onGo: () => (clearQuizResult(), openPart('q0')) }}>
+      <Screen size="slide" k="result" label="Your quiz result" at={1} of={1} next={fresh.passed ? { onGo: () => openView('finish') } : { label: 'Try new questions', onGo: () => (clearQuizResult(), openPart('q0')) }}>
         <div className={`cx-result fx-result ${fresh.passed ? 'ok' : 'no'}`}>
           <Ring
             pct={pct}
@@ -648,20 +648,17 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
 
   if (part === 'send')
     return (
-      <Screen k="send" label="Check your answers" kicker="Quiz" at={qs.length} of={qs.length + 1} back={() => openPart(`q${qs.length - 1}`)}>
+      <Screen size="slide" k="send" label="Check your answers" kicker="Quiz" at={qs.length} of={qs.length + 1} back={() => openPart(`q${qs.length - 1}`)}>
         <div className="fx-point">
           <h2>{left.length ? 'You left some questions open.' : 'Ready to send?'}</h2>
+          <p>{left.length ? 'Tap a number without a tick to answer it.' : 'You answered every question. Tap a number to go back and change it.'}</p>
         </div>
         <ol className="fx-sent">
           {qs.map((q, i) => (
             <li key={q.stepId}>
-              <button type="button" onClick={() => openPart(`q${i}`)}>
-                <i>{i + 1}</i>
-                <span>
-                  {q.prompt.text}
-                  <b>{q.options.find((o) => o.id === answers[q.stepId])?.text ?? 'Not answered yet'}</b>
-                </span>
-                <em>Change</em>
+              <button type="button" className={answers[q.stepId] ? 'ok' : ''} aria-label={`Question ${i + 1}, ${answers[q.stepId] ? 'answered. Change it' : 'not answered yet. Answer it'}`} onClick={() => openPart(`q${i}`)}>
+                {i + 1}
+                {answers[q.stepId] ? <Svg d={P.check} /> : null}
               </button>
             </li>
           ))}
@@ -676,7 +673,7 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
 
   if (part === 'intro' || part === 'result')
     return (
-      <Screen k="intro" label="Quiz" at={0} of={qs.length + 1} back={before} next={passed ? { onGo: () => openView('finish') } : { label: 'Start the quiz', onGo: () => openPart('q0') }}>
+      <Screen size="slide" k="intro" label="Quiz" at={0} of={qs.length + 1} back={before} next={passed ? { onGo: () => openView('finish') } : { label: 'Start the quiz', onGo: () => openPart('q0') }}>
         <div className="fx-point">
           <span className="cx-label">Quiz</span>
           <h2>{passed ? 'You passed this quiz.' : `${qs.length} questions. You need ${m.quiz.passPct}% to pass.`}</h2>
@@ -699,7 +696,7 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
     openPart(later >= 0 ? `q${later}` : 'send')
   }
   return (
-    <Screen k={q.stepId} label={`Question ${i + 1} of ${qs.length}`} kicker={`Question ${i + 1} of ${qs.length}`} at={i} of={qs.length + 1} back={() => openPart(i ? `q${i - 1}` : 'intro')} next={pick ? { onGo: () => (i + 1 < qs.length ? openPart(`q${i + 1}`) : openPart('send')) } : null}>
+    <Screen size="slide" page={[i, qs.length]} k={q.stepId} label={`Question ${i + 1} of ${qs.length}`} kicker={`Question ${i + 1} of ${qs.length}`} at={i} of={qs.length + 1} back={() => openPart(i ? `q${i - 1}` : 'intro')} next={pick ? { onGo: () => (i + 1 < qs.length ? openPart(`q${i + 1}`) : openPart('send')) } : null}>
       <fieldset className="cx-item">
         <legend>
           <T s={q.prompt} as="span" className="cx-prompt" />
