@@ -648,6 +648,7 @@
     $('prev').disabled = idx === 0
     $('next').disabled = idx === last
     $('play').disabled = idx === last
+    if (idx === last) tell({ ended: true }) // the course page can move on
     history.replaceState(null, '', idx ? `#${idx}` : location.pathname + location.search)
     if (start && lesson) play()
     else setPlaying(false)

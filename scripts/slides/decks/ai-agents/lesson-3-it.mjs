@@ -7,25 +7,25 @@ export default await inField('it', general, {
       short: '“fix the failing checkout tests”',
       open: 'Deleting a test is allowed',
       brief: ['Orders of 10 or more items get no discount.', 'The rule is in docs/pricing.md.', 'Fix the code, not the tests.', 'Run npm test and show me the output.'],
-      silent: 'Not a word about which files',
+      silent: 'It does not say which files',
     },
   },
   2: {
     data: {
-      checks: [['check', 'A test file', 'pass or fail'], ['code', 'A build, a linter', 'clean, or not'], ['camera', 'A screenshot', 'next to the design']],
-      when: [0.4, 0.52, 0.84],
+      checks: [['check', 'A test file', 'pass or fail'], ['code', 'A build, a linter', 'no errors'], ['camera', 'A screenshot', 'next to the design']],
+      when: [0.35, 0.45, 0.62],
       claim: '“All tests pass.”',
       proof: ['Ran: npm test', 'Tests: 24 passed, 24 total', 'Changed: src/pricing.ts, 1 line', 'Test files changed: none'],
     },
   },
   3: {
     data: {
-      ends: ['Asks before every edit', 'Runs freely, in a sandbox'],
-      modes: [['Manual', 1.2], ['Plan', 1.38], ['Auto', 1.52]],
+      ends: ['Asks before every edit', 'Runs freely in a sandbox'],
+      modes: [['Manual', 1.3], ['Plan', 1.45], ['Auto', 1.6]],
       rule: 2,
-      undo: ['A local edit can be undone', 2.55],
-      final: ['A push reaches the whole team', 2.85],
-      ask: ['Allow: git push origin main?', 2.92],
+      undo: ['A local edit can be undone', 3],
+      final: ['A push reaches the whole team', 3.42],
+      ask: ['Allow: git push origin main?', 3.7],
     },
   },
   4: {
@@ -39,13 +39,13 @@ export default await inField('it', general, {
   },
   5: {
     data: {
-      rules: ['Deny rules', 'and a sandbox that hold'],
+      rules: ['Deny rules', 'and a sandbox still work'],
     },
   },
   6: {
     data: {
       says: '“All tests pass.”',
-      list: ['The diff', 'what actually happened'],
+      list: ['The diff', 'what really happened'],
       called: null,
       file: 'git diff',
       lines: [
@@ -57,7 +57,7 @@ export default await inField('it', general, {
       ],
       bad: [2, 3, 4],
       at: { story: 2, gone: 3.4, minute: 4, skip: 5 },
-      skip: 'Skipping it is how <b>a deleted test gets released</b>',
+      skip: 'If you do not read it, <b>a deleted test gets released</b>',
     },
   },
 })

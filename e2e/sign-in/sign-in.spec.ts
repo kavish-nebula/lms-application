@@ -62,7 +62,7 @@ test('a new person signs up, answers the first questions and opens a lesson, and
   await page.screenshot({ path: info.outputPath('library.png') })
   await page.locator(`a[href="/module/${MODULE.agents}"]`).click()
   await page.getByRole('button', { name: 'Skip the pre-check' }).click()
-  await expect(page.getByRole('button', { name: /start the module/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 
   // signed out: the lessons are closed, also to a copy of the address and to a cookie of the old demo
   const { learnerId } = await (await page.request.get(at('/api/auth'))).json()

@@ -9,9 +9,9 @@ export default hook({
       data: {
         file: ['doc', 'Complaints file, 214 rows'],
         rows: [['12/3/26'], ['March 12th'], ['12-03-2026'], ['3.12.26']],
-        need: ['calendar', 'The weekly count', 'needs every date tidied first', 1],
+        need: ['calendar', 'The weekly count', 'needs all dates in one form', 1],
         agent: ['An AI agent', 'gets the job', 2],
-        does: [['Answers questions', 3], ['Opens the file', 4.2], ['Changes it, by itself', 4.55]],
+        does: [['Answers questions', 3], ['Opens the file', 4.2], ['Changes it by itself', 4.55]],
         away: ['clock', 'Sam’s meeting', 'starts in five minutes', 5],
       },
       scene(A, d) {
@@ -23,12 +23,12 @@ export default hook({
       },
     },
     {
-      chapter: 'The problem', hue: 'rust', head: ['It does whatever', 'Sam’s words allow'],
+      chapter: 'The problem', hue: 'rust', head: ['Sam’s words decide', 'what it may do'],
       data: {
         needs: ['Read the file', 'the job needs this'],
-        could: [['gear', 'Change any row', 'nothing says no'], ['cross', 'Delete rows', 'nothing says no'], ['repost', 'Save over it', 'no original left']],
+        could: [['gear', 'Change any row', 'not forbidden'], ['cross', 'Delete rows', 'not forbidden'], ['repost', 'Save over it', 'the original is gone']],
         alone: 'Sam is in a meeting. <b>Nobody is watching</b>',
-        then: 'The count goes wrong, and <b>Sam may not notice</b>',
+        then: 'The count is wrong, and <b>Sam may not notice</b>',
       },
       scene(A, d) {
         A.hub({ y: 550, rx: 610, ry: 150, w: 440, h: 145, centre: { icon: 'robot', label: 'The agent', at: 0 }, nodes: [

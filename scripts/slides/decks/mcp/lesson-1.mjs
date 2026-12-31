@@ -5,7 +5,7 @@ export default lesson(1, {
   icon: 'link',
   slides: [
     {
-      chapter: 'The problem', hue: 'rust', head: ['Every app wired', 'to every system'],
+      chapter: 'The problem', hue: 'rust', head: ['Every app connects', 'to every system'],
       data: {
         apps: ['Chat app', 'Claude Code', 'Email helper'],
         systems: [['calendar', 'Room bookings', 'who is where'], ['folder', 'Order system', 'what is coming'], ['doc', 'Shared files', 'documents']],
@@ -21,16 +21,16 @@ export default lesson(1, {
             A.on((T) => red.draw(A.prog(T, broke + a * 0.2, 0.6)))
           }
         }
-        d.apps.forEach((title, i) => A.card({ x: 140, y: 325 + i * 165, w: 500, h: 140, icon: ['chat', 'code', 'robot'][i], title, text: 'its own connectors', tone: 'teal', at: i * 0.1 }))
+        d.apps.forEach((title, i) => A.card({ x: 140, y: 325 + i * 165, w: 500, h: 140, icon: ['chat', 'code', 'robot'][i], title, text: 'needs its own connectors', tone: 'teal', at: i * 0.1 }))
         const cards = d.systems.map(([icon, title, text], i) => A.card({ x: 1280, y: 325 + i * 165, w: 500, h: 140, icon, title, text, tone: 'plum', at: 0.2 + i * 0.1 }))
         A.mark(cards[1], { at: 2, kind: 'cross' })
-        A.pill('Connector: its own piece of code', { x: 140, y: 832, icon: 'link', tone: 'slate', at: 1 })
+        A.pill('Connector: one app, one system', { x: 140, y: 832, icon: 'link', tone: 'slate', at: 1 })
         A.pill('One change breaks three', { x: 1350, y: 832, icon: 'bell', tone: 'rust', at: 2.4 })
         A.badge('The <b>many-to-many</b> problem', { y: 862, at: 3 })
       },
     },
     {
-      chapter: 'Your turn', hue: 'plum', head: ['Count', 'the cost'],
+      chapter: 'Your turn', hue: 'plum', head: ['Count', 'the work'],
       ask: { at: 2.4, x: 880, y: 315, w: 900 },
       data: { systems: 'Six systems', fix: 'when one system changes' },
       scene(A, d) {
@@ -43,7 +43,7 @@ export default lesson(1, {
           A.on((T) => line.draw(A.prog(T, from + 0.3 + i * 0.12, 0.6)))
         }
         A.label(d.systems, { x: 140, y: 728, at: 0.4 })
-        A.card({ x: 140, y: 775, w: 662, h: 126, icon: 'gear', title: 'Who fixes the code', text: d.fix, tone: 'rust', at: 2 })
+        A.card({ x: 140, y: 775, w: 662, h: 126, icon: 'gear', title: 'Who fixes the code?', text: d.fix, tone: 'rust', at: 2 })
       },
     },
     {
@@ -64,23 +64,23 @@ export default lesson(1, {
           })
         }
         A.card({ x: 760, y: 325, w: 400, h: 330, center: true, icon: 'link', title: 'MCP', text: 'one shared language', tone: 'teal', fill: true, at: 0 })
-        d.apps.forEach((title, i) => A.card({ x: 140, y: 325 + i * 146, w: 440, h: 128, icon: ['chat', 'code', 'robot'][i], title, text: 'the client', tone: 'teal', at: 1 + i * 0.12 }))
-        d.servers.forEach(([icon, title], i) => A.card({ x: 1340, y: 325 + i * 146, w: 440, h: 128, icon, title, text: 'wrapped once', tone: 'plum', at: 2 + i * 0.12 }))
-        A.pill('Like USB-C: any with any', { x: 752, y: 685, icon: 'bolt', tone: 'sand', at: 3.4 })
-        A.card({ x: 140, y: 770, w: 860, h: 130, icon: 'star', title: d.sum, text: 'multiplication becomes addition', tone: 'plum', fill: true, at: 4 })
+        d.apps.forEach((title, i) => A.card({ x: 140, y: 325 + i * 146, w: 440, h: 128, icon: ['chat', 'code', 'robot'][i], title, text: 'has a client for MCP', tone: 'teal', at: 1 + i * 0.12 }))
+        d.servers.forEach(([icon, title], i) => A.card({ x: 1340, y: 325 + i * 146, w: 440, h: 128, icon, title, text: 'one server is enough', tone: 'plum', at: 2 + i * 0.12 }))
+        A.pill('Like USB-C: any fits any', { x: 752, y: 685, icon: 'bolt', tone: 'sand', at: 3.4 })
+        A.card({ x: 140, y: 770, w: 860, h: 130, icon: 'star', title: d.sum, text: 'we add, we do not multiply', tone: 'plum', fill: true, at: 4 })
         A.card({ x: 1020, y: 770, w: 760, h: 130, icon: 'shield', title: d.gain[0], text: d.gain[1], tone: 'green', at: d.when })
       },
     },
     {
-      chapter: 'Open', hue: 'slate', head: ['A language', 'open to all'],
+      chapter: 'Open', hue: 'slate', head: ['A standard', 'open to all'],
       scene(A) {
         const svg = A.svgLayer(A.stage), line = A.link(svg, 920, 400, 1000, 400), from = A.t(0.7)
         A.on((T) => line.draw(A.prog(T, from, 0.4)))
         A.card({ x: 140, y: 325, w: 780, h: 150, icon: 'rocket', title: 'November 2024', text: 'released by Anthropic', tone: 'slate', at: 0 })
-        A.card({ x: 1000, y: 325, w: 780, h: 150, icon: 'globe', title: 'December 2025', text: 'moved to the Agentic AI Foundation', tone: 'slate', at: 0.5 })
-        ;[['doc', 'A public rulebook', 'and public software kits', 'teal', 1], ['code', 'Anyone can build', 'a client, or a server', 'plum', 1.4], ['comment', 'Open changes', 'by public proposal', 'sand', 1.7]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 140 + i * 561, y: 500, w: 518, h: 240, center: true, icon, title, text, tone, at }))
-        A.card({ x: 140, y: 765, w: 800, h: 135, icon: 'users', title: 'Many apps speak it', text: 'Claude Code, Visual Studio Code and more', tone: 'green', at: 2 })
-        A.card({ x: 980, y: 765, w: 800, h: 135, icon: 'folder', title: 'Makers publish servers', text: 'for their own products', tone: 'green', at: 2.6 })
+        A.card({ x: 1000, y: 325, w: 780, h: 150, icon: 'globe', title: 'December 2025', text: 'now with the Agentic AI Foundation', tone: 'slate', at: 0.5 })
+        ;[['doc', 'Public rules', 'and public software kits', 'teal', 1], ['code', 'Anyone can build', 'an app or a server', 'plum', 1.4], ['comment', 'Public changes', 'anyone can read the proposals', 'sand', 1.7]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 140 + i * 561, y: 500, w: 518, h: 240, center: true, icon, title, text, tone, at }))
+        A.card({ x: 140, y: 765, w: 800, h: 135, icon: 'users', title: 'Many apps support it', text: 'Claude Code, Visual Studio Code and more', tone: 'green', at: 2 })
+        A.card({ x: 980, y: 765, w: 800, h: 135, icon: 'folder', title: 'Companies offer servers', text: 'for their own products', tone: 'green', at: 3 })
       },
     },
     {
@@ -88,9 +88,9 @@ export default lesson(1, {
       data: { local: ['folder', 'Files server'], hosted: ['calendar', 'Bookings server'], when: { host: 0, seen: 1, two: 2, wall: 3 } },
       scene(A, d) {
         const w = d.when, svg = A.svgLayer(A.stage)
-        A.card({ x: 140, y: 390, w: 440, h: 330, center: true, icon: 'code', title: 'Claude Code', text: 'the host: it runs the conversation', tone: 'teal', fill: true, at: w.host })
-        if (w.seen) A.pill('Every setting is visible', { x: 140, y: 745, icon: 'eye', tone: 'slate', at: w.seen })
-        ;[[d.local, 'on your computer', 'A', 'sand'], [d.hosted, 'a hosted service', 'B', 'plum']].forEach(([[icon, title], text, name, tone], i) => {
+        A.card({ x: 140, y: 390, w: 440, h: 330, center: true, icon: 'code', title: 'Claude Code', text: 'the host: the AI app you use', tone: 'teal', fill: true, at: w.host })
+        if (w.seen) A.pill('You can see every setting', { x: 140, y: 745, icon: 'eye', tone: 'slate', at: w.seen })
+        ;[[d.local, 'on your computer', 'A', 'sand'], [d.hosted, 'a service on the web', 'B', 'plum']].forEach(([[icon, title], text, name, tone], i) => {
           const y = 350 + i * 260, at = w.two + i * 0.4
           A.card({ x: 720, y, w: 440, h: 150, icon: 'link', title: `Client ${name}`, text: 'one connection', tone, at })
           A.card({ x: 1320, y, w: 460, h: 150, icon, title, text, tone, at: at + 0.2 })
@@ -109,17 +109,17 @@ export default lesson(1, {
       },
     },
     {
-      chapter: 'What it changes', hue: 'plum', head: ['Connected is', 'not expert'],
+      chapter: 'What it changes', hue: 'plum', head: ['Connected is', 'not an expert'],
       data: {
         myth: '“Now it is an expert in our system”', does: 'does the work', result: 'only text',
-        cards: [['bell', 'Vague description?', 'the model guesses', 'rust', 3], ['folder', 'A huge result?', 'it crowds the chat', 'sand', 4], ['shield', 'What helps', 'clear servers, your limits', 'plum', 5, true]],
+        cards: [['bell', 'Unclear description?', 'the AI has to guess', 'rust', 3], ['folder', 'A very long result?', 'less room for your chat', 'sand', 4], ['shield', 'What helps', 'clear text, good limits', 'plum', 5, true]],
       },
       scene(A, d) {
         const myth = A.card({ x: 140, y: 325, w: 1640, h: 130, icon: 'chat', title: d.myth, tone: 'slate', at: 0 })
         A.mark(myth, { at: 1, kind: 'cross' })
         A.flow({ y: 480, h: 254, nodes: [
-          { icon: 'doc', title: 'Tool list', text: 'descriptions', tone: 'sand', at: 2 }, { icon: 'spark', title: 'Model', text: 'picks a tool', tone: 'teal', at: 2.2 },
-          { icon: 'shield', title: 'Host', text: 'asks you first', tone: 'green', at: 2.4 }, { icon: 'gear', title: 'Server', text: d.does, tone: 'plum', at: 2.6 }, { icon: 'chat', title: 'Result', text: d.result, tone: 'slate', at: 2.8 },
+          { icon: 'doc', title: 'Tool list', text: 'descriptions', tone: 'sand', at: 2 }, { icon: 'spark', title: 'The AI', text: 'picks a tool', tone: 'teal', at: 2.2 },
+          { icon: 'shield', title: 'The app', text: 'asks you first', tone: 'green', at: 2.4 }, { icon: 'gear', title: 'Server', text: d.does, tone: 'plum', at: 2.6 }, { icon: 'chat', title: 'Result', text: d.result, tone: 'slate', at: 2.8 },
         ] })
         d.cards.forEach(([icon, title, text, tone, at, fill], i) => A.card({ x: 140 + i * 561, y: 760, w: 518, h: 138, icon, title, text, tone, fill, at }))
       },

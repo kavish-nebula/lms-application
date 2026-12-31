@@ -8,7 +8,7 @@ export default await inField('finance', general, {
     scene: inherited,
     data: {
       yours: ['doc', 'The invoices page', 'it is yours, from today'],
-      gone: ['users', 'The analyst who built it', 'has moved on'],
+      gone: ['users', 'The analyst who built it', 'has moved to another job'],
       about: ['clock', 'Last month', 2],
       pain: [['Lines on the page: 214', 2.3], ['Download button: none', 2.5], ['Typed again by hand: 214', 2.7, 1]],
       want: ['folder', 'Your finance manager', 'wants the list as a spreadsheet file', 3],
@@ -30,7 +30,7 @@ export default await inField('finance', general, {
     scene: lastMonth,
     data: {
       broke: ['doc', 'The page showed wrong totals', 'for a whole morning'],
-      also: ['calendar', 'It edited a closed month', 'two days to find why the reports disagreed'],
+      also: ['calendar', 'It edited a closed month', 'two days to find why the reports did not agree'],
       now: 'This time, <b>your name is on the change</b>',
     },
   },

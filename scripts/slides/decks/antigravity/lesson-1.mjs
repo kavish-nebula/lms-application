@@ -6,38 +6,38 @@ export default lesson(1, {
   slides: [
     {
       chapter: 'How help has grown', hue: 'teal', head: ['From one line', 'to the whole task'],
-      data: { code: ['Code: the written instructions of a page', 1], at: [2, 3, 4, 5], agent: 'reads files, runs checks, even opens a browser' },
+      data: { code: ['Code: the written instructions of a page', 1], at: [2, 3, 4, 5], agent: 'reads files, runs checks, can open a browser' },
       scene(A, d) {
         if (d.code) A.pill(d.code[0], { x: 140, y: 335, icon: 'code', tone: 'slate', at: d.code[1] })
         A.ladder({ low: 200, rise: 68, foot: 860, items: [
           { title: 'It finishes a line', text: 'of your code', tone: 'slate', at: d.at[0] }, { title: 'It answers in a chat', text: 'you paste the answer in', tone: 'sand', at: d.at[1] },
-          { title: 'An agent takes a goal', text: d.agent, tone: 'teal', at: d.at[2] }, { title: 'You direct and check', text: 'instead of typing every line', tone: 'plum', at: d.at[3] },
+          { title: 'An agent takes a goal', text: d.agent, tone: 'teal', at: d.at[2] }, { title: 'You guide and check', text: 'instead of typing every line', tone: 'plum', at: d.at[3] },
         ] })
       },
     },
     {
-      chapter: 'The surfaces', hue: 'slate', head: ['Several doors,', 'one agent'],
+      chapter: 'Where you use it', hue: 'slate', head: ['Four ways to use', 'the same agent'],
       data: { cli: 5, core: 5.5, ide: 'and extensions for other editors' },
       scene(A, d) {
         const svg = A.svgLayer(A.stage)
         ;[[405, 4], [585, 3]].forEach(([y, at]) => { const line = A.link(svg, 760, y, 940, y), from = A.t(at); A.on((T) => line.draw(A.prog(T, from - 0.2, 0.7))) })
         A.card({ x: 140, y: 325, w: 620, h: 160, icon: 'code', title: 'A code editor', text: 'with an agent beside you', tone: 'sand', at: 1 })
         A.card({ x: 140, y: 505, w: 620, h: 160, icon: 'users', title: 'The manager surface', text: 'start and watch several agents', tone: 'sand', at: 2 })
-        A.card({ x: 940, y: 505, w: 840, h: 160, icon: 'users', title: 'The Antigravity App', text: 'today’s home for several agents', tone: 'teal', at: 3 })
+        A.card({ x: 940, y: 505, w: 840, h: 160, icon: 'users', title: 'The Antigravity App', text: 'today’s screen for several agents', tone: 'teal', at: 3 })
         A.card({ x: 940, y: 325, w: 840, h: 160, icon: 'code', title: 'The Antigravity IDE', text: d.ide, tone: 'plum', at: 4 })
         A.card({ x: 940, y: 685, w: 840, h: 160, icon: 'chat', title: 'The command-line client', text: 'the same job, in a window where you type commands', tone: 'slate', at: d.cli })
-        A.card({ x: 140, y: 685, w: 620, h: 160, icon: 'robot', title: 'One agent underneath', text: 'shared by every surface', tone: 'teal', fill: true, at: d.core })
+        A.card({ x: 140, y: 685, w: 620, h: 160, icon: 'robot', title: 'The same agent', text: 'in all of them', tone: 'teal', fill: true, at: d.core })
       },
     },
     {
-      chapter: 'A first task', hue: 'plum', head: ['Brief it like', 'a colleague'],
+      chapter: 'A first task', hue: 'plum', head: ['Write a brief,', 'get a plan'],
       data: {
         title: 'Equipment loans: new conversation',
         ask: ['> Add a date filter to the Loans page.', '> Change nothing else.', '> Done when 3 to 7 March matches the sheet.'],
         reads: ['~ Reading app/loans/page.tsx'],
         when: { open: 0, project: 1, brief: 2, parts: 3, reads: 5, pause: 6 },
         project: 'which folders, and what it may do',
-        parts: 'and how you will know it worked',
+        parts: 'and how you will check the result',
       },
       scene(A, d) {
         const w = d.when, half = (a, q) => a + q
@@ -46,13 +46,13 @@ export default lesson(1, {
           { text: '> Show me a plan first.', at: { sec: A.t(w.brief) + 0.9 } },
           { text: d.reads[0], at: w.reads }, { text: '~ Writing implementation plan', at: half(w.reads, 0.5) }, { text: '? Plan ready: Proceed, or add comments', at: w.pause, lit: w.pause, litTone: 'plum' },
         ] })
-        ;[['folder', 'The project', d.project, 'slate', w.project], ['chat', 'Goal, limit, check', d.parts, 'teal', w.parts], ['eye', 'It reads first', 'then drafts a plan', 'sand', w.reads], ['clock', 'It waits for you', 'your cheapest chance to change it', 'plum', w.pause]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 1160, y: 325 + i * 134, w: 620, h: 128, icon, title, text, tone, fill: i === 3, at }))
+        ;[['folder', 'The project', d.project, 'slate', w.project], ['chat', 'Goal, limit, check', d.parts, 'teal', w.parts], ['eye', 'It reads first', 'then writes a plan', 'sand', w.reads], ['clock', 'It waits for you', 'the easiest moment to change it', 'plum', w.pause]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 1160, y: 325 + i * 134, w: 620, h: 128, icon, title, text, tone, fill: i === 3, at }))
       },
     },
     {
       chapter: 'Your turn', hue: 'rust', head: ['Three agents,', 'one folder'],
       ask: { at: 3.4, x: 820, y: 312, w: 960 },
-      data: { jobs: ['Tidies the look', 'Renames a file', 'Updates an add-on'], away: ['You are in a meeting', 'three jobs keep moving'] },
+      data: { jobs: ['Improves the look', 'Renames a file', 'Updates a package'], away: ['You are in a meeting', 'three agents keep working'] },
       scene(A, d) {
         const svg = A.svgLayer(A.stage)
         d.jobs.forEach((text, i) => {
@@ -71,13 +71,13 @@ export default lesson(1, {
     {
       chapter: 'Worktrees', hue: 'sage', head: ['Give each agent', 'its own copy'],
       data: {
-        terms: [['Git keeps every version', 0], ['Branch: a separate line of work', 1], ['Worktree: a second copy', 2]],
-        jobs: ['tidies the look', 'renames a file', 'updates an add-on'],
+        terms: [['Git keeps every version', 0], ['Branch: a separate version', 1], ['Worktree: a second copy', 2]],
+        jobs: ['improves the look', 'renames a file', 'updates a package'],
         when: { copy: 3, branch: 4, local: 5 },
       },
       scene(A, d) {
         const w = d.when, svg = A.svgLayer(A.stage)
-        A.card({ x: 140, y: 390, w: 360, h: 270, center: true, icon: 'folder', title: 'Your folder', text: 'nobody edits it', tone: 'slate', at: w.copy - 0.5 })
+        A.card({ x: 140, y: 390, w: 360, h: 270, center: true, icon: 'folder', title: 'Your folder', text: 'no agent edits it', tone: 'slate', at: w.copy - 0.5 })
         A.card({ x: 1420, y: 390, w: 360, h: 270, center: true, icon: 'merge', title: 'You review', text: 'one branch at a time', tone: 'green', fill: true, at: w.branch })
         d.jobs.forEach((text, i) => {
           const y = 325 + i * 142, mid = y + 64, tone = ['teal', 'plum', 'sand'][i]
@@ -96,13 +96,13 @@ export default lesson(1, {
       },
     },
     {
-      chapter: 'The model', hue: 'sand', head: ['One plans,', 'another builds'],
+      chapter: 'The model', hue: 'sand', head: ['One plans,', 'another does it'],
       scene(A) {
-        ;[['gear', 'Pick a model', 'under the message box', 'slate', 0], ['spark', 'Gemini by default', 'Claude too, on some plans', 'teal', 1], ['clock', 'Reasoning level', 'more thinking for hard problems', 'sand', 2]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 140 + i * 561, y: 325, w: 518, h: 170, icon, title, text, tone, at }))
+        ;[['gear', 'Pick a model', 'under the message box', 'slate', 0], ['spark', 'Usually Gemini', 'Claude too, on some plans', 'teal', 1], ['clock', 'Reasoning level', 'the model thinks longer', 'sand', 2]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 140 + i * 561, y: 325, w: 518, h: 170, icon, title, text, tone, at }))
         A.label('The Orchestrator option', { x: 140, y: 545, at: 3 })
         A.flow({ y: 595, h: 270, nodes: [
-          { icon: 'chat', title: 'Your goal', text: 'one message', tone: 'sand', at: 3 }, { icon: 'doc', title: 'One model plans', text: 'the steps', tone: 'plum', fill: true, at: 3.3 },
-          { icon: 'gear', title: 'Another works', text: 'through them', tone: 'teal', fill: true, at: 3.65 }, { icon: 'check', title: 'The result', text: 'back to you', tone: 'green', at: 3.85 },
+          { icon: 'chat', title: 'Your goal', text: 'one message', tone: 'sand', at: 3 }, { icon: 'doc', title: 'One model plans', text: 'decides the steps', tone: 'plum', fill: true, at: 3.3 },
+          { icon: 'gear', title: 'Another model', text: 'does the steps', tone: 'teal', fill: true, at: 3.65 }, { icon: 'check', title: 'The result', text: 'back to you', tone: 'green', at: 3.85 },
         ] })
       },
     },

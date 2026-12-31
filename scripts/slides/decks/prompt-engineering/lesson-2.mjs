@@ -5,32 +5,32 @@ export default lesson(2, {
   icon: 'chat',
   slides: [
     {
-      chapter: 'The gap', hue: 'rust', head: ['Four words in,', 'a safe guess out'],
-      data: { pasted: 'and 214 pasted complaints', result: 'true of almost any company', matters: 'What matters?' },
+      chapter: 'What is missing', hue: 'rust', head: ['Four words in,', 'a general answer'],
+      data: { pasted: 'and 214 pasted complaints', result: 'could be any company', matters: 'What is important?' },
       scene(A, d) {
         A.flow({ y: 320, h: 280, nodes: [
           { icon: 'comment', title: 'Four words', text: d.pasted, tone: 'teal', at: 0 },
-          { icon: 'spark', title: 'The model', text: 'cannot see what is missing', tone: 'plum', at: 1 },
-          { icon: 'doc', title: 'A safe summary', text: d.result, tone: 'rust', at: 2.3 },
+          { icon: 'spark', title: 'The AI', text: 'does not know what is missing', tone: 'plum', at: 1 },
+          { icon: 'doc', title: 'A general summary', text: d.result, tone: 'rust', at: 2.3 },
         ] })
         const gaps = [['users', 'Who reads it?', 1.1], ['arrow', 'What decision?', 1.4], ['star', d.matters, 1.75]]
         gaps.forEach(([icon, title, at], i) => {
           const c = A.card({ x: 140 + i * 571, y: 645, w: 498, h: 135, icon, title, tone: 'slate', at })
           A.mark(c, { at: at + 0.15, kind: 'cross' })
         })
-        A.badge('Missing context, <b>not a weak model</b>', { y: 860, at: 3.4 })
+        A.badge('Facts are missing. <b>The AI is not bad</b>', { y: 860, at: 3.4 })
       },
     },
     {
       chapter: 'The test', hue: 'plum', head: ['Would a new', 'colleague get it?'],
-      data: { who: 'A colleague, first morning', ask: 'summarise these customer complaints', questions: ['Who is the summary for?', 'What should I count?', 'What if the data is thin?'] },
+      data: { who: 'A colleague on their first day', ask: 'summarise these customer complaints', questions: ['Who is the summary for?', 'What should I count?', 'What if there is very little data?'] },
       scene(A, d) {
         const chat = A.chat({ x: 140, y: 330, w: 960, h: 470, title: d.who, at: 0 })
         chat.say('user', d.ask, { at: 1.1, cps: 16 })
         d.questions.forEach((question, i) => chat.say('ai', question, { at: i + 2, cps: i === 1 ? 22 : 18 }))
-        A.card({ x: 1170, y: 330, w: 610, h: 145, icon: 'spark', title: 'The model', text: 'has the same questions', tone: 'plum', at: 5.4 })
-        A.card({ x: 1170, y: 492, w: 610, h: 145, icon: 'chat', title: 'It rarely asks', text: 'you see no warning', tone: 'slate', at: 6 })
-        A.card({ x: 1170, y: 655, w: 610, h: 145, icon: 'eye', title: 'It guesses, quietly', text: 'and the gap looks filled', fill: true, at: 7 })
+        A.card({ x: 1170, y: 330, w: 610, h: 145, icon: 'spark', title: 'The AI', text: 'is missing the same facts', tone: 'plum', at: 5.4 })
+        A.card({ x: 1170, y: 492, w: 610, h: 145, icon: 'chat', title: 'It rarely asks', text: 'even when facts are missing', tone: 'slate', at: 6 })
+        A.card({ x: 1170, y: 655, w: 610, h: 145, icon: 'eye', title: 'It guesses', text: 'and it does not say so', fill: true, at: 7 })
       },
     },
     {
@@ -45,15 +45,15 @@ export default lesson(2, {
       scene(A, d) {
         A.parts({ y: 340, at: 0, title: d.title, items: [
           { name: 'Goal', hint: 'what is it for?', text: d.brief[0], at: 1 },
-          { name: 'Audience', hint: 'who reads it?', text: d.brief[1], at: 2 },
-          { name: 'Context', hint: 'what do only you know?', text: d.brief[2], at: 3 },
+          { name: 'Reader', hint: 'who reads it?', text: d.brief[1], at: 2 },
+          { name: 'Context', hint: 'what only you know', text: d.brief[2], at: 3 },
           { name: 'Limits', hint: d.limits, text: d.brief[3], at: 4 },
-          { name: 'Format', hint: 'the shape you want', text: d.brief[4], at: 5 },
+          { name: 'Format', hint: 'how should it look?', text: d.brief[4], at: 5 },
         ] })
       },
     },
     {
-      chapter: 'Try it', hue: 'sage', head: ['Now add one line', 'of purpose'],
+      chapter: 'Try it', hue: 'sage', head: ['Now add one line', 'about the goal'],
       ask: { at: 2, x: 860, y: 310, w: 920 },
       data: { ask: 'summarise these customer complaints', purpose: ['This goes to our director, who will', 'choose one problem to pay to fix', 'next quarter.'] },
       scene(A, d) {
@@ -68,22 +68,22 @@ export default lesson(2, {
     {
       chapter: 'The reason', hue: 'plum', head: ['Give every rule', 'its reason'],
       data: {
-        first: ['Hurts customers most', 'the one to pay for'],
+        first: ['Hurts customers most', 'this is the one to fix'],
         bare: [['“Keep it short.”', 2], ['How short?', 2.45], ['Why?', 2.7]],
-        reasoned: [['The director reads it <b>on a phone</b>', 3.05], ['So keep it <b>under 150 words</b>', 3.28], ['It answers <b>other questions</b> too', 3.62], ['A wide table? <b>No</b>', 3.9]],
-        point: 3.7,
+        reasoned: [['Keep it <b>under 150 words</b>', 3.05], ['The director reads it <b>on a phone</b>', 3.35], ['A <b>limit</b>, and a <b>reason</b>', 3.75], ['So a wide table? <b>No</b>', 4.5]],
+        point: 4.05,
       },
       scene(A, d) {
-        const ranked = [[`1. ${d.first[0]}`, d.first[1], 1640, 'rust'], ['2. The next biggest', 'worth a look', 1240, 'plum'], ['3. Then this', 'can wait', 840, 'slate']]
+        const ranked = [[`1. ${d.first[0]}`, d.first[1], 1640, 'rust'], ['2. The next problem', 'less important', 1240, 'plum'], ['3. Then this one', 'can wait', 840, 'slate']]
         ranked.forEach(([title, text, w, tone], i) => A.card({ x: 140, y: 340 + i * 180, w, h: 155, title, text, tone, at: { sec: A.t(0) + i * 0.25 }, out: 1.6 }))
         A.versus({ y: 340, h: 400,
-          left: { title: 'A bare rule', icon: 'cross', at: d.bare[0][1], points: d.bare.map(([text, at], i) => ({ text, at, ...(i ? {} : { icon: 'comment' }) })) },
-          right: { title: 'A rule with its reason', icon: 'check', at: d.reasoned[0][1] - 0.05, points: d.reasoned.map(([text, at]) => ({ text, at })) } })
-        A.badge('One reason covers cases <b>you never mentioned</b>', { y: 825, at: d.point })
+          left: { title: 'A rule with no reason', icon: 'cross', at: d.bare[0][1], points: d.bare.map(([text, at], i) => ({ text, at, ...(i ? {} : { icon: 'comment' }) })) },
+          right: { title: 'A rule with a reason', icon: 'check', at: d.reasoned[0][1] - 0.05, points: d.reasoned.map(([text, at]) => ({ text, at })) } })
+        A.badge('The reason helps with <b>other choices</b> too', { y: 825, at: d.point })
       },
     },
     {
-      chapter: 'The result', hue: 'teal', head: ['The request now', 'names its target'],
+      chapter: 'The result', hue: 'teal', head: ['The prompt now says', 'what you want'],
       data: {
         file: 'weekly-summary',
         source: ['Last week’s 214 customer complaints are pasted below.', 'They come from our broadband support inbox, 7 to 13 December.'],
@@ -92,7 +92,7 @@ export default lesson(2, {
         format: ['Give the three most common problems, ranked by how many', 'complaints mention each. For each one, give the count and', 'one sentence on what customers experience.'],
         sourceIs: 'Source and dates',
         target: '“Give the count”',
-        guard: 'a guard against invented problems',
+        guard: 'a way to stop made-up problems',
       },
       scene(A, d) {
         const part = (lines, at, litTone) => lines.map((text) => ({ text, at, lit: [at, at + 1], litTone }))
@@ -102,8 +102,8 @@ export default lesson(2, {
         A.pill('The decision', { x: 1270, y: 465, icon: 'bolt', tone: 'plum', at: 2, out: 5 })
         A.pill('The reader', { x: 1270, y: 560, icon: 'users', tone: 'sand', at: 3, out: 5 })
         A.pill('The format', { x: 1270, y: 655, icon: 'doc', tone: 'green', at: 4, out: 5 })
-        A.card({ x: 1270, y: 330, w: 510, h: 160, icon: 'cross', title: '“Don’t be vague”', text: 'names what to avoid', tone: 'rust', at: [5, 0.4] })
-        A.card({ x: 1270, y: 510, w: 510, h: 160, icon: 'check', title: d.target, text: 'names the target', tone: 'green', at: 6 })
+        A.card({ x: 1270, y: 330, w: 510, h: 160, icon: 'cross', title: '“Don’t be vague”', text: 'only says what to avoid', tone: 'rust', at: [5, 0.4] })
+        A.card({ x: 1270, y: 510, w: 510, h: 160, icon: 'check', title: d.target, text: 'says what to do', tone: 'green', at: 6 })
         A.card({ x: 1270, y: 690, w: 510, h: 175, icon: 'shield', title: 'Still missing', text: d.guard, fill: true, tone: 'plum', at: 7.4 })
       },
     },

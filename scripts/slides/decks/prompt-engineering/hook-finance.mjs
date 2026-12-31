@@ -16,9 +16,9 @@ export default await inField('finance', general, {
   },
   2: { head: ['You ask the AI,', 'in four words'], data: { app: 'AI chat, approved by your company', pasted: '214 cost lines pasted, with comments', ask: 'summarise this cost report' } },
   3: { data: {
-    app: 'AI chat, approved by your company', ask: 'summarise this cost report', send: 'Send it now',
+    app: 'AI chat, approved by your company', ask: 'summarise this cost report', send: 'Send to the director',
     lines: ['Costs rose in several areas.', 'Some suppliers charged more than expected.', 'Travel is 12 percent over budget.'],
-    doubts: ['Which areas?', 'Which suppliers?', 'A figure. It must be right.'],
+    doubts: ['Which areas?', 'Which suppliers?', 'This one sounds serious'],
   } },
   4: {
     head: ['But travel is', 'under budget'],
@@ -33,7 +33,7 @@ export default await inField('finance', general, {
       A.card({ x: 1110, y: 475, w: 325, h: 125, title: '8,000', text: 'budget', tone: 'slate', at: 2 })
       A.card({ x: 1455, y: 475, w: 325, h: 125, title: '7,600', text: 'actual', tone: 'teal', at: 2.5 })
       A.count({ x: 1110, y: 625, from: 0, to: 400, after: ' under', size: 100, at: 3, secs: 1, style: { color: 'var(--teal)' } })
-      A.badge('Neat is not the same as <b>true</b>', { y: 835, at: 5 })
+      A.badge('Easy to read does not mean <b>true</b>', { y: 835, at: 5 })
     },
   },
 }, { title: ['Monday, 9.10.', 'The finance director is waiting.'] })

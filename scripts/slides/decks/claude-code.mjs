@@ -8,7 +8,7 @@ const deck = {
       {
         kick: "The situation",
         title: "A tool, built in ten minutes",
-        say: "Sam wants a small tool that counts the weekly complaints. So Sam asks an AI coding agent to build one. Ten minutes later, it is there. Sam has not read the code. And the director wants to use the tool from today.",
+        say: 'Sam needs a small tool that counts the weekly complaints. So Sam asks an AI coding agent to build one. Ten minutes later, the tool is ready. Sam has not read the code. And the director wants to use the tool from today.',
         nodes: [0, 1, 4],
         notes: [0, 1, 4],
         figure: {
@@ -22,7 +22,7 @@ const deck = {
       {
         kick: "The situation",
         title: "It looks finished",
-        say: "And it looks good. There is a clear title, a neat list and a total. No error, no warning, nothing red. Anybody would think that it is finished.",
+        say: 'The tool looks good. It has a clear title, a short list and a total. There is no error and no warning. Anybody would think that it is finished.',
         notes: [1, 2],
         figure: {
           kind: 'window',
@@ -35,7 +35,7 @@ const deck = {
       {
         kick: "The problem",
         title: "But 27 complaints are missing",
-        say: "Then Sam looks at the file itself. It has two hundred and fourteen complaints. The tool says one hundred and eighty-seven. Twenty-seven complaints are missing, and the screen shows no error. Nobody else would notice.",
+        say: 'Then Sam looks at the file itself. The file has two hundred and fourteen complaints. The tool says one hundred and eighty-seven. So twenty-seven complaints are missing, and the screen shows no error. Nobody else would notice this.',
         notes: [1, 2, 3],
         figure: 'module',
       },

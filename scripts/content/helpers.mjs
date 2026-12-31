@@ -49,6 +49,17 @@ export const q = (prompt, right, wrongs, extra = {}) => ({
   figure: extra.figure ?? null,
 })
 
+/** True or false, for a pre-check: a statement, whether it is true, and why. */
+export const yesNo = (prompt, isTrue, why, extra = {}) => ({
+  ...blankItem(),
+  prompt,
+  options: [
+    { key: 't', text: 'True', correct: isTrue, rationale: why },
+    { key: 'f', text: 'False', correct: !isTrue, rationale: why },
+  ],
+  see: extra.see ?? '',
+})
+
 const hands = (kind, prompt, fields, extra) => ({ ...blankItem(), kind, prompt, hints: extra.hints ?? [], explain: extra.explain ?? '', see: extra.see ?? '', figure: extra.figure ?? null, ...fields })
 
 /** Put lines back in order. `lines` are given in the right order; the player shuffles them. */

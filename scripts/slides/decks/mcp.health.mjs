@@ -24,7 +24,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'So you copy and paste, as always',
-        say: 'So you do what you always do. You export the stock list, and paste it into the AI assistant your clinic allows. You copy two emails across, and hope that nothing important was cut off. Every piece of information passes through you, by hand. And the assistant only knows what you remembered to paste.',
+        say: 'So you do what you always do. You export the stock list, and paste it into the AI app your clinic allows. You copy two emails, and hope that nothing important is missing. You have to copy every piece of information by hand. And the AI only knows what you remembered to paste.',
         notes: [3, 4],
         figure: {
           kind: 'iso',
@@ -37,7 +37,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Then a colleague offers a shortcut',
-        say: 'Then a colleague offers a shortcut. Just give the assistant the admin login, so it can look things up itself. It would save you an hour every week. That is very tempting.',
+        say: 'Then a colleague offers a quick way to do it. Just give the AI the admin login, so it can look things up itself. It would save you an hour every week. It is hard to say no.',
         notes: [1, 2],
         figure: {
           kind: 'window',
@@ -50,7 +50,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'That login does not stop at the supply cupboard',
-        say: 'Here is the problem. You only need the assistant to read the stock list. But the admin login also opens the rota and the staff files. And it opens every patient record in the clinic. One misunderstanding, and an AI tool could read or change something it should never have touched.',
+        say: 'But there is a problem. You only need the AI to read the stock list. But the admin login also opens the rota and the staff files. And it opens every patient record in the clinic. With one mistake, the AI could read or change something it should never touch.',
         notes: [1, 2, 3],
         figure: 'module',
       },

@@ -17,7 +17,7 @@ export default await inField('finance', general, {
     },
   },
   2: {
-    head: ['Everything goes', 'through your hands'],
+    head: ['You copy it all', 'by hand'],
     chapter: 'The situation',
     hue: 'slate',
     scene: byHand,
@@ -27,7 +27,7 @@ export default await inField('finance', general, {
     },
   },
   3: {
-    head: ['A colleague offers', 'a shortcut'],
+    head: ['A colleague offers', 'a quick way'],
     chapter: 'The offer',
     hue: 'sand',
     scene: shortcut,
@@ -43,12 +43,12 @@ export default await inField('finance', general, {
     scene: opens,
     data: {
       key: 'Ledger password',
-      point: 'One misunderstanding, <b>and money could leave</b>',
+      point: 'One mistake, <b>and money could leave</b>',
       doors: [
         ['check', 'Read overdue invoices', 'all that you need', 1],
         ['doc', 'Post entries', 'into the ledger', 2],
         ['users', 'Change bank details', 'of any supplier', 2.5],
-        ['send', 'Release a payment', 'and it is gone', 3],
+        ['send', 'Release a payment', 'you may not get it back', 3],
       ],
     },
   },

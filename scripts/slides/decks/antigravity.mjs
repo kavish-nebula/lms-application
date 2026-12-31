@@ -8,7 +8,7 @@ const deck = {
       {
         kick: "The situation",
         title: "The director wants to choose a week",
-        say: "The director likes Sam's complaints tool, and reads it on a phone. Now there is one more wish: a button to choose which week to view. So Sam gives the job to a coding agent. That is an AI that writes and changes software by itself.",
+        say: "The director likes Sam's complaints tool, and always opens it on a phone. Now the director wants one more thing: a button to choose which week to view. So Sam gives the job to a coding agent. That is an AI that writes and changes software by itself.",
         nodes: [0, 1, 2],
         notes: [0, 1, 2],
         figure: {
@@ -22,7 +22,7 @@ const deck = {
       {
         kick: "The situation",
         title: "Twenty minutes later: “Done, all tests pass.”",
-        say: "Sam's request is one line: add a button to choose the week. Twenty minutes later, the agent replies. Done, all tests pass. The tests are small automatic checks on the code, and they really do pass.",
+        say: 'Sam writes only one line: add a button to choose the week. Twenty minutes later, the agent replies. Done, all tests pass. The tests are small automatic checks on the code, and it is true that they pass.',
         notes: [0, 2],
         figure: {
           kind: 'window',
@@ -35,7 +35,7 @@ const deck = {
       {
         kick: "The problem",
         title: "Every test passes. Nobody has seen the page.",
-        say: "But a test on the code is not the same as a page that works. Every test passes. Nobody has looked at the page on a phone yet, neither Sam nor the agent. And the director's meeting is in one hour.",
+        say: "But the tests check only the code, not the page that people see. Every test passes. Nobody has looked at the page on a phone yet, not Sam and not the agent. And the director's meeting is in one hour.",
         notes: [1, 2, 3],
         figure: 'module',
       },

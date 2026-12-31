@@ -1,7 +1,7 @@
 'use client'
 
 import { store } from './store'
-import { EMBED } from './env'
+import { EMBED, cap } from './env'
 import { go } from './actions'
 import { questionsDone, type LearnerProfile } from '@knowlab/shared/learner-types'
 import type { OnboardingState } from './types'
@@ -32,7 +32,8 @@ export function profileOf(s: OnboardingState): LearnerProfile {
   }
 }
 
-const hasAnything = (p: LearnerProfile) => !!(p.name || p.field || p.role || p.chips.length || p.rhythmDone || Object.keys(p.needs ?? {}).length || Object.keys(p.enrolled).length)
+// skipping the questions is an answer too: someone who did comes back to their home, not to the welcome
+const hasAnything = (p: LearnerProfile) => !!(questionsDone(p) || p.name || p.field || p.role || p.chips.length || p.rhythmDone || Object.keys(p.needs ?? {}).length || Object.keys(p.enrolled).length)
 
 function restore(p: LearnerProfile) {
   store.update((s) => {
@@ -56,9 +57,6 @@ function restore(p: LearnerProfile) {
 }
 
 let started = false
-/** The name on the account, when the new sign-in already asked for it: the first questions then skip that one. */
-let accountName = ''
-export const hasAccountName = () => !!accountName
 /** Saves what has changed without waiting, for a page that needs the newest answers on the server. */
 export let saveAnswers: () => Promise<void> = async () => {}
 /** Read once from the address and then taken out of it, so refreshing the page does not restart onboarding again. */
@@ -134,12 +132,24 @@ export function startProfileSync(): () => void {
           if (questionsDone(d.profile) && store.get().step === -1) go(7)
         }
         if (d.name && !answering) {
-          accountName = d.name
-          if (!store.get().name) store.update((s) => void (s.name = accountName))
+          if (!store.get().name) store.update((s) => void (s.name = d.name!))
           // they were quicker than this answer
           if (store.get().step === 0) go(1)
         }
-        listen(!answering)
+        if (store.get().name) return listen(!answering)
+        const known = JSON.stringify(profileOf(store.get()))
+        // the name they signed up with, so it is not asked for twice
+        return fetch('/api/auth', { cache: 'no-store' })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null)
+          .then((a: { user?: { name?: string } | null } | null) => {
+            // whatever they answered while this was on its way still has to be saved
+            const quick = JSON.stringify(profileOf(store.get())) !== known
+            const name = a?.user?.name?.trim().split(/\s+/)[0]
+            if (name && !stopped && !store.get().name) store.update((s) => { s.name = cap(name).slice(0, 24) })
+            listen(!answering && !quick)
+            if (quick && !stopped) save()
+          })
       })
       .catch(() => {
         // nothing is saved until the old answers are known, so a failed load can never overwrite them

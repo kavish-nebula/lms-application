@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { gapsOf } from '../../packages/shared/src/rules.ts'
 import type { Person } from './people'
 
 /* The published course, read from the same files the app loads. The tests know the right answers from here;
@@ -24,7 +25,7 @@ export const MODULE = {
   claudeCode: 'mod-eadb5d1a7b',
 }
 
-type Question = { stepId: string; options: { id: string; text: string }[] }
+type Question = { stepId: string; kind?: string; options: { id: string; text: string }[]; lines?: { id: string; text: string }[] }
 
 /** The id this learner's browser has for the right (or a wrong) option of a question. */
 export function pick(q: Question, item: any, right = true): string {
@@ -40,10 +41,36 @@ export const answers = (questions: Question[], items: any[], right = true) => Ob
 export const open = async (p: Person, moduleId: string) => (await p.call('GET', '/api/module/{moduleId}', { params: { moduleId } })).body
 export const send = (p: Person, moduleId: string, body: object) => p.call('POST', '/api/module/{moduleId}/event', { params: { moduleId }, body })
 
+/** What to send for a pre-check question. A wrong answer is sent as "I don't know yet", which is an empty one. */
+export function probeValue(q: Question, item: any, right = true): string[] {
+  if (!right) return []
+  const line = (text: string) => q.lines!.find((l) => l.text.trim() === text.trim())!.id
+  switch (item.kind ?? 'choice') {
+    case 'choice': return [pick(q, item)]
+    case 'spot': return [line(item.lines[item.target])]
+    case 'order': return item.lines.map(line)
+    case 'sort': return item.lines.map((l: string, n: number) => `${line(l)}:${item.sortKey[n]}`)
+    case 'gap': return gapsOf(item.gapText).answers.map((accepted: string[]) => accepted[0])
+    default: throw new Error(`No answer known for a ${item.kind} question`)
+  }
+}
+
+/** Answers the pre-check one question at a time, as the page does. Gives what came back for each. */
+export async function takePrecheck(p: Person, moduleId: string, right: (item: any) => boolean = () => true, doc = publishedDoc(moduleId)) {
+  const { module } = await open(p, moduleId)
+  const replies = []
+  for (const q of module.precheck.questions as Question[]) {
+    const item = doc.precheck.find((it: any) => q.stepId.endsWith(`.${it.key}`))
+    const r = await send(p, moduleId, { type: 'precheck', itemId: q.stepId, value: probeValue(q, item, right(item)) })
+    if (r.status !== 200) throw new Error(`The pre-check answer to ${q.stepId} was refused: ${r.body.error}`)
+    replies.push(r)
+  }
+  return replies
+}
+
 /** Passes the pre-check, the quickest honest way to have a module count as known. */
 export async function testOut(p: Person, moduleId: string, doc = publishedDoc(moduleId)) {
-  const { module } = await open(p, moduleId)
-  return send(p, moduleId, { type: 'precheck', answers: answers(module.precheck.questions, doc.precheck) })
+  return (await takePrecheck(p, moduleId, () => true, doc)).at(-1)!
 }
 
 /** What to send to finish a practice task that is done by hand. */

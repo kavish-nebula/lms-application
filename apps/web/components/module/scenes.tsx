@@ -1,14 +1,16 @@
 'use client'
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
-import { AnimatePresence, animate, motion, useReducedMotion, type Variants } from 'motion/react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { animate, motion, useReducedMotion } from 'motion/react'
 import { send, usePlayer } from '@/lib/library/client'
 import { wordCount } from '@knowlab/shared/mission'
 import { linesOf, paneText } from '@knowlab/shared/screen'
 import type { ModulePayload, PublicItem, PublicModule, SceneDoc } from '@knowlab/shared/types'
 import { NarrateButton } from './hands'
-import { Btn, I, P, Rise, Svg, T } from './kit'
-import { actMs, BUILD, EASE, KeptPanes, Line, MARKS, REPLY, Screen, THINKING, TITLE, TOOL_NAME } from './screen'
+import { Btn, I, P, Svg, T } from './kit'
+import { actMs, BUILD, EASE, KeptPanes, Line, MARKS, REPLY, Screen as ToolScreen, TITLE, TOOL_NAME } from './screen'
+import { Act, Screen, readMs, useJustDone } from './screens'
+import { stageAfter, stageBefore } from './stages'
 
 /* ───────── The worked example, acted out ─────────
    Each worked step is one scene, played in a drawing of the tool the module is
@@ -17,29 +19,8 @@ import { actMs, BUILD, EASE, KeptPanes, Line, MARKS, REPLY, Screen, THINKING, TI
    the start and only fades in, so nothing jumps. The moving parts are hidden
    from screen readers, which get the same scene as plain text. */
 
-/** A page turn with depth: the page you leave comes past you, the next rises from behind. */
-export const turn: Variants = {
-  enter: (dir: number) => ({ opacity: 0, scale: dir > 0 ? 0.9 : 1.06, y: dir > 0 ? 28 : 0, filter: 'blur(8px)' }),
-  center: { opacity: 1, scale: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.5, ease: EASE } },
-  exit: (dir: number) => ({ opacity: 0, scale: dir > 0 ? 1.07 : 0.93, filter: 'blur(8px)', transition: { duration: 0.24, ease: [0.4, 0, 1, 1] } }),
-}
-
 /** Where the before/after handle comes to rest: the whole new reply shows, the old one is a drag away. */
 const WIPED = 5
-
-// what the player's fixed bars cover, with some air
-const TOPBAR = 76
-const FOOTER = 104
-
-/** Scrolls down just enough to show the end of `el`, but keeps the reply in sight. */
-function follow(el: HTMLElement | null, instant: boolean) {
-  const main = el?.closest('.cx-main')
-  const reply = el?.closest('.sc-stage')?.querySelector('.sn-reply, .sn-runs, .sc-pages')
-  if (!el || !main || !reply) return
-  const hidden = el.getBoundingClientRect().bottom - (window.innerHeight - FOOTER)
-  const by = Math.min(hidden, reply.getBoundingClientRect().top - TOPBAR)
-  if (by > 0) main.scrollBy({ top: by, behavior: instant ? 'auto' : 'smooth' })
-}
 
 function sceneAsText(s: SceneDoc) {
   const marks = s.marks.map((m) => `${m.ok ? 'Good' : 'Problem'}: ${m.text}.`).join(' ')
@@ -128,22 +109,18 @@ function ScenePlay({ s, still, skip, onDone }: { s: SceneDoc; still: boolean; sk
     }, actMs(s, act))
     return () => clearTimeout(t)
   }, [act, s])
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (at === THINKING) follow(box.current, false)
-  }, [at])
   return (
     <>
       <motion.h3 className="sc-head" initial={still ? false : { opacity: 0, scale: 1.12, y: 96 }} animate={{ opacity: 1, scale: act === TITLE ? 1.3 : 1, y: act === TITLE ? 96 : 0 }} transition={{ duration: 0.7, ease: EASE }}>
         <span>{s.lead}</span> <span>{s.punch}</span>
       </motion.h3>
       <p className="sr-only">{sceneAsText(s)}</p>
-      <motion.div ref={box} aria-hidden={s.before ? undefined : true} initial={still ? false : { opacity: 0, y: 30 }} animate={act === TITLE ? undefined : { opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: EASE }}>
+      <motion.div aria-hidden={s.before ? undefined : true} initial={still ? false : { opacity: 0, y: 30 }} animate={act === TITLE ? undefined : { opacity: 1, y: 0 }} transition={{ duration: 0.55, ease: EASE }}>
         {s.before ? (
           <Wipe s={s} act={act} still={still} skip={skip} />
         ) : (
           <div className="sc-demo">
-            <Screen s={s} act={act} still={still} />
+            <ToolScreen s={s} act={act} still={still} />
             <ul className="sc-marks row">
               {s.marks.map((m, i) => (
                 <Mark key={i} m={m} i={i} on={act >= MARKS} still={still} />
@@ -185,7 +162,7 @@ function Move({ it, d }: { it: PublicItem; d: ModulePayload }) {
       <div role="status">
         {finished && res ? (
           <motion.p className={`sc-why ${st?.correct ? 'ok' : ''}`} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}>
-            <b>{st?.correct ? 'Yes.' : 'Close.'}</b> {res.feedback.text}
+            <b>{st?.correct ? 'Yes.' : 'Not quite. The better move:'}</b> {res.feedback.text}
           </motion.p>
         ) : null}
       </div>
@@ -203,142 +180,131 @@ export function WorkedScenes({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const shown = mp.workedRevealed
   const over = !!mp.done.worked
   const [at, setAt] = useState(() => (over ? 0 : Math.max(0, shown - 1)))
-  const [dir, setDir] = useState(1)
+  // between two scenes the learner says what they would do next; after the last one comes the takeaway
+  const [page, setPage] = useState<'scene' | 'ask' | 'take'>('scene')
   const [run, setRun] = useState(0)
   const [ended, setEnded] = useState('')
   const [skipped, setSkipped] = useState('')
-  const stage = useRef<HTMLDivElement>(null)
-  const nav = useRef<HTMLDivElement>(null)
   const st = steps[at]
-  const next = steps[at + 1]
+  const last = at === steps.length - 1
+  const think = steps[at + 1]?.think ?? null
+  const answered = !think || !!(mp.items[think.stepId]?.correct || mp.items[think.stepId]?.revealed)
+  const justAnswered = useJustDone(answered, think?.stepId)
   const key = `${at}-${run}`
   const still = reduced || (!over && at < shown - 1 && !run)
   const played = still || ended === key
-  const ask = played && next?.think && at + 1 >= shown ? next.think : null
-  const answered = !ask || !!(mp.items[ask.stepId]?.correct || mp.items[ask.stepId]?.revealed)
 
-  // a question or its answer pushes the controls down
-  useEffect(() => {
-    if (ended) follow(nav.current, reduced)
-  }, [ended, answered, reduced])
-
-  const go = (to: number) => {
-    setDir(to > at ? 1 : -1)
+  const go = (to: number, p: typeof page = 'scene') => {
     setAt(to)
+    setPage(p)
     setRun(0)
     setEnded('')
     setSkipped('')
-    // the page above may be scrolled past; bring the new scene into view and to the keyboard
-    requestAnimationFrame(() => {
-      const el = stage.current
-      if (!el) return
-      el.focus({ preventScroll: true })
-      if (el.getBoundingClientRect().top < TOPBAR) el.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' })
-    })
   }
   const forward = async () => {
     if (at + 1 < shown || (await send({ type: 'worked-step' }))) go(at + 1)
   }
+  const after = stageAfter(m, 'worked')
+  const of = steps.length + 1
 
   if (!shown || !st?.scene)
     return (
-      <div className="cx-flow">
-        <Rise className="cx-card sc-poster">
+      <Screen k="poster" label="Worked example" kicker="Worked example" of={of} back={stageBefore(m, 'worked')} next={{ label: 'Play it', onGo: () => void send({ type: 'worked-step' }), disabled: busy }}>
+        <div className="sc-poster">
           <span className="sc-orbit" aria-hidden="true">
             <i />
             <i />
             <Svg d={P.play} />
           </span>
-          <h3 className="sc-head">
+          <h2 className="sc-head">
             <span>Don’t read it.</span> <span>Watch it happen{WHERE[m.worked.ui]}.</span>
-          </h3>
+          </h2>
           <T s={m.worked.problem} />
           {d.prefs.tryFirst ? <p className="cx-tryfirst">Have a go at the problem yourself first. A rough attempt is enough: it makes the steps stick.</p> : null}
-          <Btn disabled={busy} onClick={() => send({ type: 'worked-step' })}>
-            <Svg d={P.play} /> Play the first of {steps.length} scenes
-          </Btn>
-        </Rise>
-      </div>
+        </div>
+      </Screen>
     )
 
-  const last = at === steps.length - 1
-  return (
-    <div className="cx-flow">
-      <Rise className="cx-card sc-stage">
-        <div ref={stage} tabIndex={-1} className="sc-view" role="group" aria-label={`Scene ${at + 1} of ${steps.length}`}>
-          <AnimatePresence mode="wait" custom={dir}>
-            <motion.div key={key} className="sc-scene" custom={dir} variants={turn} initial="enter" animate="center" exit="exit">
-              <ScenePlay
-                s={st.scene}
-                still={still}
-                skip={skipped === key}
-                onDone={() => setEnded(key)}
-              />
-            </motion.div>
-          </AnimatePresence>
-        </div>
-        <p className="sc-drawn">A simplified drawing of {TOOL_NAME[st.scene.ui ?? 'chat']}, with made-up data. The real screen may look a little different.</p>
-        {ask ? <Move key={ask.stepId} it={ask} d={d} /> : null}
-        <div ref={nav} className="sc-nav">
-          <ol aria-hidden="true">
-            {steps.map((s, i) => (
-              <li key={s.stepId} className={i === at ? 'on' : i < shown ? 'seen' : ''} />
-            ))}
-          </ol>
-          <span className="sc-tools">
-            {st.say ? <NarrateButton id={st.stepId} text={st.say} audio={st.audio} label="Hear why" /> : null}
-            {reduced ? null : played ? (
-              <button
-                type="button"
-                className="cx-icon"
-                aria-label="Play this scene again"
-                onClick={() => {
-                  setRun(run + 1)
-                  setEnded('')
-                }}
-              >
-                <Svg d={I.refresh} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="cx-link"
-                onClick={() => {
-                  setSkipped(key)
-                  setEnded(key)
-                }}
-              >
-                Skip to the end
-              </button>
-            )}
-            <button type="button" className="cx-icon" aria-label="Previous scene" disabled={!at} onClick={() => go(at - 1)}>
-              <Svg d={P.arrowL} />
-            </button>
-            {last ? null : (
-              <Btn className="cx-btn sm" disabled={busy || !played || !answered} onClick={forward}>
-                Next <Svg d={P.arrowR} />
-              </Btn>
-            )}
-          </span>
-        </div>
-        {played ? (
-          <details key={st.stepId} className="sc-more">
-            <summary>Why this works</summary>
-            <T s={st.body} />
-          </details>
-        ) : null}
-      </Rise>
-      {last && played ? (
-        <motion.div className="cx-card cx-take sc-take" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: EASE }}>
+  if (page === 'take')
+    return (
+      <Screen
+        k="take"
+        label="Key takeaway"
+        at={of - 1}
+        of={of}
+        back={() => go(at)}
+        next={{
+          onGo: async () => {
+            if (over || (await send({ type: 'complete', stage: 'worked' }))) after()
+          },
+          disabled: busy,
+          auto: over ? 0 : readMs(m.worked.takeaway.text),
+        }}
+      >
+        <div className="fx-point">
           <span className="cx-label">Key takeaway</span>
-          <T s={m.worked.takeaway} />
-          {over ? null : (
-            <Btn disabled={busy} onClick={() => send({ type: 'complete', stage: 'worked' })}>
-              Got it <Svg d={P.check} />
-            </Btn>
+          <T s={m.worked.takeaway} as="h2" />
+        </div>
+      </Screen>
+    )
+
+  if (page === 'ask' && think)
+    return (
+      <Screen k={think.stepId} label="Your move" kicker={`Before scene ${at + 2} of ${steps.length}`} at={at + 0.6} of={of} back={() => go(at)} next={answered ? { label: 'See what happens', onGo: forward, disabled: busy, auto: justAnswered ? readMs(d.reveals.items[think.stepId]?.feedback.text ?? '') : 0 } : null}>
+        <Move it={think} d={d} />
+      </Screen>
+    )
+
+  const words = `${st.scene.marks.map((x) => x.text).join(' ')} ${st.scene.punch}`
+  return (
+    <Screen
+      k={key}
+      label={`Scene ${at + 1} of ${steps.length}`}
+      kicker={
+        <>
+          Scene {at + 1} of {steps.length} <small className="sc-drawn">A simplified drawing of {TOOL_NAME[st.scene.ui ?? 'chat']}, with made-up data</small>
+        </>
+      }
+      at={at}
+      of={of}
+      size="wide"
+      least={0.56}
+      back={at ? () => go(at - 1) : stageBefore(m, 'worked')}
+      next={played ? { onGo: last ? () => setPage('take') : think && !answered ? () => setPage('ask') : forward, disabled: busy, auto: !over && !still && skipped !== key ? readMs(words) : 0 } : null}
+    >
+      <div className="sc-scene">
+        <ScenePlay s={st.scene} still={still} skip={skipped === key} onDone={() => setEnded(key)} />
+      </div>
+      {played ? (
+        <Act>
+          {st.say ? <NarrateButton id={st.stepId} text={st.say} audio={st.audio} label="Hear why this works" /> : null}
+          {reduced ? null : (
+            <button
+              type="button"
+              className="cx-link"
+              onClick={() => {
+                setRun(run + 1)
+                setEnded('')
+              }}
+            >
+              <Svg d={I.refresh} /> <span>Play again</span>
+            </button>
           )}
-        </motion.div>
-      ) : null}
-    </div>
+        </Act>
+      ) : (
+        <Act>
+          <button
+            type="button"
+            className="cx-link"
+            onClick={() => {
+              setSkipped(key)
+              setEnded(key)
+            }}
+          >
+            Skip to the end
+          </button>
+        </Act>
+      )}
+    </Screen>
   )
 }

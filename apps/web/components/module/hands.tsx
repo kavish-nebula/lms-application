@@ -5,7 +5,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { currentVoice, speak, stopVoice, useAudio } from '@/lib/library/audio'
 import type { CodeCheck, ModulePayload, PublicItem, PublicStep } from '@knowlab/shared/types'
 import { Figure } from './figure'
-import { Btn, I, P, Svg, T, pop } from './kit'
+import { I, P, Svg, T, pop } from './kit'
+import { Screen } from './screens'
 
 /* ───────── Learning by doing: the pieces that replace watching ─────────
    A lesson is a set of steps the learner clicks through at their own pace,
@@ -13,6 +14,9 @@ import { Btn, I, P, Svg, T, pop } from './kit'
    hands-on: put lines in order, fill a gap, spot the faulty line, or edit a
    real page until it passes its checks. Nothing here decides what is right:
    every answer goes to the server, as with multiple choice. */
+
+/** The screen a lesson is shown on: its steps, slides and text share it. */
+export type LessonScreen = Omit<React.ComponentProps<typeof Screen>, 'children'>
 
 /** A code sample with line numbers; `highlight` lines (counting from 1) stand out. */
 export function CodeBlock({ code, highlight = [], label }: { code: string; highlight?: number[]; label?: string }) {
@@ -78,13 +82,14 @@ export function NarrateButton({ id, text, audio, label = 'Listen' }: { id: strin
 }
 
 /**
- * One lesson as click-through steps. The learner sets the pace, or presses
- * Listen and the narrator talks them through it like a video, moving on by
- * itself and stopping at every question. A step that asks a question does not
- * let them on until they have answered it. `question` renders that step's
- * question (the caller owns the answer card).
+ * One lesson as click-through steps, one on a screen. The learner sets the
+ * pace, or presses Listen and the narrator talks them through it like a video,
+ * moving on by itself and stopping at every question. A step that asks a
+ * question does not let them on until they have answered it. `question` renders
+ * that step's question (the caller owns the answer card); `screen` is the
+ * screen the steps are shown on, with the way back and forward around them.
  */
-export function Stepper({ steps, d, question, end, start }: { steps: PublicStep[]; d: ModulePayload; question: (it: PublicItem) => React.ReactNode; end: string; start?: number }) {
+export function Stepper({ steps, d, question, start, away, screen, ways }: { steps: PublicStep[]; d: ModulePayload; question: (it: PublicItem) => React.ReactNode; start?: number; /** sent here from a question: the way back to it is always open */ away?: boolean; screen: LessonScreen; ways: React.ReactNode }) {
   const answered = (s: PublicStep) => !s.predict || !!(d.progress.items[s.predict.stepId]?.correct || d.progress.items[s.predict.stepId]?.revealed)
   // a lesson opens on its first step. Only a learner who already answered a question here, with more still to
   // answer, picks up again: on the step right after that question, so no step they haven't seen is skipped
@@ -102,7 +107,6 @@ export function Stepper({ steps, d, question, end, start }: { steps: PublicStep[
   const last = i >= steps.length - 1
   const ok = answered(s)
   const talking = voice === s.stepId
-  const said = s.say || s.caption.text
   const hasSound = steps.some((x) => x.audio) || canSpeak
   // the latest answers, for the moment a narration ends
   const okRef = useRef(ok)
@@ -135,18 +139,15 @@ export function Stepper({ steps, d, question, end, start }: { steps: PublicStep[
     if (!auto) stopVoice()
   }
   return (
-    <div className={`mx-stepper ${auto ? 'listening' : ''}`}>
-      <div className="mx-steptop">
-        <ol className="mx-dots" aria-label={`Step ${i + 1} of ${steps.length}`}>
-          {steps.map((x, j) => (
-            <li key={x.stepId}>
-              <button className={j === i ? 'on' : j < i ? 'past' : ''} aria-label={`Step ${j + 1}`} aria-current={j === i ? 'step' : undefined} disabled={j > i && !steps.slice(0, j).every(answered)} onClick={() => go(j)} />
-            </li>
-          ))}
-        </ol>
-        <span className="cx-kicker">
-          Step {i + 1} of {steps.length}
-        </span>
+    <Screen
+      {...screen}
+      k={`${screen.k}-${s.stepId}`}
+      at={(screen.at ?? 0) + (i / steps.length) * 0.6}
+      back={i ? () => go(i - 1) : screen.back}
+      next={away ? screen.next : !ok ? null : last ? { ...screen.next!, auto: 0 } : { label: 'Next step', onGo: () => go(i + 1) }}
+    >
+      <div className="fx-ways">
+        {ways}
         {hasSound ? (
           <button
             type="button"
@@ -162,49 +163,35 @@ export function Stepper({ steps, d, question, end, start }: { steps: PublicStep[
           </button>
         ) : null}
       </div>
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={s.stepId} className="mx-step" initial={{ opacity: 0, x: 14 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -14 }} transition={{ duration: 0.22 }}>
-          <div className="mx-caprow">
-            <T s={s.caption} className="mx-stepcap" />
-            {!auto ? <NarrateButton id={s.stepId} text={said} audio={s.audio} label="Hear it" /> : null}
+      <div className={`mx-step ${s.kind === 'figure' && s.figure ? 'pic' : ''} ${auto ? 'listening' : ''}`}>
+        <span className="fx-count">
+          Step {i + 1} of {steps.length}
+        </span>
+        <T s={s.caption} className="mx-stepcap" />
+        {s.kind === 'figure' && s.figure ? <Figure f={s.figure} /> : null}
+        {s.kind === 'code' ? (
+          <div className={s.preview ? 'mx-split' : ''}>
+            <CodeBlock code={s.code} highlight={s.highlight} label={s.labelA || undefined} />
+            {s.preview ? <PagePreview html={s.code} /> : null}
           </div>
-          {s.kind === 'figure' && s.figure ? <Figure f={s.figure} /> : null}
-          {s.kind === 'code' ? (
-            <div className={s.preview ? 'mx-split' : ''}>
-              <CodeBlock code={s.code} highlight={s.highlight} label={s.labelA || undefined} />
-              {s.preview ? <PagePreview html={s.code} /> : null}
-            </div>
+        ) : null}
+        {s.kind === 'compare' ? (
+          <div className="mx-split">
+            <CodeBlock code={s.code} highlight={s.highlight} label={s.labelA || 'A'} />
+            <CodeBlock code={s.codeB} label={s.labelB || 'B'} />
+          </div>
+        ) : null}
+        <AnimatePresence>
+          {talking && d.prefs.captions && s.say ? (
+            <motion.p className="mx-subtitle" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} aria-live="off">
+              <Talking /> {s.say}
+            </motion.p>
           ) : null}
-          {s.kind === 'compare' ? (
-            <div className="mx-split">
-              <CodeBlock code={s.code} highlight={s.highlight} label={s.labelA || 'A'} />
-              <CodeBlock code={s.codeB} label={s.labelB || 'B'} />
-            </div>
-          ) : null}
-          <AnimatePresence>
-            {talking && d.prefs.captions && s.say ? (
-              <motion.p className="mx-subtitle" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} aria-live="off">
-                <Talking /> {s.say}
-              </motion.p>
-            ) : null}
-          </AnimatePresence>
-          {s.predict ? question(s.predict) : null}
-          {auto && !ok ? <p className="mx-waiting">Answer to keep listening.</p> : null}
-        </motion.div>
-      </AnimatePresence>
-      <div className="cx-row end mx-stepnav">
-        <Btn className="cx-btn ghost sm" disabled={i === 0} onClick={() => go(i - 1)}>
-          <Svg d={P.back} /> Back
-        </Btn>
-        {last ? (
-          <span className="cx-muted">{ok ? end : 'Answer the question to finish the steps.'}</span>
-        ) : (
-          <Btn className="cx-btn sm" disabled={!ok} title={ok ? undefined : 'Answer the question first'} onClick={() => go(i + 1)}>
-            Next step <Svg d={P.arrowR} />
-          </Btn>
-        )}
+        </AnimatePresence>
+        {s.predict ? question(s.predict) : null}
+        {auto && !ok ? <p className="mx-waiting">Answer to keep listening.</p> : null}
       </div>
-    </div>
+    </Screen>
   )
 }
 
@@ -277,12 +264,15 @@ export function GapInput({ item, value, onChange, disabled, solution }: { item: 
   )
 }
 
+/** Chosen with a finger or the mouse. A click on a label is followed by one on its input, which does not count twice. */
+export const byHand = (e: React.MouseEvent) => e.detail > 0 && !(e.target instanceof HTMLInputElement)
+
 /** Lines of code or text; the learner picks the one that is wrong (or the one that matters). */
-export function SpotInput({ item, pick, setPick, disabled, state }: { item: PublicItem; pick: string | null; setPick: (id: string) => void; disabled: boolean; state: (id: string) => string }) {
+export function SpotInput({ item, pick, setPick, onTap, disabled, state }: { item: PublicItem; pick: string | null; setPick: (id: string) => void; onTap?: (id: string) => void; disabled: boolean; state: (id: string) => string }) {
   return (
-    <div className="mx-spot" role="radiogroup">
+    <div className="mx-spot" role="radiogroup" aria-label={item.prompt.text}>
       {item.lines.map((l, i) => (
-        <label key={l.id} className={`${pick === l.id ? 'on' : ''} ${state(l.id)}`}>
+        <label key={l.id} className={`${pick === l.id ? 'on' : ''} ${state(l.id)}`} onClick={(e) => !disabled && byHand(e) && onTap?.(l.id)}>
           <input type="radio" name={item.stepId} value={l.id} disabled={disabled} checked={pick === l.id} onChange={() => setPick(l.id)} />
           <i aria-hidden="true">{i + 1}</i>
           <code>{l.text || ' '}</code>
@@ -420,7 +410,7 @@ export function WriteInput({ item, value, onChange, disabled, met, solution }: {
   const criteria = item.write?.criteria ?? []
   const words = value.trim() ? value.trim().split(/\s+/).length : 0
   return (
-    <div className="mx-write">
+    <div className={`mx-write ${solution ? 'done' : ''}`}>
       <label className="mx-editor">
         <span>
           Your answer <small>{words} words</small>

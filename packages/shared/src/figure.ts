@@ -50,6 +50,9 @@ export interface FigureDoc {
   alt: string
 }
 
+/** The picture on its own, for a test question: its notes explain what to see, which would give the answer away. */
+export const withoutNotes = (f: FigureDoc): FigureDoc => ({ ...f, notes: [], body: f.body.replace(/ *\{\d+\}/g, '') })
+
 export const emptyFigure = (kind: FigureKind = 'window'): FigureDoc => ({ kind, variant: FIGURE_VARIANTS[kind][0], title: '', body: '', notes: [], src: '', alt: '' })
 
 /* ───────── The grammar, per kind ─────────

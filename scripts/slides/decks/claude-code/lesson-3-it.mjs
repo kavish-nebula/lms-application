@@ -13,21 +13,20 @@ export default await inField('it', general, {
   2: {
     data: {
       hard: [
-        'Guarantee: always enforced',
+        'Guarantee: works every time',
         'Deny rules, ask rules, hooks',
-        'Secrets, other teams’ folders, broken types',
+        'Passwords, other teams’ folders',
         'lock',
       ],
-      hook: null,
+      hook: 4,
       small: 2,
-      upkeep: 'every rule sometimes fires when it should not, and someone maintains it',
     },
   },
   3: {
     data: {
       deny: ['"Read(./.env)",', '"Edit(./server/db/migrations/**)"'],
       when: { allow: 1.1, ask: 1.45, deny: 1.7, hook: 2, back: 3 },
-      off: 'secrets, migrations',
+      off: 'passwords, migrations',
     },
   },
   4: {
@@ -51,15 +50,15 @@ export default await inField('it', general, {
       system: ['Your systems', 'docs, tickets, a wiki'],
       when: [0.2, 0.5, 0.75],
       notes: [
-        ['code', 'It has a CLI?', 'like GitHub’s: Claude can use that', 'sand', 1],
-        ['link', 'For the rest', 'add a server, share it by project', 'teal', 2],
-        ['shield', 'Only servers you trust', 'what they fetch can carry orders', 'rust', 3],
+        ['code', 'It has its own command?', 'Claude can often use that, like the GitHub CLI', 'sand', 1],
+        ['link', 'If not', 'add a server, share it with your team', 'teal', 2],
+        ['shield', 'Only servers you trust', 'text can hide instructions', 'rust', 3],
       ],
     },
   },
   7: {
     data: {
-      more: ['GitHub and editors', 'GitHub Actions, and your editor'],
+      more: ['GitHub and editors', 'same memory and settings'],
     },
   },
 })

@@ -2,8 +2,8 @@ import { inField } from './words.mjs'
 import general from './lesson-2.mjs'
 
 export default await inField('health', general, {
-  1: { data: { pasted: 'and 214 pasted comments', result: 'true of any hospital anywhere' } },
-  2: { data: { ask: 'summarise these staff comments', questions: ['Who is the summary for?', 'What should I count?', 'What if only a few people wrote in?'] } },
+  1: { data: { pasted: 'and 214 pasted comments', result: 'could be any hospital' } },
+  2: { data: { ask: 'summarise these staff comments', questions: ['Who is the summary for?', 'What should I count?', 'What if only a few people wrote?'] } },
   3: { data: { title: 'Your request', limits: 'length, no names', brief: [
     'Our head of nursing will choose one problem to pay to fix.',
     'Write for the head of nursing, who reads this on a phone.',
@@ -13,9 +13,9 @@ export default await inField('health', general, {
   ] } },
   4: { data: { ask: 'summarise these staff comments', purpose: ['This goes to our head of nursing,', 'who will choose one problem to pay', 'to fix next quarter.'] } },
   5: { data: {
-    first: ['Hits shifts hardest', 'the one to pay for'],
-    bare: [['“Leave out names.”', 2], ['And job titles?', 2.12], ['Why?', 2.22]],
-    reasoned: [['Nobody can be <b>recognised</b>', 2.45], ['It covers <b>roles and shifts</b> too', 2.8], ['A quote from the only person on the Sunday desk? <b>No</b>', 3.2]],
+    first: ['Hits shifts hardest', 'this is the one to fix'],
+    bare: [['“Leave out names.”', 2], ['And job titles?', 2.2], ['Why?', 2.4]],
+    reasoned: [['Nobody should see <b>who wrote it</b>', 2.62], ['Leave out <b>roles and shifts</b> too', 2.85], ['A quote from the only person on the Sunday desk? <b>No</b>', 3.2]],
     point: 3.6,
   } },
   6: { data: {
@@ -23,6 +23,6 @@ export default await inField('health', general, {
     goal: ['Goal: our head of nursing will choose one problem to pay', 'to fix next quarter. Help them choose well.'],
     reader: ['Write for the head of nursing, who reads this on a phone', 'between meetings, so keep it under 150 words.'],
     format: ['Give the three most common problems, ranked by how many', 'comments mention each. For each one, give the count and', 'one sentence on what it means for staff.'],
-    guard: 'a guard against an invented worry',
+    guard: 'a way to stop made-up problems',
   } },
 })

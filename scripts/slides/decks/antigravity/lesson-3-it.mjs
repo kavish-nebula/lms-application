@@ -11,7 +11,7 @@ export default await inField('it', general, {
   },
   3: {
     data: {
-      allow: 'for everyday work',
+      allow: 'so it can save its work',
     },
   },
   4: {
@@ -19,7 +19,7 @@ export default await inField('it', general, {
       add: '$ git add app/returns lib/api',
       cards: [
         ['lock', 'The push is blocked', 'deny is checked first', 'rust', 0],
-        ['shield', 'Broad rules are safe', 'status, diffs and commits', 'green', 1],
+        ['shield', 'Allow many commands', 'status, diff and commit', 'green', 1],
         ['users', 'It prepares, you decide', 'when it leaves your machine', 'plum', 3],
       ],
     },
@@ -36,7 +36,7 @@ export default await inField('it', general, {
       ],
       page: screen('Returns', [['From: 3 March','wide'],['To: 7 March','wide'],'Return 1','Return 2','Return 3']),
       notes: [
-        ['No passwords: it pauses for you', 'lock', 'rust', 4],
+        ['No passwords: it waits for you', 'lock', 'rust', 4],
         ['Localhost: your own machine', 'globe', 'slate', 4.6],
         ['Full address, with its port', 'link', 'teal', 5],
       ],

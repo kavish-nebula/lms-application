@@ -16,7 +16,7 @@ export default await inField('health', general, {
       cards: [
         ['lock', 'The push is blocked', 'deny is checked first', 'rust', 0],
         ['repost', 'It works like a swap', 'offered, accepted, then approved', 'teal', 1],
-        ['users', 'It prepares, you decide', 'the live page stays with you', 'plum', 2],
+        ['users', 'It prepares, you decide', 'only a person can push', 'plum', 2],
       ],
       windows: 3,
     },

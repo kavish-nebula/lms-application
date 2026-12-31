@@ -25,7 +25,7 @@ export default hook({
           { text: 'Missed engineer visits', at: 1.35 }, { text: 'Evening wifi drops', at: 1.45 }, { text: 'Long phone waits', at: 1.55 },
           { text: 'Everything else', at: 1.65 }, { text: 'Total complaints: 187', at: 1.8, lit: 1.8, litTone: 'teal' },
         ] })
-        ;['No error', 'No warning', 'Nothing red'].forEach((title, i) => {
+        ;['No error', 'No warning', 'Everything looks fine'].forEach((title, i) => {
           const c = A.card({ x: 1190, y: 330 + i * 158, w: 590, h: 140, icon: ['bell', 'eye', 'pulse'][i], title, tone: 'green', at: 2 + i * 0.3 })
           A.mark(c, { at: 2.12 + i * 0.3 })
         })

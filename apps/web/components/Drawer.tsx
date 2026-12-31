@@ -1,7 +1,7 @@
 'use client'
 
 import { store, useStore } from '@/lib/store'
-import { completeness, closeDrawer } from '@/lib/actions'
+import { completeness, closeDrawer, replay } from '@/lib/actions'
 import Dashboard from './Dashboard'
 
 /** The dashboard drawer: open it from the header on any step. */
@@ -14,10 +14,10 @@ export default function Drawer() {
       <aside className="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawerHi">
         <div className="dw-head">
           <div>
-            <div className="eyebrow">Your dashboard · live</div>
-            <h3 id="drawerHi">{S.name ? `${S.name}'s dashboard` : 'Your dashboard'}</h3>
+            <div className="eyebrow">What you told us</div>
+            <h3 id="drawerHi">Your answers</h3>
           </div>
-          <button className="icon-btn" id="drawerClose" aria-label="Close dashboard" onClick={() => closeDrawer()}>
+          <button className="icon-btn" id="drawerClose" aria-label="Close your answers" onClick={() => closeDrawer()}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -33,14 +33,14 @@ export default function Drawer() {
           </div>
         </div>
         <div className="dw-body" id="drawerBody">
-          <Dashboard compact />
+          <Dashboard />
         </div>
         <div className="dw-foot">
-          <span className="hint">
-            Press <kbd>D</kbd> to open or close
-          </span>
+          <button className="link" id="replay" onClick={replay}>
+            Start the questions again
+          </button>
           <button className="btn" onClick={() => closeDrawer()}>
-            Keep going
+            Done
           </button>
         </div>
       </aside>

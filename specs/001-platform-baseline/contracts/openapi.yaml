@@ -434,6 +434,16 @@ components:
           properties:
             quiz: { $ref: '#/components/schemas/QuizResult' }
             precheck: { $ref: '#/components/schemas/QuizResult' }
+            probe:
+              type: object
+              description: The pre-check question just answered. Only whether it was right, because the pre-check can still skip the module
+              additionalProperties: false
+              required: [correct]
+              properties: { correct: { type: boolean } }
+            explained:
+              type: object
+              description: Every pre-check question explained, by step id. Sent only with the last answer
+              additionalProperties: { $ref: '#/components/schemas/ItemResult' }
     ModuleEvent:
       description: |
         One thing the learner did (ModuleEvent, lib/library/types.ts:772; parsed by parseEvent in
@@ -452,7 +462,7 @@ components:
         - { title: practice-again, description: Clear the practice answers once practice is finished, type: object, required: [type], properties: { type: { const: practice-again } } }
         - { title: scenario, description: Make the one decision in the scenario lab, type: object, required: [type, optionId], properties: { type: { const: scenario }, optionId: { type: string, maxLength: 200 } } }
         - { title: quiz, description: 'Submit the whole quiz. answers maps question step id to option id; at most 50 entries, option ids at most 40 characters (longer ones are dropped)', type: object, required: [type, answers], properties: { type: { const: quiz }, answers: { type: object, additionalProperties: { type: string, maxLength: 40 } } } }
-        - { title: precheck, description: Submit the one pre-check try. Same answers shape as quiz, type: object, required: [type, answers], properties: { type: { const: precheck }, answers: { type: object, additionalProperties: { type: string, maxLength: 40 } } } }
+        - { title: precheck, description: 'Answer one pre-check question. Each can be answered once, and the last one ends the pre-check. value has the shape of solve (choice and spot: the one id picked); an empty value means "I do not know yet" and counts as a miss', type: object, required: [type, itemId, value], properties: { type: { const: precheck }, itemId: { type: string, maxLength: 200 }, value: { type: array, maxItems: 20, items: { type: string, maxLength: 120 } } } }
         - { title: dismiss-restart, description: Hide the notice that a new version restarted the module, type: object, required: [type], properties: { type: { const: dismiss-restart } } }
         - { title: own, description: Save the own-work text. Empty text removes it. Needs 6 words and no email or long number, type: object, required: [type, text], properties: { type: { const: own }, text: { type: string, maxLength: 4000 } } }
         - { title: edition, description: Choose the field whose version to see. Saved on the learner and used for every module, type: object, required: [type, sector], properties: { type: { const: edition }, sector: { type: string, enum: [general, health, finance, it, mfg, mkt, edu, pub] } } }
@@ -1345,7 +1355,7 @@ paths:
               quiz: { value: { type: quiz, answers: { mod-1a2b3c4d5e.quiz.q1: 0a1b2c3d4e } } }
       responses:
         '200':
-          description: The module state after the event. "quiz" or "precheck" is present when one was just graded
+          description: The module state after the event. "quiz" or "precheck" is present when one was just graded, "probe" after each pre-check answer
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EventResult' }

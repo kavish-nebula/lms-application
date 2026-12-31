@@ -11,7 +11,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Your first ticket: customers are losing events',
-        say: `It is Tuesday of your first week on the integrations team. The code is forty thousand lines that you have never seen. Your first ticket says that customers lose events. Whenever a customer's system has a bad minute, the message we send it fails, and it is never sent again. The ticket asks you to retry the failed ones, and the release is cut on Friday.`,
+        say: "It is Tuesday of your first week on the integrations team. The code has forty thousand lines, and you have never seen them. Your first ticket says that customers lose events. When a customer's system is down for a minute, the message we send it fails, and it is never sent again. The ticket asks you to retry the failed ones, and the release is on Friday.",
         nodes: [1, 2, 4],
         notes: [1, 3, 4.5],
         figure: {
@@ -25,7 +25,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Two colleagues, two reactions',
-        say: 'One colleague says: use Claude Code, it will be done in ten minutes. Claude Code is an AI agent that works inside your project. It can read the files, change them and run commands. But another colleague winces, because of what happened last month.',
+        say: 'One colleague says: use Claude Code, it will be done in ten minutes. Claude Code is an AI agent that works inside your project. It can read the files, change them and run commands. But another colleague is worried, because they remember what happened last month.',
         notes: [0, 3],
         figure: {
           kind: 'compare',
@@ -38,7 +38,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'Last month: “finished”, and the build broke',
-        say: "Last month, an agent said that a task in this repository was finished, and that all tests passed. It had never run them. The pull request broke the build. It had also quietly edited a database migration, a file that belongs to another team. This time, your name is on the pull request.",
+        say: 'Last month, an agent said that a job in this repository was finished, and that all tests passed. But it had never run them. The pull request broke the build. The agent had also edited a database migration, a file that belongs to another team, and it told nobody. This time, your name is on the pull request.',
         notes: [0, 1, 2, 3],
         figure: 'module',
       },

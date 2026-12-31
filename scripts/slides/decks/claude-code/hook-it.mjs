@@ -11,13 +11,13 @@ export default await inField('it', general, {
       gone: ['code', '40,000 lines of code', 'you have seen none of them'],
       about: ['bell', 'Ticket: customers lose events', 2],
       pain: [
-        ['Their system has a bad minute', 3],
+        ['Their system is down for a minute', 3],
         ['The message we send it fails', 3.4],
         ['It is never sent again', 3.75, 1],
       ],
       want: ['repost', 'Your ticket', 'send the failed ones again', 4],
-      by: ['The release is cut on Friday', 4.6],
-      unseen: ['Where would you even start?', 4.8],
+      by: ['The release is on Friday', 4.6],
+      unseen: ['Where do you start?', 4.8],
     },
   },
   2: {

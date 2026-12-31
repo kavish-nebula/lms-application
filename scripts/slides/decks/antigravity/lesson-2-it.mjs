@@ -33,9 +33,9 @@ export default await inField('it', general, {
       second: ['- Add the dayjs package to parse dates', '# use parseISODate from lib/dates.ts'],
       cards: [
         ['eye', 'Select the line', 'that worries you', 'teal', 1],
-        ['comment', 'Say what you want', 'then move on to the next', 'plum', 1.45],
-        ['send', 'They travel together', 'with your next message', 'sand', 2],
-        ['clock', 'Seconds, not a rewrite', 'nothing is on disk yet', 'plum', 3],
+        ['comment', 'Say what you want', 'then go to the next line', 'plum', 1.45],
+        ['send', 'They go together', 'with your next message', 'sand', 2],
+        ['clock', 'It takes seconds now', 'no file has changed yet', 'plum', 3],
       ],
     },
   },
@@ -56,8 +56,8 @@ export default await inField('it', general, {
         '= Plan updated from 2 comments',
       ],
       when: { signs: 0.5, one: 1, two: 2, again: 3, gain: 4 },
-      one: ['Response untouched', 'the two other pages are safe'],
-      gain: 'saved a messy pull request',
+      one: ['The response is the same', 'the two other pages are safe'],
+      gain: 'saves a difficult pull request',
     },
   },
   6: {

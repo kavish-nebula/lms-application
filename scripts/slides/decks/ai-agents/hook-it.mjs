@@ -3,7 +3,7 @@ import general from './hook.mjs'
 
 export default await inField('it', general, {
   1: {
-    head: ['The tests are red,', 'the release is at five'],
+    head: ['The tests fail,', 'the release is at five'],
     data: {
       file: ['code', 'Checkout tests', 0.5],
       rows: [['Order total: passed', 0.5], ['Discount on 10 items: failed', 0.5, 0.75], ['Delivery cost: passed', 0.5], ['Price to pay: not sure', 1, 1.3]],
@@ -14,10 +14,10 @@ export default await inField('it', general, {
     },
   },
   2: {
-    head: ['It does whatever', 'your words allow'],
+    head: ['Your words decide', 'what it may do'],
     data: {
       needs: ['Read the code', 'and the tests'],
-      could: [['code', 'Edit any file', 'nothing says no'], ['gear', 'Edit rounding', 'on every discount'], ['cross', 'Delete a test', 'nothing says no']],
+      could: [['code', 'Edit any file', 'not forbidden'], ['gear', 'Change rounding', 'on every discount'], ['cross', 'Delete a test', 'not forbidden']],
       alone: 'You are in a meeting. <b>Nobody is watching</b>',
       then: 'Your lead will ask: <b>is the release safe?</b>',
     },

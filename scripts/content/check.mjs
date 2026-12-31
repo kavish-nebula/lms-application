@@ -12,6 +12,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { bindEdition } from './helpers.mjs'
 
+const { PROBE_KINDS } = await import('@knowlab/shared/types')
 const { criteriaMet } = await import('@knowlab/shared/match')
 const { quotesIn } = await import('@knowlab/shared/mission')
 const { figureIssues } = await import('@knowlab/shared/figure')
@@ -70,7 +71,7 @@ export function checkDoc(doc) {
   // the same matcher the app grades with
   const metBy = criteriaMet
 
-  function checkItem(where, it, { choiceOnly = false } = {}) {
+  function checkItem(where, it, { choiceOnly = false, precheck = false } = {}) {
     if (!it) return err(where, 'missing')
     if (!has(it.prompt)) err(where, 'no prompt')
     checkFigure(where, it.figure)
@@ -78,6 +79,10 @@ export function checkDoc(doc) {
     switch (it.kind) {
       case 'choice': {
         const right = it.options.filter((o) => o.correct).length
+        if (precheck && it.options.map((o) => o.text).join() === 'True,False') {
+          if (right !== 1 || !it.options.every((o) => has(o.rationale))) err(where, 'true or false needs one right answer and the reason')
+          break
+        }
         if (it.options.length < 3 || it.options.length > 5) err(where, 'needs 3 to 5 options')
         if (right !== 1) err(where, 'needs exactly one right option')
         for (const o of it.options) {
@@ -265,7 +270,12 @@ export function checkDoc(doc) {
       else checkItem(`lesson ${i + 1} second question`, v.again, { choiceOnly: true })
     })
   }
-  doc.precheck.forEach((x, i) => checkItem(`precheck ${i + 1}`, x, { choiceOnly: true }))
+  doc.precheck.forEach((x, i) => {
+    if (!PROBE_KINDS.includes(x.kind)) err(`precheck ${i + 1}`, `cannot be asked in a pre-check: ${x.kind}`)
+    if (x.kind !== 'choice' && !has(x.explain)) err(`precheck ${i + 1}`, 'needs explain: every answer is explained at once')
+    checkItem(`precheck ${i + 1}`, x, { precheck: true })
+  })
+  if (plan && new Set(doc.precheck.map((x) => x.kind)).size < 2) warn('precheck', 'only one kind of question; mix in sorting, ordering, gaps or spotting a line')
 
   // cheat sheet, overview, sources
   if (doc.cheatSheet.length < 6 || doc.cheatSheet.length > 9) err('cheatSheet', 'needs 6 to 9 points')

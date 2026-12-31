@@ -24,7 +24,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'So you copy and paste, as always',
-        say: 'So you do what you always do. You export the ledger, and paste it into the AI assistant your company allows. You copy two emails across, and hope that no rows were cut off, because then the total is wrong too. Every figure passes through you, by hand. And the assistant only knows what you remembered to paste.',
+        say: 'So you do what you always do. You export the ledger, and paste it into the AI app your company allows. You copy two emails, and hope that no rows are missing, because then the total is wrong too. You have to copy every figure by hand. And the AI only knows what you remembered to paste.',
         notes: [3, 4],
         figure: {
           kind: 'iso',
@@ -37,7 +37,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Then a colleague offers a shortcut',
-        say: 'Then a colleague offers a shortcut. Just give the assistant the ledger admin password, so it can look things up itself. It would save you an hour every week. That is very tempting.',
+        say: 'Then a colleague offers a quick way to do it. Just give the AI the ledger admin password, so it can look things up itself. It would save you an hour every week. It is hard to say no.',
         notes: [1, 2],
         figure: {
           kind: 'window',
@@ -50,7 +50,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'That password can also pay',
-        say: 'Here is the problem. You only need the assistant to read the overdue invoices. But the admin password can also post entries, and change a supplier’s bank details. And it can release a payment. One misunderstanding, and money could leave the company.',
+        say: 'But there is a problem. You only need the AI to read the overdue invoices. But the admin password can also post entries, and change a supplier’s bank details. And it can release a payment. With one mistake, money could leave the company.',
         notes: [1, 2, 3],
         figure: 'module',
       },

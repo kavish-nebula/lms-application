@@ -12,7 +12,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Monday morning, ten past nine',
-        say: `It is Monday morning, ten past nine, and November's costs are in. They are forty-one thousand two hundred over budget. The finance director wants to know the three biggest reasons. The answers are somewhere in the cost report, all two hundred and fourteen lines of it. On Thursday there is a review, and one area will be picked for a closer look.`,
+        say: "It is Monday morning, ten past nine, and November's costs are in. They are forty-one thousand two hundred over budget. The finance director wants to know the three biggest reasons. The answers are in the cost report, and it has two hundred and fourteen lines. On Thursday there is a review, and the finance director will pick one area to look into.",
         nodes: [1, 3, 4],
         notes: [2, 3, 4],
         figure: {
@@ -26,7 +26,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'You ask the AI, in four words',
-        say: 'So you copy the cost report, with the comments from the budget holders. You paste all of it into the AI chat your company has approved. Then you type four words: summarise this cost report. And you press enter.',
+        say: 'So you copy the cost report, with the comments from the budget holders. You paste all of it into the AI chat that your company has approved. Then you type four words: summarise this cost report. And you press enter.',
         notes: [2, 1],
         figure: {
           kind: 'window',
@@ -39,7 +39,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Ten seconds later, five neat bullet points',
-        say: 'Ten seconds later, you have five neat bullet points. Costs rose in several areas. Some suppliers charged more than expected. Travel is twelve percent over budget. It sounds confident, and it reads well. You are ready to send it.',
+        say: 'Ten seconds later, the AI gives you five short points. Costs rose in several areas. Some suppliers charged more than expected. Travel is twelve percent over budget. The summary sounds sure, and it is easy to read. You are ready to send it to the finance director.',
         notes: [1, 2, 3],
         figure: {
           kind: 'window',
@@ -52,7 +52,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'Then you check, and travel is under budget',
-        say: 'But first, you check. You look up travel in the cost report. The budget was eight thousand, and the actual cost was seven thousand six hundred. So travel is under budget, and twelve percent appears nowhere. The AI made that figure up. You nearly sent it to your finance director, three days before a real decision.',
+        say: 'But first, you check. You look up travel in the cost report. The budget was eight thousand, and the actual cost was seven thousand six hundred. So travel is under budget, and the report does not say twelve percent anywhere. The AI made up that figure. The finance director will use this summary on Thursday to make a decision, so you need one that people can trust.',
         notes: [2, 4],
         figure: 'module',
       },

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test as base, type Page } from '@playwright/test'
-import { editionDoc, MODULE, publishedDoc } from '../tests/contract/course'
+import { editionDoc, MODULE, publishedDoc, solution } from '../tests/contract/course'
 
 /* Whole journeys, as people make them. The details of every rule are in tests/contract; these make sure the
    screens and the app work together. Any error in the page fails the journey. */
@@ -16,14 +16,30 @@ const test = base.extend<{ page: Page }>({
 const at = (path: string) => process.env.E2E_BASE_URL + path
 
 /** The first-time questions as far as the learner's problem. */
-async function firstAnswers(page: Page, name: string, field: string) {
+async function firstAnswers(page: Page, name: string, field: string, named = false) {
+  await page.waitForLoadState('networkidle')
   await page.locator('#startBtn').click()
-  await page.locator('#nameInput').fill(name)
-  await page.locator('#nameInput').press('Enter')
+  // whoever made an account has given their name already
+  if (named) await expect(page.getByText(`Nice to meet you, ${name}`)).toBeVisible()
+  else {
+    await page.locator('#nameInput').fill(name)
+    await page.locator('#nameInput').press('Enter')
+  }
   await page.locator('#fieldGrid .ocard', { hasText: field }).click()
   await page.locator('#roleGrid .ocard').first().click()
   await expect(page.locator('.screen.active textarea, .screen.active input').first()).toBeVisible()
 }
+
+/** Goes to a stage through the lesson plan, which is a drawer on a phone. */
+async function openStage(page: Page, stage: string) {
+  await page.locator('.fx-body').waitFor()
+  const show = page.getByRole('button', { name: 'Show the lesson plan' })
+  if (await show.isVisible()) await show.click()
+  await page.getByRole('navigation', { name: 'Stages' }).getByRole('button', { name: stage, exact: true }).click()
+}
+/** The open screen may not scroll or be cut off at the side. */
+const fits = (page: Page) =>
+  page.locator('.fx-body').evaluate((b) => ({ down: b.scrollHeight - b.clientHeight > 4, side: [...b.querySelectorAll('.fx-in *')].filter((e) => !(e as SVGElement).ownerSVGElement && e.getClientRects().length && e.getBoundingClientRect().right > innerWidth + 1).map((e) => e.getAttribute('class') || e.tagName) }))
 
 async function signUp(page: Page, name: string, code?: string) {
   if (code) await page.getByRole('tab', { name: /Admin/ }).click()
@@ -47,57 +63,49 @@ test('a demo visitor in healthcare opens a module and makes the first decision',
   await page.getByRole('button', { name: 'Skip the pre-check' }).click()
   const { guess } = editionDoc(MODULE.agents, 'health').hook
   const right = guess.options.find((o: { correct: boolean }) => o.correct)
-  const start = page.getByRole('button', { name: /start the module/ })
-  await expect(start).toBeDisabled()
+  const next = page.locator('.fx-go')
+  await next.click()
   await page.getByText(right.text).click()
   await page.getByRole('button', { name: 'See what happens' }).click()
   // the reason comes from the server, only now
   await expect(page.getByText(right.rationale)).toBeVisible()
-  await start.click()
-  await expect(page.getByRole('heading', { name: 'Concept', level: 2 })).toBeVisible()
+  await next.click()
+  await expect(page.getByRole('region', { name: 'What this module answers' })).toBeVisible()
+  await next.click()
+  await expect(page.locator('.fx-kick')).toContainText('Lesson 1')
 })
 
-test('a lesson and a failed quiz fit the screen, and Orbi leaves the buttons free', async ({ page }) => {
+test('the pre-check, a lesson and a failed quiz fit the screen, one question at a time', async ({ page }) => {
   await page.goto(at('/login'))
   await page.getByRole('button', { name: /Try the free demo/ }).click()
   await firstAnswers(page, 'Asha', 'Healthcare')
   await page.goto(at(`/module/${MODULE.mcp}`))
+  const kick = page.locator('.fx-kick')
+
+  await page.getByRole('button', { name: 'Start', exact: true }).click()
+  await expect(kick).toContainText('Question 1')
+  await expect.poll(() => fits(page)).toEqual({ down: false, side: [] })
+  await page.goto(at(`/module/${MODULE.mcp}`))
   await page.getByRole('button', { name: 'Skip the pre-check' }).click()
-  const next = page.locator('.cx-foot .next')
 
-  // the card of a lesson hides whatever is wider than itself
-  await next.click()
+  await openStage(page, 'Concept')
   await page.getByRole('button', { name: 'Step by step' }).click()
-  await expect(page.locator('.mx-stepper')).toBeVisible()
-  expect(await page.locator('.cx-topic.on .cx-topbody').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+  await expect(kick).toContainText('Lesson 1')
+  await expect.poll(async () => (await fits(page)).side).toEqual([])
 
-  for (const stage of ['Worked example', 'Guided practice', 'Quiz']) {
-    await next.click()
-    await expect(page.locator('#cx-stage-h')).toHaveText(stage)
-  }
+  await openStage(page, 'Quiz')
+  await page.getByRole('button', { name: 'Start the quiz' }).click()
   const { variants } = publishedDoc(MODULE.mcp).quiz
-  for (const q of await page.locator('fieldset.cx-item').all()) {
-    const prompt = (await q.locator('.cx-prompt').innerText()).trim()
-    const wrong = variants.flat().find((v: { prompt: string }) => v.prompt.trim() === prompt).options.find((o: { correct: boolean }) => !o.correct)
-    await q.getByText(wrong.text, { exact: true }).click()
+  for (let n = 1; n <= variants[0].length; n++) {
+    await expect(kick).toContainText(`Question ${n}`)
+    await expect.poll(() => fits(page)).toEqual({ down: false, side: [] })
+    const shown = (await page.locator('.fx-in').innerText()).trim()
+    const wrong = variants.flat().find((v: { prompt: string }) => shown.includes(v.prompt.trim())).options.find((o: { correct: boolean }) => !o.correct)
+    await page.locator('.cx-opt', { hasText: wrong.text }).first().click()
   }
-  await page.getByRole('button', { name: 'Submit answers' }).click()
-  const again = page.getByRole('button', { name: 'Try again with new questions' })
-  await again.scrollIntoViewIfNeeded()
-  const row = page.locator('.cx-review li').first()
-  const [icon, label] = await Promise.all([row.locator('.cx-rvn').boundingBox(), row.getByText('Question 1', { exact: true }).boundingBox()])
-  expect(label!.x - icon!.x - icon!.width).toBeLessThan(20)
-  // long enough for Orbi to have said its line
-  for (let i = 0; i < 8; i++) {
-    await page.waitForTimeout(250)
-    const over = await page.evaluate(() => {
-      const b = document.querySelector('#bubble.show')?.getBoundingClientRect()
-      return b ? [...document.querySelectorAll('.cx-content .cx-btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom }).map((e) => e.textContent) : []
-    })
-    if (i > 1) expect(over).toEqual([])
-  }
-  await again.click()
-  await expect(page.getByRole('button', { name: 'Submit answers' })).toBeVisible()
+  await page.getByRole('button', { name: 'Send my answers' }).click()
+  await page.getByRole('button', { name: 'Try new questions' }).click()
+  await expect(kick).toContainText('Question 1')
 })
 
 test('a new learner who came for the library is asked the first questions, and is remembered', async ({ page }) => {
@@ -105,7 +113,7 @@ test('a new learner who came for the library is asked the first questions, and i
   await expect(page).toHaveURL(/\/login/)
   await signUp(page, 'Bela Example')
   await expect(page).toHaveURL(at('/'))
-  await firstAnswers(page, 'Bela', 'Finance')
+  await firstAnswers(page, 'Bela', 'Finance', true)
   await expect.poll(async () => (await page.request.get(at('/api/learner'))).json()).toMatchObject({ profile: { name: 'Bela', field: 'finance' } })
   await page.reload()
   await expect.poll(async () => (await page.request.get(at('/api/learner'))).json()).toMatchObject({ profile: { name: 'Bela', field: 'finance' } })
@@ -114,7 +122,7 @@ test('a new learner who came for the library is asked the first questions, and i
 test('seven questions lead to recommendations with reasons, and changing an answer changes them', async ({ page }) => {
   await page.goto(at('/login'))
   await signUp(page, 'Fatima Example')
-  await firstAnswers(page, 'Fatima', 'Healthcare')
+  await firstAnswers(page, 'Fatima', 'Healthcare', true)
   await page.getByRole('button', { name: /skip|later|not now/i }).first().click()
   await page.locator('.screen.active').getByRole('button', { name: /Continue/ }).click()
 
@@ -134,7 +142,7 @@ test('seven questions lead to recommendations with reasons, and changing an answ
 
   const reco = page.getByRole('region', { name: 'Recommended for you' })
   await expect(reco.locator('.reco-list > li').first()).toContainText('Prompt engineering')
-  await expect(reco).toContainText('It helps when answers are wrong or made up')
+  await expect(reco).toContainText('You want to make sense of information')
   await expect(reco).not.toContainText('Claude Code')
   await page.screenshot({ path: `test-results/dashboard-${test.info().project.name}.png`, fullPage: true })
   await page.evaluate(() => void (document.documentElement.dataset.theme = 'dark'))
@@ -163,20 +171,24 @@ test('on a shared computer, the next person does not see what the last one was t
   await page.goto(at('/library'))
   await page.locator(`a[href="/module/${MODULE.agents}"]`).click()
   await page.getByRole('button', { name: 'Skip the pre-check' }).click()
-  const openPractice = async () => {
-    const menu = page.getByRole('button', { name: 'Open the module menu' })
-    if (await menu.isVisible()) await menu.click()
-    await page.getByRole('button', { name: /Guided practice/ }).first().click()
+  // the writing task opens once the tasks before it are done
+  const writing = async () => {
+    const tasks = publishedDoc(MODULE.agents).practice as { kind: string; key: string }[]
+    const upTo = tasks.findIndex((x) => x.kind === 'write')
+    for (const x of tasks.slice(0, upTo)) {
+      const r = await page.request.post(at(`/api/module/${MODULE.agents}/event`), { headers: { origin: at('') }, data: { type: 'solve', itemId: `${MODULE.agents}.practice.${x.key}`, value: solution(x) } })
+      expect(r.status()).toBe(200)
+    }
   }
-  await openPractice()
-  await page.locator('textarea').first().fill('Dana wrote something private here')
+  await writing()
+  await page.reload()
+  await openStage(page, 'Guided practice')
+  await page.locator('.mx-write textarea').fill('Dana wrote something private here')
   await page.evaluate(() => sessionStorage.setItem('nkl-mission-test', 'private'))
   // the page is never reloaded from here on: that alone would clear it
   await page.evaluate(() => void Object.assign(window, { samePage: true }))
 
-  const menu = page.getByRole('button', { name: 'Open the module menu' })
-  if (await menu.isVisible()) await menu.click()
-  await page.getByRole('link', { name: 'Back to Library' }).click()
+  await page.getByRole('link', { name: 'Save and go back to Library' }).click()
   const hubMenu = page.getByRole('button', { name: 'Open the menu' })
   await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible()
   if (await hubMenu.isVisible()) await hubMenu.click()
@@ -189,17 +201,16 @@ test('on a shared computer, the next person does not see what the last one was t
   await page.waitForURL(/login/)
   await signUp(page, 'Eli Example')
   expect(await page.evaluate(() => sessionStorage.getItem('nkl-mission-test'))).toBeNull()
-  await page.locator('#startBtn').click()
-  await page.locator('#skipAll').click()
-  await page.getByRole('link', { name: /library/i }).first().click()
+  // a field without a version of its own, so both see the very same task
+  await firstAnswers(page, 'Eli', 'Education', true)
+  await writing()
+  // as a link in the page would: loading it again would clear everything anyway
+  await page.evaluate(() => (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push('/library'))
   await page.locator(`a[href="/module/${MODULE.agents}"]`).click()
-  // on a phone the module's menu is still open, as Dana left it
-  await expect(page.getByRole('button', { name: 'Skip the pre-check' })).toBeVisible()
-  const close = page.getByRole('button', { name: 'Close the module menu' })
-  if (await close.isVisible()) await close.click()
-  await page.getByRole('button', { name: 'Skip the pre-check' }).click()
-  await openPractice()
-  await expect(page.locator('textarea').first()).not.toHaveValue(/Dana/)
+  // the first person's draft must not be there for the next one, who gets as far without a reload
+  await openStage(page, 'Guided practice')
+  await expect(page.locator('.mx-write textarea')).toBeVisible()
+  await expect(page.locator('.mx-write textarea')).not.toHaveValue(/Dana/)
   expect(await page.evaluate(() => 'samePage' in window)).toBe(true)
 })
 
@@ -208,5 +219,5 @@ test('staff open the Studio and preview a module', async ({ page }) => {
   await signUp(page, 'Chitra Example', process.env.E2E_ADMIN_CODE)
   await expect(page).toHaveURL(/\/studio/)
   await page.goto(at(`/studio/modules/${MODULE.mcp}/preview`))
-  await expect(page.getByRole('heading', { name: 'Problem hook', level: 2 })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'The problem' })).toBeVisible()
 })

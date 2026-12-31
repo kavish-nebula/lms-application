@@ -17,7 +17,7 @@ export default await inField('it', general, {
     },
   },
   2: {
-    head: ['Everything goes', 'through your hands'],
+    head: ['You copy it all', 'by hand'],
     chapter: 'The situation',
     hue: 'slate',
     scene: byHand,
@@ -27,13 +27,13 @@ export default await inField('it', general, {
     },
   },
   3: {
-    head: ['A colleague offers', 'a shortcut'],
+    head: ['A colleague offers', 'a quick way'],
     chapter: 'The offer',
     hue: 'sand',
     scene: shortcut,
     data: {
       offer: ['Just give it the production database password.', 'Then it can look things up itself.'],
-      key: 'The live password',
+      key: 'The production password',
     },
   },
   4: {
@@ -42,11 +42,11 @@ export default await inField('it', general, {
     head: ['One password', 'opens everything'],
     scene: opens,
     data: {
-      key: 'Live password',
-      point: 'Live data <b>that customers depend on</b>',
+      key: 'Production password',
+      point: 'Live data <b>that customers need</b>',
       doors: [
         ['check', 'Read refund tickets', 'all that you need', 1],
-        ['users', 'Every customer record', 'that you hold', 2],
+        ['users', 'Every customer record', 'in the database', 2],
         ['code', 'Change live data', 'without asking', 3],
         ['cross', 'Delete live data', 'without asking', 3.4],
       ],

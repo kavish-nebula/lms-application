@@ -4,9 +4,9 @@ export function shortcut(A, d) {
   const chat = A.chat({ x: 140, y: 330, w: 980, h: 520, title: 'A colleague', at: 0 })
   chat.say('ai', d.offer[0], { at: 1, cps: 24 })
   chat.say('ai', d.offer[1], { at: 1.55, cps: 26 })
-  A.card({ x: 1180, y: 330, w: 600, h: 160, icon: 'unlock', title: d.key, text: 'one for everything', tone: 'sand', at: 1.2 })
-  A.card({ x: 1180, y: 510, w: 600, h: 160, icon: 'clock', title: 'An hour saved', text: 'every single week', tone: 'green', at: 2 })
-  A.card({ x: 1180, y: 690, w: 600, h: 160, icon: 'star', title: 'Very tempting', text: 'and it works today', tone: 'plum', fill: true, at: 3 })
+  A.card({ x: 1180, y: 330, w: 600, h: 160, icon: 'unlock', title: d.key, text: 'it opens everything', tone: 'sand', at: 1.2 })
+  A.card({ x: 1180, y: 510, w: 600, h: 160, icon: 'clock', title: 'An hour saved', text: 'every week', tone: 'green', at: 2 })
+  A.card({ x: 1180, y: 690, w: 600, h: 160, icon: 'star', title: 'It is hard to say no', text: 'it would work today', tone: 'plum', fill: true, at: 3 })
 }
 
 export function places(A, d) {
@@ -35,13 +35,13 @@ export function byHand(A, d) {
     A.card({ x: 140, y: 330 + i * 155, w: 450, h: 135, icon, title, tone: ['teal', 'sand', 'green'][i], at: 0 })
     travel(590, 397 + i * 155, 700, 550, [1, 2, 2.4][i], i)
   })
-  A.pill('All of it through you', { x: 690, y: 330, icon: 'users', tone: 'plum', at: 3 })
+  A.pill('You copy everything', { x: 690, y: 330, icon: 'users', tone: 'plum', at: 3 })
   A.card({ x: 700, y: 415, w: 340, h: 270, center: true, icon: 'users', title: 'You', text: 'copy and paste', tone: 'plum', fill: true, at: 0.4 })
   travel(1040, 550, 1150, 550, 1.4, 1)
-  const chat = A.chat({ x: 1150, y: 330, w: 630, h: 445, title: 'AI assistant', at: 0.6 })
+  const chat = A.chat({ x: 1150, y: 330, w: 630, h: 445, title: 'Your AI app', at: 0.6 })
   chat.say('user', d.paste[0], { at: 1.2, cps: 22 })
   chat.say('user', d.paste[1], { at: 2, cps: 22 })
-  A.pill('Was anything cut off?', { x: 140, y: 835, icon: 'bell', tone: 'rust', at: 2.6 })
+  A.pill('Is anything missing?', { x: 140, y: 835, icon: 'bell', tone: 'rust', at: 2.6 })
   A.badge('It only knows <b>what you remembered to paste</b>', { x: 1130, y: 866, at: 4 })
 }
 

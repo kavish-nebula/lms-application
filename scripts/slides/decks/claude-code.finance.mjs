@@ -11,7 +11,7 @@ const deck = {
       {
         kick: 'The situation',
         title: '214 lines, retyped by hand',
-        say: `It is Tuesday, and the finance team's invoices page is now yours. The analyst who built it has moved on. Last month, the team retyped two hundred and fourteen lines from this page by hand. Your finance manager wants a button that downloads the list as a spreadsheet file, and month end is on Friday. You have never seen the code behind it.`,
+        say: "It is Tuesday, and the finance team's invoices page is now yours. The analyst who built it has moved to another job. Last month, the team typed two hundred and fourteen lines from this page again by hand. Your finance manager wants a button that downloads the list as a spreadsheet file, and month end is on Friday. You have never seen the code behind the page.",
         nodes: [0, 2, 3],
         notes: [1, 2, 3.5],
         figure: {
@@ -25,7 +25,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Two colleagues, two reactions',
-        say: 'One colleague says: use Claude Code, it will be done in ten minutes. Claude Code is an AI agent that works inside your project. It can read the files, change them and run commands. But another colleague winces, because of what happened last month.',
+        say: 'One colleague says: use Claude Code, it will be done in ten minutes. Claude Code is an AI agent that works inside your project. It can read the files, change them and run commands. But another colleague is worried, because they remember what happened last month.',
         notes: [0, 3],
         figure: {
           kind: 'compare',
@@ -38,7 +38,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'Last month: “finished”, and the totals were wrong',
-        say: "Last month, an agent said that a change to this page was finished, and that all its tests passed. It had never run them. The page showed the wrong totals for a whole morning. It had also edited an invoice in a month that was already closed, and somebody spent two days finding out why the reports no longer agreed. This time, your name is on the change.",
+        say: 'Last month, an agent said that a change to this page was finished, and that all its tests passed. But it had never run them. The page showed the wrong totals for a whole morning. The agent had also edited an invoice in a closed month, and somebody needed two days to find out why the reports no longer agreed. This time, your name is on the change.',
         notes: [0, 1, 2, 3],
         figure: 'module',
       },

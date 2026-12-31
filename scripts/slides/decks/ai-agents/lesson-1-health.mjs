@@ -7,14 +7,14 @@ export default await inField('health', general, {
       ask: 'Why are some patients missing from our follow-up list?',
       reply: ['I can’t see your system, so I can only guess.', 'Common causes: a filter, or dates stored as text.'],
       unseen: 'your appointment system',
-      still: 'looking up, running checks',
+      still: 'looking up, doing every check',
     },
   },
   2: {
     data: {
       tools: [['calendar', 'Appointments', 'read, draft changes'], ['mail', 'Letters', 'draft only'], ['doc', 'Documents', 'search and read']],
       rules: [['folder', 'What it may open'], ['shield', 'What it may change'], ['doc', 'What gets logged']],
-      when: [3.5, 3.7, 3.87],
+      when: [3.56, 3.72, 3.88],
     },
   },
   3: {
@@ -28,12 +28,12 @@ export default await inField('health', general, {
       clue: '“Open on another screen”',
       moves: ['Wait, then try again', 'Or open it without changing it', 'Tell you it is in use'],
       when: [1.05, 1.35, 1.7],
-      ring: [['Look around', 'read, search'], ['Do something', 'draft, suggest'], ['See the result', 'counts, output']],
+      ring: [['Look around', 'read, search'], ['Do something', 'draft, suggest'], ['See the result', 'counts, results']],
     },
   },
   5: {
     data: {
-      title: 'One wrong count, twice round the loop',
+      title: 'One wrong count, two rounds of the loop',
       trace: [
         'Compare the list with the system',
         'MISMATCH  list 186 patients, system 187',

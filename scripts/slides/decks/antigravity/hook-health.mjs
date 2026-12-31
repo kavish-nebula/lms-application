@@ -10,7 +10,7 @@ export default await inField('health', general, {
       broken: 2.4,
       cards: [
         ['users', 'You help look after the staff pages', 'at a clinic', 'teal', 0],
-        ['calendar', 'The swap page', 'offer a shift you cannot work, or pick one up', 'sand', 1],
+        ['calendar', 'The swap page', 'offer a shift you cannot work, or take one', 'sand', 1],
         ['bell', 'Almost everybody uses a phone', 'and there it was not working', 'rust', 2],
       ],
       agent: ['You give the job to a coding agent', 3],

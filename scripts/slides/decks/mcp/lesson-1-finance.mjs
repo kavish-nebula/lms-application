@@ -15,14 +15,14 @@ export default await inField('finance', general, {
   2: {
     data: {
       systems: 'Six finance systems, from ledger to expenses',
-      fix: 'and who explains it to a reviewer',
+      fix: 'and who explains it to a reviewer?',
     },
   },
   3: {
     data: {
       apps: ['Chat app', 'Claude Code', 'Report helper'],
       servers: [['doc', 'Expenses server'], ['folder', 'Invoices server'], ['cert', 'Orders server']],
-      gain: ['One door to check', 'instead of one in every app'],
+      gain: ['One server to check', 'not one in every app'],
       when: 5,
     },
   },
@@ -38,9 +38,9 @@ export default await inField('finance', general, {
       does: 'reads the ledger',
       result: 'overdue',
       cards: [
-        ['users', 'Pay, query or hold?', 'your judgement', 'teal', 3],
-        ['bell', 'Huge, or vague?', 'the model guesses', 'rust', 4],
-        ['shield', 'What helps', 'clear servers, your limits', 'plum', 5, true],
+        ['users', 'Pay, query or hold?', 'you decide', 'teal', 3],
+        ['bell', 'Too long, or unclear?', 'the AI has to guess', 'rust', 4],
+        ['shield', 'What helps', 'clear text, good limits', 'plum', 5, true],
       ],
     },
   },

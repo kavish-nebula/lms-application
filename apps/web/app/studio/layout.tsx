@@ -4,6 +4,7 @@ import '../course/[courseId]/theme.css'
 import '../styles/library.css'
 import '../styles/figure.css'
 import '../styles/scenes.css'
+import '../styles/focus.css'
 import '../styles/studio.css'
 
 export const metadata: Metadata = {

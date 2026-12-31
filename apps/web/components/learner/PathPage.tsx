@@ -8,7 +8,6 @@ import { WorkStatus } from '@/components/shell/work'
 import { I, P, Ring, Svg } from '@/components/module/kit'
 import { api, day } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
-import { orbi } from '@/lib/orbi'
 import { LEVEL_LABEL, type CapstoneCard, type PathMilestone, type PathPayload, type PathStep } from '@knowlab/shared/types'
 import { Standing } from './LibraryPage'
 
@@ -37,7 +36,7 @@ function Picker({ onChosen }: { onChosen: (p: PathPayload) => void }) {
     setBusy(c.id)
     try {
       onChosen(await api<PathPayload>('/api/path', { method: 'POST', body: { capstoneId: c.id } }))
-      orbi.say('Good choice. I’ve lined up your modules in order.', 'happy', true)
+      toast('Good choice. Your modules are lined up in order.')
     } catch (e) {
       oops(e)
       setBusy('')
@@ -46,9 +45,7 @@ function Picker({ onChosen }: { onChosen: (p: PathPayload) => void }) {
 
   return (
     <>
-      <PageHead kicker="Your goal" title="Choose a goal project">
-        Pick a real project to work towards. We line up the modules it needs, in order, and fit them to the hours you have each week. You can change your goal later without losing progress.
-      </PageHead>
+      <PageHead title="Choose a project to work towards">We put the modules it needs in order and fit them to your week. You can change it later and keep your progress.</PageHead>
 
       {error ? <LoadError text={error} retry={reload} /> : null}
       {!cards && !error ? <Loading /> : null}
@@ -98,10 +95,10 @@ function Picker({ onChosen }: { onChosen: (p: PathPayload) => void }) {
               <div className="ax-card-foot">
                 <div>
                   <Link href={`/capstone/${c.id}`} className="cx-link">
-                    Read the brief
+                    Read more
                   </Link>
                   <button className="cx-btn sm" disabled={!!busy} onClick={() => void choose(c)}>
-                    {busy === c.id ? 'Building your path…' : 'Choose this goal'} <Svg d={P.arrowR} />
+                    {busy === c.id ? 'Building your path…' : 'Choose'} <Svg d={P.arrowR} />
                   </button>
                 </div>
               </div>
@@ -139,7 +136,6 @@ function Journey({ d, onChange }: { d: PathPayload; onChange: (p: PathPayload) =
   return (
     <>
       <PageHead
-        kicker="My path"
         title={cap.title}
         actions={
           <>
@@ -151,34 +147,17 @@ function Journey({ d, onChange }: { d: PathPayload; onChange: (p: PathPayload) =
             </Link>
           </>
         }
-      >
-        {cap.summary}
-      </PageHead>
+      />
 
       <section className="lx-hero" aria-label="Your progress">
         <Ring pct={pct} size={84} stroke={7} label={<b>{pct}%</b>} />
-        <dl className="lx-stats">
-          <div>
-            <dt>Modules</dt>
-            <dd>
-              {stats.done} <small>of {stats.total}</small>
-            </dd>
-          </div>
-          <div>
-            <dt>Time left</dt>
-            <dd>{stats.minutesLeft ? hours(stats.minutesLeft) : 'Done'}</dd>
-          </div>
-          <div>
-            <dt>Your pace</dt>
-            <dd>
-              {stats.hoursPerWeek} h <small>a week</small>
-            </dd>
-          </div>
-          <div>
-            <dt>{stats.finishBy ? 'On track for' : 'Status'}</dt>
-            <dd>{stats.finishBy ? day(stats.finishBy) : d.final.certificateId ? 'Project accepted' : allDone ? 'Modules done' : 'Getting ready'}</dd>
-          </div>
-        </dl>
+        <div className="lx-next">
+          {next ? <span className="cx-kicker">{next.standing === 'in_progress' ? 'Carry on' : 'Up next'}</span> : null}
+          <b>{next ? next.title : d.final.certificateId ? 'Project accepted' : allDone ? 'All modules done. Now the project.' : 'Your path is being prepared'}</b>
+          <small>
+            {[`${stats.done} of ${stats.total} modules`, stats.minutesLeft ? `${hours(stats.minutesLeft)} left at ${stats.hoursPerWeek} h a week` : '', stats.finishBy ? `on track for ${day(stats.finishBy)}` : ''].filter(Boolean).join(' · ')}
+          </small>
+        </div>
         {next ? (
           <Link href={`/module/${next.moduleId}`} className="cx-btn">
             {next.standing === 'in_progress' ? 'Continue' : stats.done ? 'Next module' : 'Start'} <Svg d={P.arrowR} />
@@ -236,7 +215,7 @@ function Journey({ d, onChange }: { d: PathPayload; onChange: (p: PathPayload) =
               </span>
               <div>
                 <b>Final project</b>
-                <p>{d.final.certificateId ? 'Accepted. Your certificate is ready.' : d.final.submission?.status === 'needs_changes' ? 'Your reviewer asked for changes. Read the feedback and hand it in again.' : d.final.submission ? 'Handed in. Waiting for your reviewer.' : d.final.open ? 'Everything is in place. Hand in your finished project.' : 'Opens when every module is finished and every milestone is accepted.'}</p>
+                <p>{d.final.certificateId ? 'Accepted. Your certificate is ready.' : d.final.submission?.status === 'needs_changes' ? 'Your reviewer asked for changes. Read the feedback and hand it in again.' : d.final.submission ? 'Handed in. Waiting for your reviewer.' : d.final.open ? 'Everything is in place. Hand in your finished project.' : 'Opens after every module and milestone.'}</p>
                 <div className="ax-flags">
                   {d.final.certificateId ? (
                     <Link href={`/certificate/${d.final.certificateId}`} className="cx-btn sm">
@@ -255,9 +234,7 @@ function Journey({ d, onChange }: { d: PathPayload; onChange: (p: PathPayload) =
                     <Link href={`/capstone/${cap.id}#final`} className="cx-btn sm">
                       Hand it in
                     </Link>
-                  ) : (
-                    <Badge icon={I.lock}>Locked</Badge>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </li>
@@ -320,7 +297,7 @@ function Milestone({ m, n, capId }: { m: PathMilestone; n: number; capId: string
         <b>{m.title}</b>
         <p>{st === 'meets' ? 'Accepted.' : st === 'submitted' ? 'Handed in. A reviewer will look at it soon.' : st === 'needs_changes' ? 'Your reviewer asked for changes.' : m.open ? 'Ready for you to hand in.' : `Opens after ${m.moduleIds.length === 1 ? 'its module' : `its ${m.moduleIds.length} modules`}.`}</p>
         <div className="ax-flags">
-          {st ? <WorkStatus status={st} /> : m.open ? null : <Badge icon={I.lock}>Locked</Badge>}
+          {st ? <WorkStatus status={st} /> : null}
           {m.open && st !== 'meets' && st !== 'submitted' ? (
             <Link href={`/capstone/${capId}#${m.key}`} className="cx-btn sm">
               {st === 'needs_changes' ? 'See feedback' : 'Hand it in'}

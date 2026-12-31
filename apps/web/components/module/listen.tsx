@@ -27,7 +27,6 @@ const useDock = () =>
     () => false,
   )
 
-export const openOverview = (play = true) => setDock(true, play)
 /** Leaving the module closes the player, so it does not reopen on the next one. */
 export const closeOverview = () => setDock(false)
 
@@ -35,56 +34,27 @@ const clock = (s: number) => (Number.isFinite(s) ? `${Math.floor(s / 60)}:${Stri
 
 const minutesOf = (ov: PublicOverview) => Math.max(1, Math.round(ov.lines.reduce((n, l) => n + l.text.split(/\s+/).length, 0) / 150))
 
-/** On the opening stage: an invitation to listen first. */
-export function OverviewCard({ m }: { m: PublicModule }) {
-  const ov = m.overview
-  const open = useDock()
-  if (!ov) return null
-  return (
-    <div className="mx-ovcard">
-      <span className="mx-ovart" aria-hidden="true">
-        <span className="a">{ov.hosts[0]?.[0]}</span>
-        <span className="b">{ov.hosts[1]?.[0]}</span>
-      </span>
-      <div>
-        <span className="cx-label">Audio overview · {minutesOf(ov)} min</span>
-        <b>{ov.title}</b>
-        <small>
-          {ov.hosts.join(' and ')} talk it through. Listen first, or any time: it keeps playing while you move through the module.
-        </small>
-      </div>
-      {open ? (
-        <span className="mx-ovopen">
-          <span className="mx-eq" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-          In the player below
-        </span>
-      ) : (
-        <button type="button" className="cx-btn sm" onClick={() => openOverview(true)}>
-          <Svg d={P.play} /> Listen
-        </button>
-      )}
-    </div>
-  )
-}
-
-/** The top-bar buttons: the overview (when the module has one) and the focus music. */
-export function ListenButtons({ m }: { m: PublicModule }) {
+/** In the player's menu: the overview, when the module has one and it can be heard here, and the focus music. */
+export function ListenButtons({ m, overview, close }: { m: PublicModule; overview: boolean; close: () => void }) {
   const open = useDock()
   const { music } = useAudio()
   return (
     <>
-      {m.overview ? (
-        <button className={`cx-icon ${open ? 'on' : ''}`} aria-label="Audio overview" title="Audio overview" aria-pressed={open} onClick={() => setDock(!open, !open)}>
-          <Svg d={I.headphones} />
+      {m.overview && overview ? (
+        <button
+          type="button"
+          className="fx-item"
+          aria-pressed={open}
+          onClick={() => {
+            setDock(!open, !open)
+            close()
+          }}
+        >
+          <Svg d={I.headphones} /> {open ? 'Close the audio overview' : 'Audio overview'} <small>{minutesOf(m.overview)} min</small>
         </button>
       ) : null}
-      <button className={`cx-icon cx-only-d ${music ? 'on' : ''}`} aria-label={music ? 'Turn the focus music off' : 'Turn on quiet music for focus'} title="Focus music" aria-pressed={music} onClick={() => setMusic(!music)}>
-        <Svg d={I.music} />
-        {music ? <span className="mx-dotlive" aria-hidden="true" /> : null}
+      <button type="button" className="fx-item" aria-pressed={music} onClick={() => setMusic(!music)}>
+        <Svg d={I.music} /> Focus music <small>{music ? 'On' : 'Off'}</small>
       </button>
     </>
   )

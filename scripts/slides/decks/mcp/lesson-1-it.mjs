@@ -10,8 +10,8 @@ export default await inField('it', general, {
   },
   2: {
     data: {
-      systems: 'Six internal tools',
-      fix: 'when one tool changes',
+      systems: 'Six internal systems',
+      fix: 'when one system changes',
     },
   },
   3: {

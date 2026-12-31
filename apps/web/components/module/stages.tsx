@@ -2,284 +2,227 @@
 
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { orbi } from '@/lib/orbi'
-import { clearQuizResult, draftKey, goBack, openStage, openTopic, openView, send, toggleSheet, useKept, usePlayer } from '@/lib/library/client'
-import type { ItemResult, ModulePayload, PublicItem, PublicModule, Slot } from '@knowlab/shared/types'
-import { Bar, Btn, I, P, Ring, Rise, STAGE_ICON, Svg, T, pop, rise } from './kit'
-import { CodeInput, GapInput, NarrateButton, OrderInput, SortInput, SpotInput, WriteInput, runChecks } from './hands'
+import { clearQuizResult, draftKey, goBack, openPart, openStage, openTopic, openView, send, toggleSheet, useKept, usePart, usePlayer } from '@/lib/library/client'
+import type { ItemResult, ModulePayload, PublicItem, PublicModule, PublicVideo, Slot, StageId } from '@knowlab/shared/types'
+import { Btn, I, P, Ring, Svg, T, pop } from './kit'
+import { CodeInput, GapInput, NarrateButton, OrderInput, SortInput, SpotInput, WriteInput, byHand, runChecks } from './hands'
 import { Figure } from './figure'
-import { OverviewCard } from './listen'
 import { LessonSteps, Slides, slidesFor } from './slides'
-import { EditionStrip, SeeButton } from './adapt'
+import { SeeButton } from './adapt'
 import { Guide } from './guide'
 import { HelpLinks, Hints } from './help'
 import { Mission } from './mission'
 import { WorkedScenes } from './scenes'
+import { Act, Screen, readMs, useJustDone, type Next } from './screens'
 
 /** Optional text that was left empty is only pointed out to authors (in the Studio preview), never to learners. */
 const visible = (s: Slot, d: ModulePayload) => d.preview || !s.placeholder
 
-/* ───────── The six stages of a module ─────────
-   Each stage is one component. They read the server payload and send learner
-   actions back; nothing here grades or decides anything. */
+const answeredIn = (d: ModulePayload, it: PublicItem | null) => !it || !!(d.progress.items[it.stepId]?.correct || d.progress.items[it.stepId]?.revealed)
+const triedIn = (d: ModulePayload, it: PublicItem | null) => !!it && !!d.progress.items[it.stepId]?.tries
+/** What the learner reads after answering, to work out when the next screen may open. */
+const saidOf = (d: ModulePayload, it: PublicItem | null) => (it && d.reveals.items[it.stepId]?.feedback.text) || ''
+
+/** The stage before and after this one; after the last stage comes the wrap-up. */
+export const stageBefore = (m: PublicModule, st: StageId) => {
+  const prev = m.stages[m.stages.indexOf(st) - 1]
+  if (!prev) return null
+  // back is the screen just before this one: the end of the hook, or the last lesson
+  return () => {
+    openStage(prev, prev === 'concept' ? m.concept.videos.length - 1 : undefined)
+    if (prev === 'hook') openPart('point')
+  }
+}
+export const stageAfter = (m: PublicModule, st: StageId) => {
+  const next = m.stages[m.stages.indexOf(st) + 1]
+  return () => (next ? openStage(next) : openView('finish'))
+}
+
+/* ───────── The stages of a module ─────────
+   Each stage is a row of screens, and the last screen of one opens the next.
+   They read the server payload and send learner actions back; nothing here
+   grades or decides anything. */
 
 /* ───────── Stage 1: problem hook ───────── */
 
 export function Hook({ m, d }: { m: PublicModule; d: ModulePayload }) {
-  const done = !!d.progress.done.hook
-  const busy = usePlayer().busy
   const slides = slidesFor([m.hook.audio], m.hook.scenario.text)
   // a hook with a problem statement asks for a decision, and shows what each choice leads to
-  const decision = m.hook.problem ? m.hook.guess : null
-  const st = decision ? d.progress.items[decision.stepId] : undefined
-  const decided = !decision || !!(st?.correct || st?.revealed)
-  return (
-    <div className="cx-flow">
-      {d.edition ? (
-        <Rise>
-          <EditionStrip d={d} />
-        </Rise>
-      ) : null}
-      {m.overview && !done ? (
-        <Rise>
-          <OverviewCard m={m} />
-        </Rise>
-      ) : null}
-      {slides ? (
-        // the slides tell the whole situation, so it is not written out above them as well
-        <Rise>
-          <Slides key={slides.page} set={slides} title="The situation and the problem, as narrated slides" d={d} />
-        </Rise>
-      ) : (
-        <>
-          <Rise className="cx-story">
-            <Svg d={P.quote} className="cx-quote" />
-            <div className="mx-labrow">
-              <span className="cx-label">The situation</span>
-              <NarrateButton id={m.hook.stepId} text={m.hook.say || m.hook.scenario.text} audio={m.hook.audio} label="Listen" />
-            </div>
+  const it = m.hook.guess
+  const decision = !!m.hook.problem && !!it
+  const decided = answeredIn(d, it)
+  const justDecided = useJustDone(decided)
+  const [told, setTold] = useState(false)
+  const parts = ['story', ...(it ? ['decide'] : []), 'point']
+  const part = usePart(() => (d.progress.done.hook || !it ? 'story' : decided ? 'point' : triedIn(d, it) ? 'decide' : 'story'))
+  const at = Math.max(0, parts.indexOf(part))
+  const on = parts[at]
+  const forward = () => openPart(parts[at + 1])
+  const finish = async () => {
+    if (!d.progress.done.hook && !(await send({ type: 'complete', stage: 'hook' }))) return
+    stageAfter(m, 'hook')()
+  }
+  const place = { at, of: parts.length, back: at ? () => openPart(parts[at - 1]) : null }
+
+  if (on === 'story')
+    return slides ? (
+      <Screen k="story" label="The problem" {...place} size="film" next={{ onGo: forward, auto: told ? 4000 : 0, quiet: !told && !d.progress.done.hook }}>
+        <Slides key={slides.page} set={slides} title="The situation and the problem, as narrated slides" d={d} onEnd={() => setTold(true)} />
+      </Screen>
+    ) : (
+      <Screen k="story" label="The problem" kicker="The problem" {...place} next={{ onGo: forward }}>
+        <div className="cx-flow">
+          <div className="fx-text">
             <T s={m.hook.scenario} className="cx-lead" />
-          </Rise>
-          {m.hook.figure ? (
-            <Rise>
-              <Figure f={m.hook.figure} className="mx-hero" />
-            </Rise>
-          ) : null}
-        </>
-      )}
-      {decision ? (
-        <>
-          <Rise className="cx-question">
-            <Svg d={P.target} />
-            <div>
-              <span className="cx-label">The problem</span>
-              <p className="cx-qtext">{m.hook.problem}</p>
-            </div>
-          </Rise>
-          <Rise>
-            <ItemCard d={d} it={decision} label="Your decision" note="Choose what you would do, and see what happens next. If it goes wrong, you can decide again." outcome />
-          </Rise>
-          {decided && m.hook.risk ? (
-            <Rise className="cx-card cx-take">
-              <span className="cx-label">If this goes wrong at work</span>
-              <p>{m.hook.risk}</p>
-            </Rise>
-          ) : null}
-        </>
-      ) : null}
-      {decided ? (
-        <Rise className="cx-question">
-          <Svg d={P.target} />
-          <div>
-            <span className="cx-label">The question this module answers</span>
-            <T s={m.hook.question} className="cx-qtext" />
+            <NarrateButton id={m.hook.stepId} text={m.hook.say || m.hook.scenario.text} audio={m.hook.audio} label="Listen" />
           </div>
-        </Rise>
-      ) : null}
-      {m.hook.guess && !decision ? (
-        <Rise>
-          <ItemCard d={d} it={m.hook.guess} label="Your first guess" note="There is no penalty here. Guessing before you learn it is what makes the answer stick." />
-        </Rise>
-      ) : null}
-      <Rise className="cx-row">
-        {visible(m.hook.objective, d) ? (
-          <p className="cx-meta">
-            <span className="cx-label">Sets up</span> <T s={m.hook.objective} as="span" />
+          {m.hook.figure ? <Figure f={m.hook.figure} className="mx-hero" /> : null}
+        </div>
+      </Screen>
+    )
+  if (on === 'decide' && it)
+    return (
+      <Screen k="decide" label="Your decision" kicker={decision ? 'Your decision' : 'Your first guess'} {...place} next={decided || d.preview || !decision ? { onGo: forward, auto: justDecided ? readMs(saidOf(d, it)) : 0 } : null}>
+        {decision && !decided ? <p className="fx-lead">{m.hook.problem}</p> : null}
+        <ItemCard d={d} it={it} outcome={decision} />
+      </Screen>
+    )
+  return (
+    <Screen k="point" label="What this module answers" {...place} next={{ label: m.stages[1] === 'concept' ? 'Start lesson 1' : 'Continue', onGo: finish, auto: justDecided ? readMs(`${decision ? m.hook.risk : ''} ${m.hook.question.text}`) : 0 }}>
+      <div className="fx-point">
+        <span className="cx-label">The question this module answers</span>
+        <T s={m.hook.question} as="h2" />
+        {decision && m.hook.risk ? (
+          <p>
+            <b>If this goes wrong at work.</b> {m.hook.risk}
           </p>
-        ) : (
-          <span />
-        )}
-        {!done ? (
-          <Btn
-            disabled={busy || (!decided && !d.preview)}
-            title={decided ? undefined : 'Make the right decision first'}
-            onClick={async () => {
-              const r = await send({ type: 'complete', stage: 'hook' })
-              if (r && m.stages[1]) openStage(m.stages[1])
-            }}
-          >
-            I’m ready, start the module <Svg d={P.arrowR} />
-          </Btn>
         ) : null}
-      </Rise>
-    </div>
+        {visible(m.hook.objective, d) ? (
+          <p>
+            <b>What you will be able to do.</b> <T s={m.hook.objective} as="span" />
+          </p>
+        ) : null}
+      </div>
+    </Screen>
   )
 }
 
 /* ───────── Stage 2: concept (one short lesson at a time) ─────────
-   A lesson is a video with captions and a transcript, or, until its video is
-   made, the transcript itself as a short read. Each lesson can end with one
-   check question; answering it finishes the lesson. */
+   A lesson is watched, clicked through or read, and then ends with one check
+   question; answering it finishes the lesson and opens the next. Someone who
+   misses the check can ask for a second question about the same idea. */
 
 export function Concept({ m, d }: { m: PublicModule; d: ModulePayload }) {
-  const mp = d.progress
-  const { busy, topic, focus, back } = usePlayer()
-  // lessons the learner asked to see whole, although the pre-check showed they know them
-  const [whole, setWhole] = useState<string[]>([])
+  const { topic, focus } = usePlayer()
   const vids = m.concept.videos
-  const sel = Math.min(topic, vids.length - 1)
-  if (!vids.length) return <Empty text="This module has no lessons yet." />
-  const list = (
-    <motion.ol className="cx-topics" variants={{ center: { transition: { staggerChildren: 0.05 } } }}>
-      {vids.map((v, i) => {
-        const on = i === sel
-        const seen = mp.videos.includes(v.stepId)
-        const nextOpen = vids.findIndex((x, j) => j > i && !mp.videos.includes(x.stepId))
-        const at = focus?.topic === i ? focus : null
-        const tried = v.check ? mp.items[v.check.stepId] : undefined
-        const missed = !!tried && tried.tries > (tried.correct ? 1 : 0)
-        // a known lesson is a recap until it is opened in full, or its check is missed
-        const short = v.known && !whole.includes(v.stepId) && !at && !missed
-        return (
-          <motion.li key={v.stepId} variants={rise} className={`cx-topic ${on ? 'on' : ''} ${seen ? 'done' : ''}`}>
-            <button className="cx-tophead" onClick={() => openTopic(on ? -1 : i)} aria-expanded={on}>
-              <span className="cx-topn">{seen ? <Svg d={P.check} /> : String(i + 1).padStart(2, '0')}</span>
-              <span className="cx-topt">
-                <span className="cx-kicker">
-                  Lesson {i + 1} · {short ? 'recap · 1 min' : `${v.steps.length ? `${v.steps.length} steps` : v.src ? 'video' : 'read'} · ${v.minutes} min`}
-                </span>
-                <T s={v.title} as="h3" />
-                {visible(v.goal, d) ? <T s={v.goal} as="span" className="cx-muted cx-topsum" /> : null}
-              </span>
-              <span className="cx-topchev">
-                <Svg d={P.chevron} />
-              </span>
-            </button>
-            <AnimatePresence initial={false}>
-              {on ? (
-                <motion.div
-                  className="cx-topbody"
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: 'auto', opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                >
-                  <div className="cx-topin">
-                    {short ? (
-                      <div className="mx-recap">
-                        <span className="cx-label">The short version</span>
-                        <p className="cx-muted">You got both pre-check questions on this right, so here are the main points.</p>
-                        <ul>
-                          {v.recap.map((r, j) => (
-                            <li key={j}>
-                              <Svg d={P.check} />
-                              <span>{r}</span>
-                            </li>
-                          ))}
-                        </ul>
-                        <button type="button" className="cx-link" onClick={() => setWhole((w) => [...w, v.stepId])}>
-                          <Svg d={P.play} /> Take the full lesson instead ({v.minutes} min)
-                        </button>
-                      </div>
-                    ) : v.steps.length ? (
-                      <>
-                        <LessonSteps key={at?.n ?? 0} title={v.title.text} start={at?.step} steps={v.steps} d={d} end={v.check ? 'That is every step. The quick check below finishes the lesson.' : 'That is every step.'} question={(q) => <ItemCard d={d} it={q} label="What do you think?" note="One go, then you see the answer." />} />
-                        {visible(v.transcript, d) ? (
-                          <details className="cx-transcript" open={d.prefs.transcript}>
-                            <summary>
-                              <Svg d={P.chevron} /> Read this lesson as text
-                            </summary>
-                            <T s={v.transcript} />
-                          </details>
-                        ) : null}
-                      </>
-                    ) : v.src ? (
-                      <>
-                        <div className="cx-screen">
-                          <video src={v.src} controls preload="metadata" playsInline>
-                            {v.captions ? <track kind="captions" src={v.captions} srcLang="en" label="English" default={d.prefs.captions} /> : null}
-                          </video>
-                        </div>
-                        <details className="cx-transcript" open={d.prefs.transcript}>
-                          <summary>
-                            <Svg d={P.chevron} /> Transcript
-                          </summary>
-                          <T s={v.transcript} />
-                        </details>
-                      </>
-                    ) : (
-                      <div className="cx-read">
-                        <span className="cx-label">Lesson</span>
-                        <T s={v.transcript} className="cx-lead" />
-                      </div>
-                    )}
-                    {v.concepts.length && !short ? (
-                      <div className="cx-concepts">
-                        <span className="cx-label">Key concepts</span>
-                        <ul>
-                          {v.concepts.map((c, j) => (
-                            <li key={j} className="cx-chip">
-                              {c}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-                    {v.check ? <ItemCard d={d} it={v.check} label="Quick check" /> : null}
-                    {v.again && missed ? <ItemCard d={d} it={v.again} label="Another way to ask it" note={seen ? undefined : 'The same idea, a different question. Get this one right and the lesson is done.'} /> : null}
-                    <div className="cx-row end">
-                      {seen ? (
-                        <>
-                          <span className="cx-okpill">
-                            <Svg d={P.check} /> Lesson done
-                          </span>
-                          {nextOpen >= 0 ? (
-                            <Btn className="cx-btn ghost" onClick={() => openTopic(nextOpen)}>
-                              Next lesson <Svg d={P.arrowR} />
-                            </Btn>
-                          ) : null}
-                        </>
-                      ) : v.check ? (
-                        <span className="cx-muted">Answer the quick check to finish this lesson.</span>
-                      ) : (
-                        <Btn disabled={busy} onClick={() => send({ type: 'video', videoId: v.stepId })}>
-                          {v.steps.length ? 'I’ve been through the steps' : v.src ? 'Mark as watched' : 'Mark as read'}
-                        </Btn>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </motion.li>
-        )
-      })}
-    </motion.ol>
-  )
-  return (
-    <>
-      <AnimatePresence>
-        {back ? (
-          <motion.div className="mx-back" role="status" variants={pop} initial="hidden" animate="show" exit="hidden">
-            <span>Read this step, then go back to {back.label}.</span>
-            <Btn className="cx-btn sm" onClick={goBack}>
-              <Svg d={P.arrowL} /> Go back to it
-            </Btn>
-          </motion.div>
+  if (!vids.length)
+    return (
+      <Screen k="none" label="Lessons" back={stageBefore(m, 'concept')} next={{ onGo: stageAfter(m, 'concept') }}>
+        <Empty text="This module has no lessons yet." />
+      </Screen>
+    )
+  const i = Math.min(Math.max(0, topic), vids.length - 1)
+  const at = focus?.topic === i ? focus : null
+  return <Lesson key={`${vids[i].stepId}-${at?.n ?? ''}`} m={m} d={d} v={vids[i]} i={i} start={at?.step} />
+}
+
+function Lesson({ m, d, v, i, start }: { m: PublicModule; d: ModulePayload; v: PublicVideo; i: number; start?: number }) {
+  const { busy, back } = usePlayer()
+  const n = m.concept.videos.length
+  const seen = d.progress.videos.includes(v.stepId)
+  // a lesson the pre-check showed they know is a recap, until it is opened in full
+  const [whole, setWhole] = useState(!v.known || start !== undefined)
+  const [told, setTold] = useState(false)
+  const checked = answeredIn(d, v.check)
+  const justChecked = useJustDone(checked)
+  const againDone = !!v.again && answeredIn(d, v.again)
+  const justAgain = useJustDone(againDone)
+  const missed = triedIn(d, v.check) && !(checked && d.progress.items[v.check!.stepId].tries === 1)
+  const part = usePart(() => (start === undefined && !seen && triedIn(d, v.check) ? 'check' : 'learn'))
+  const on = part === 'again' && v.again ? 'again' : part === 'check' && v.check ? 'check' : 'learn'
+
+  const nextLesson = () => (i + 1 < n ? openTopic(i + 1) : stageAfter(m, 'concept')())
+  const learned = async () => {
+    if (v.check) return openPart('check')
+    if (!seen && !(await send({ type: 'video', videoId: v.stepId }))) return
+    nextLesson()
+  }
+  const place = { of: n, kicker: `Lesson ${i + 1} of ${n} · ${v.title.text}`, label: v.title.text }
+  // sent here from a question: the way forward is back to it
+  const wayBack: Next | null = back ? { label: `Back to ${back.label}`, onGo: goBack } : null
+
+  if (on === 'again')
+    return (
+      <Screen k={`${v.stepId}-again`} {...place} at={i + 0.7} back={() => openPart('check')} next={againDone ? { label: i + 1 < n ? 'Next lesson' : 'Continue', onGo: nextLesson, auto: justAgain ? readMs(saidOf(d, v.again)) : 0 } : null}>
+        <ItemCard d={d} it={v.again!} part="again" />
+      </Screen>
+    )
+  if (on === 'check')
+    return (
+      <Screen
+        k={`${v.stepId}-check`}
+        {...place}
+        at={i + 0.6}
+        back={() => openPart('learn')}
+        next={checked || seen ? { label: i + 1 < n ? 'Next lesson' : 'Continue', onGo: nextLesson, auto: justChecked ? readMs(saidOf(d, v.check)) : 0 } : null}
+      >
+        <ItemCard d={d} it={v.check!} part="check" />
+        {v.again && missed && !againDone ? (
+          <button type="button" className="cx-link fx-other" onClick={() => openPart('again')}>
+            <Svg d={I.refresh} /> Ask me about this in another way
+          </button>
         ) : null}
-      </AnimatePresence>
-      {list}
-    </>
+      </Screen>
+    )
+  const before = i ? () => openTopic(i - 1) : stageBefore(m, 'concept')
+  if (!whole)
+    return (
+      <Screen k={`${v.stepId}-recap`} {...place} at={i} back={wayBack ? null : before} next={wayBack ?? { onGo: learned, disabled: busy }}>
+        <div className="mx-recap">
+          <span className="cx-label">You know this already. The short version</span>
+          <ul>
+            {v.recap.map((r, j) => (
+              <li key={j}>
+                <Svg d={P.check} />
+                <span>{r}</span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="cx-link" onClick={() => setWhole(true)}>
+            <Svg d={P.play} /> Take the full lesson instead ({v.minutes} min)
+          </button>
+        </div>
+      </Screen>
+    )
+  const go: Next = wayBack ?? { label: v.check && !seen ? 'Answer one question' : 'Continue', onGo: learned, disabled: busy, auto: told ? 4000 : 0 }
+  if (v.steps.length)
+    return (
+      <LessonSteps
+        title={v.title.text}
+        text={visible(v.transcript, d) ? v.transcript : null}
+        concepts={v.concepts}
+        start={start}
+        steps={v.steps}
+        d={d}
+        onEnd={() => setTold(true)}
+        fresh={!told && !seen && !wayBack}
+        away={!!wayBack}
+        question={(q) => <ItemCard d={d} it={q} />}
+        screen={{ k: `${v.stepId}-learn`, ...place, at: i, back: wayBack ? null : before, next: go }}
+      />
+    )
+  return (
+    <Screen k={`${v.stepId}-learn`} {...place} at={i} size={v.src ? 'film' : ''} back={wayBack ? null : before} next={{ ...go, quiet: !!v.src && !told && !seen && !wayBack }}>
+      {v.src ? (
+        <div className="cx-screen">
+          <video src={v.src} controls preload="metadata" playsInline onEnded={() => setTold(true)}>
+            {v.captions ? <track kind="captions" src={v.captions} srcLang="en" label="English" default={d.prefs.captions} /> : null}
+          </video>
+        </div>
+      ) : (
+        <T s={v.transcript} className="cx-lead fx-read" />
+      )}
+    </Screen>
   )
 }
 
@@ -293,83 +236,91 @@ export function Empty({ text }: { text: string }) {
   )
 }
 
-/* ───────── Stage 3: worked example (acted out as scenes, or as a step timeline) ───────── */
+/* ───────── Stage 3: worked example (acted out as scenes, or one step on a screen) ───────── */
 
-export const Worked = ({ m, d }: { m: PublicModule; d: ModulePayload }) => (m.worked.scenes ? <WorkedScenes key={d.edition?.sector ?? ''} m={m} d={d} /> : <Timeline m={m} d={d} />)
+export const Worked = ({ m, d }: { m: PublicModule; d: ModulePayload }) => (m.worked.scenes ? <WorkedScenes m={m} d={d} /> : <WorkedSteps m={m} d={d} />)
 
-function Timeline({ m, d }: { m: PublicModule; d: ModulePayload }) {
-  const mp = d.progress
-  const busy = usePlayer().busy
-  const shown = mp.workedRevealed
-  const total = m.worked.steps.length
-  const all = shown >= total
-  const tryFirst = d.prefs.tryFirst
-  return (
-    <div className="cx-flow">
-      <Rise className="cx-card cx-problem">
-        <span className="cx-label">The problem</span>
-        <T s={m.worked.problem} className="cx-lead" />
-      </Rise>
-      <Rise>
-        <ol className="cx-timeline">
-          {m.worked.steps.map((st, i) => {
-            const open = i < shown
-            const thought = !st.think || !!(mp.items[st.think.stepId]?.correct || mp.items[st.think.stepId]?.revealed)
-            return (
-              <li key={st.stepId} className={open ? 'open' : i === shown ? 'next' : 'later'}>
-                <span className="cx-tnode">{open ? i + 1 : <Svg d={P.chevron} />}</span>
-                {open ? (
-                  <motion.div className="cx-tbody" variants={pop} initial="hidden" animate="show">
-                    <div className="mx-labrow">
-                      <span className="cx-kicker">Step {i + 1}</span>
-                      <NarrateButton id={st.stepId} text={st.say || `${st.title.text}. ${st.body.text}`} audio={st.audio} label="Listen" />
-                    </div>
-                    <T s={st.title} as="h3" />
-                    <T s={st.body} />
-                    {st.figure ? <Figure f={st.figure} /> : null}
-                  </motion.div>
-                ) : i === shown ? (
-                  <div className="cx-tbody cx-tnext">
-                    {tryFirst && i === 0 ? <p className="cx-tryfirst">Have a go at the problem yourself first. A rough attempt is enough: it makes the steps stick.</p> : null}
-                    {st.think ? <ItemCard d={d} it={st.think} label="Before you look: what would you do next?" note="Commit to a move. Then see what an expert does, and why." /> : null}
-                    <Btn className="cx-btn ghost" disabled={busy || !thought} title={thought ? undefined : 'Answer the question first'} onClick={() => send({ type: 'worked-step' })}>
-                      {tryFirst && i === 0 && !st.think ? 'I’ve had a go. Show step 1' : `Reveal step ${i + 1} of ${total}`}
-                    </Btn>
-                  </div>
-                ) : (
-                  <div className="cx-tbody cx-tlater">Step {i + 1}</div>
-                )}
-              </li>
-            )
-          })}
-        </ol>
-      </Rise>
-      <AnimatePresence>
-        {all && (visible(m.worked.takeaway, d) || visible(m.worked.yourTurn, d)) ? (
-          <motion.div className="cx-pair" variants={pop} initial="hidden" animate="show">
-            {visible(m.worked.takeaway, d) ? (
-              <div className="cx-card cx-take">
-                <span className="cx-label">Key takeaway</span>
-                <T s={m.worked.takeaway} />
-              </div>
-            ) : null}
-            {visible(m.worked.yourTurn, d) ? (
-              <div className="cx-card">
-                <span className="cx-label">Your turn</span>
-                <T s={m.worked.yourTurn} />
-              </div>
-            ) : null}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-      {all && !mp.done.worked ? (
-        <div className="cx-row end">
-          <Btn disabled={busy} onClick={() => send({ type: 'complete', stage: 'worked' })}>
-            I’ve followed the example <Svg d={P.check} />
-          </Btn>
+/** The problem, then each step on a screen of its own (after its question, if it has one), then the takeaway. */
+function WorkedSteps({ m, d }: { m: PublicModule; d: ModulePayload }) {
+  const { busy } = usePlayer()
+  const w = m.worked
+  const shown = d.progress.workedRevealed
+  const over = !!d.progress.done.worked
+  const n = w.steps.length
+  const ends = visible(w.takeaway, d) || visible(w.yourTurn, d)
+  // p: the problem; q3: the question before step 3; s3: step 3; end: the takeaway
+  const part = usePart(() => (over || !shown ? 'p' : `s${Math.min(shown, n) - 1}`))
+  const i = Math.min(n - 1, Math.max(0, Number(part.slice(1)) || 0))
+  const think = w.steps[i]?.think ?? null
+  const answered = answeredIn(d, think)
+  const justAnswered = useJustDone(answered, think?.stepId)
+  const place = { of: n + 2, label: 'Worked example' }
+
+  /** Opens a step, or the question that comes before it. */
+  const open = async (to: number) => {
+    if (to >= shown && !answeredIn(d, w.steps[to].think)) return openPart(`q${to}`)
+    if (to >= shown && !(await send({ type: 'worked-step' }))) return
+    openPart(`s${to}`)
+  }
+  const finish = async () => {
+    if (over || (await send({ type: 'complete', stage: 'worked' }))) stageAfter(m, 'worked')()
+  }
+
+  if (part === 'end')
+    return (
+      <Screen k="worked-end" {...place} at={n + 1} back={() => openPart(`s${n - 1}`)} next={{ onGo: finish, disabled: busy }}>
+        <div className="fx-point">
+          {visible(w.takeaway, d) ? (
+            <>
+              <span className="cx-label">Key takeaway</span>
+              <T s={w.takeaway} as="h2" />
+            </>
+          ) : null}
+          {visible(w.yourTurn, d) ? (
+            <p>
+              <b>Your turn.</b> <T s={w.yourTurn} as="span" />
+            </p>
+          ) : null}
         </div>
-      ) : null}
-    </div>
+      </Screen>
+    )
+  if (part.startsWith('q') && think)
+    return (
+      <Screen
+        k={think.stepId}
+        {...place}
+        kicker={`Before step ${i + 1} of ${n}`}
+        at={i + 0.6}
+        back={() => openPart(i ? `s${i - 1}` : 'p')}
+        next={answered ? { label: `Show step ${i + 1}`, onGo: () => open(i), disabled: busy, auto: justAnswered ? readMs(saidOf(d, think)) : 0 } : null}
+      >
+        <ItemCard d={d} it={think} part={part} />
+      </Screen>
+    )
+  if (part.startsWith('s') && i < shown) {
+    const x = w.steps[i]
+    const last = i === n - 1
+    return (
+      <Screen k={x.stepId} {...place} kicker={`Step ${i + 1} of ${n}`} at={i + 1} back={() => openPart(i ? `s${i - 1}` : 'p')} next={{ label: last ? 'Continue' : 'Next step', onGo: last ? (ends ? () => openPart('end') : finish) : () => open(i + 1), disabled: busy }}>
+        <div className="fx-show">
+          <div className="fx-text">
+            <T s={x.title} as="h2" className="fx-ask" />
+            <T s={x.body} className="fx-lead" />
+            <NarrateButton id={x.stepId} text={x.say || `${x.title.text}. ${x.body.text}`} audio={x.audio} label="Listen" />
+          </div>
+          {x.figure ? <Figure f={x.figure} /> : null}
+        </div>
+      </Screen>
+    )
+  }
+  return (
+    <Screen k="worked" {...place} kicker="Worked example" back={stageBefore(m, 'worked')} next={{ label: n ? 'Show step 1' : 'Continue', onGo: n ? () => open(0) : finish, disabled: busy }}>
+      <div className="fx-point">
+        <span className="cx-label">The problem</span>
+        <T s={w.problem} className="cx-lead" />
+        {d.prefs.tryFirst && !shown ? <p className="cx-tryfirst">Have a go at the problem yourself first. A rough attempt is enough: it makes the steps stick.</p> : null}
+      </div>
+    </Screen>
   )
 }
 
@@ -380,40 +331,78 @@ export function Practice({ m, d }: { m: PublicModule; d: ModulePayload }) {
   // counts "Practise again" runs, so each run gets clean task cards
   const [runs, setRuns] = useState(0)
   const busy = usePlayer().busy
-  if (!m.practice.items.length) return <Empty text="This module has no practice tasks yet." />
-  const finished = m.practice.items.filter((it) => mp.items[it.stepId]?.correct || mp.items[it.stepId]?.revealed).length
+  const items = m.practice.items
+  const after = stageAfter(m, 'practice')
+  const part = usePart(() => {
+    const open = items.findIndex((it) => !answeredIn(d, it))
+    return `t${mp.done.practice || open < 0 ? 0 : open}`
+  })
+  if (!items.length)
+    return (
+      <Screen k="none" label="Practice" back={stageBefore(m, 'practice')} next={{ onGo: after }}>
+        <Empty text="This module has no practice tasks yet." />
+      </Screen>
+    )
+  const at = Math.min(items.length - 1, Math.max(0, Number(part.slice(1)) || 0))
+  const it = items[at]
+  const last = at === items.length - 1
+  const place: TaskPlace = {
+    kicker: `Practice ${at + 1} of ${items.length}`,
+    at,
+    of: items.length,
+    back: at ? () => openPart(`t${at - 1}`) : stageBefore(m, 'practice'),
+    onward: () => (last ? after() : openPart(`t${at + 1}`)),
+    more:
+      mp.done.practice && last ? (
+        <button
+          type="button"
+          className="cx-link"
+          disabled={busy}
+          onClick={() =>
+            void send({ type: 'practice-again' }).then((r) => {
+              if (!r) return
+              setRuns((x) => x + 1)
+              openPart('t0')
+            })
+          }
+        >
+          <Svg d={I.refresh} /> Practise again
+        </button>
+      ) : null,
+  }
+  // "Practise again" clears a task on the server; the new key gives it a clean card here too
+  const key = `${it.stepId}-${runs}`
+  return it.guide ? <Guide key={key} d={d} it={it} place={place} /> : it.mission ? <Mission key={key} d={d} it={it} place={place} /> : <Task key={key} d={d} it={it} place={place} />
+}
+
+/** Where a practice task sits, and what comes after it. */
+export interface TaskPlace {
+  kicker: string
+  at: number
+  of: number
+  back: (() => void) | null
+  onward: () => void
+  more: React.ReactNode
+}
+
+function Task({ d, it, place }: { d: ModulePayload; it: PublicItem; place: TaskPlace }) {
+  const done = answeredIn(d, it)
+  const just = useJustDone(done)
   return (
-    <div className="cx-flow">
-      <Rise className="cx-progline">
-        <span>
-          <b>{finished}</b> of {m.practice.items.length} tasks done
-        </span>
-        <Bar value={finished} max={m.practice.items.length} />
-        <small>Hints and instant feedback as you go</small>
-      </Rise>
-      {m.practice.items.map((it, i) => (
-        // "Practise again" clears a task on the server; the new key gives it a clean card here too
-        <Rise key={`${it.stepId}-${runs}-${d.edition?.sector ?? ''}`}>
-          {it.guide ? <Guide d={d} it={it} n={i + 1} /> : it.mission ? <Mission d={d} it={it} n={i + 1} /> : <ItemCard d={d} it={it} n={i + 1} label={`Task ${i + 1}`} />}
-        </Rise>
-      ))}
-      {mp.done.practice ? (
-        <Rise className="cx-row end">
-          <span className="cx-muted">Want another run? Your finished stage stays finished.</span>
-          <Btn className="cx-btn ghost" disabled={busy} onClick={() => void send({ type: 'practice-again' }).then((r) => r && setRuns((n) => n + 1))}>
-            <Svg d={I.refresh} /> Practise again
-          </Btn>
-        </Rise>
-      ) : null}
-    </div>
+    <Screen k={it.stepId} size={it.kind === 'write' ? 'wide' : ''} label={place.kicker} kicker={place.kicker} at={place.at} of={place.of} back={place.back} next={done ? { onGo: place.onward, auto: just ? readMs(saidOf(d, it)) : 0 } : { label: 'Skip for now', onGo: place.onward, quiet: true }}>
+      <ItemCard d={d} it={it} part={`t${place.at}`} />
+      {place.more}
+    </Screen>
   )
 }
 
-export function Options({ name, item, pick, setPick, disabled, state }: { name: string; item: PublicItem; pick: string | null; setPick: (id: string) => void; disabled: boolean; state?: (id: string) => string }) {
+/* ───────── Answering: the same inputs in practice, checks, decisions and the pre-check ───────── */
+
+export function Options({ name, item, pick, setPick, onTap, disabled, state }: { name: string; item: PublicItem; pick: string | null; setPick: (id: string) => void; /** chosen with a finger or the mouse, not by moving through the answers with the arrow keys */ onTap?: (id: string) => void; disabled: boolean; state?: (id: string) => string }) {
   return (
-    <div className="cx-opts" role="radiogroup">
+    <div className={`cx-opts ${item.options.length === 2 ? 'two' : ''}`} role="radiogroup" aria-label={item.prompt.text}>
       {item.options.map((o, i) => (
-        <label key={o.id} className={`cx-opt ${pick === o.id ? 'on' : ''} ${state?.(o.id) ?? ''}`}>
+        <label key={o.id} className={`cx-opt ${pick === o.id ? 'on' : ''} ${state?.(o.id) ?? ''}`} onClick={(e) => !disabled && byHand(e) && onTap?.(o.id)}>
           <input type="radio" name={name} value={o.id} disabled={disabled} checked={pick === o.id} onChange={() => setPick(o.id)} />
           <span className="cx-letter">{String.fromCharCode(65 + i)}</span>
           <span className="cx-otext">{o.text}</span>
@@ -423,123 +412,111 @@ export function Options({ name, item, pick, setPick, disabled, state }: { name: 
   )
 }
 
-/**
- * One task answered on its own, with feedback, hints and a reveal: a practice
- * task, a lesson check, a prediction or a first guess. The way it is answered
- * depends on its kind; the server marks every kind.
- * `outcome`: a decision, where the feedback tells what the choice leads to.
- */
-export function ItemCard({ d, it, n, label, note, outcome }: { d: ModulePayload; it: PublicItem; n?: number; label: string; note?: string; outcome?: boolean }) {
-  const busy = usePlayer().busy
-  const st = d.progress.items[it.stepId]
-  const rv = d.reveals
+/** What the learner has built so far for one question, whatever its kind. */
+export function useAnswer(d: ModulePayload, it: PublicItem) {
   const kept = (what: string) => draftKey(d, `${it.stepId}/${what}`)
-  const [lastTry, setLastTry] = useKept<ItemResult | null>(kept('result'), () => null)
-  // finished items get their feedback from the server on every load; a wrong try's feedback is kept here
-  const res = rv.items[it.stepId] ?? lastTry
-  const finished = !!(st?.correct || st?.revealed)
   const kind = it.kind
-  // what the learner has built so far, per kind
   const [pick, setPick] = useKept<string | null>(kept('pick'), () => null)
   const [order, setOrder] = useKept<string[]>(kept('order'), () => it.lines.map((l) => l.id))
   const [gaps, setGaps] = useKept<string[]>(kept('gaps'), () => Array.from({ length: Math.max(0, (it.gap?.parts.length ?? 1) - 1) }, () => ''))
   const [code, setCode] = useKept(kept('code'), () => it.code?.starter ?? '')
   const [placed, setPlaced] = useKept<Record<string, number>>(kept('placed'), () => ({}))
   const [text, setText] = useKept(kept('text'), () => it.write?.starter ?? '')
-  const sortValue = it.lines.filter((l) => placed[l.id] !== undefined).map((l) => `${l.id}:${placed[l.id]}`)
+  const sorted = it.lines.filter((l) => placed[l.id] !== undefined).map((l) => `${l.id}:${placed[l.id]}`)
+  const one = kind === 'choice' || kind === 'spot'
+  // what is sent (the playground's checks run when it is), and whether there is enough of it
+  const value = () => (one ? (pick ? [pick] : []) : kind === 'order' ? order : kind === 'gap' ? gaps : kind === 'sort' ? sorted : kind === 'write' ? [text] : [runChecks(code, it.code?.checks ?? []).every(Boolean) ? 'pass' : 'fail'])
+  const ready = one ? !!pick : kind === 'gap' ? gaps.every(Boolean) : kind === 'code' ? code.trim().length > 0 : kind === 'sort' ? sorted.length === it.lines.length : kind === 'write' ? text.trim().split(/\s+/).length >= 6 : true
   // the answer as one string, so "nothing changed since the last try" can be told for every kind
-  const now =
-    kind === 'choice' || kind === 'spot' ? (pick ?? '') : kind === 'order' ? order.join('|') : kind === 'gap' ? gaps.join('|') : kind === 'sort' ? sortValue.join('|') : kind === 'write' ? text : code
-  const ready =
-    kind === 'choice' || kind === 'spot'
-      ? !!pick
-      : kind === 'gap'
-        ? gaps.every(Boolean)
-        : kind === 'code'
-          ? code.trim().length > 0
-          : kind === 'sort'
-            ? sortValue.length === it.lines.length
-            : kind === 'write'
-              ? text.trim().split(/\s+/).length >= 6
-              : true
+  const now = kind === 'code' ? code : value().join('|')
+  return { it, one, pick, setPick, order, setOrder, gaps, setGaps, code, setCode, placed, setPlaced, text, setText, value, ready, now }
+}
+
+export function AnswerInput({ a, locked, finished, res, state, onTap }: { a: ReturnType<typeof useAnswer>; locked: boolean; finished: boolean; res: ItemResult | null; state: (id: string) => string; onTap?: (id: string) => void }) {
+  const it = a.it
+  const solution = finished ? res?.solution : undefined
+  switch (it.kind) {
+    case 'choice':
+      return <Options name={it.stepId} item={it} pick={a.pick} setPick={a.setPick} onTap={onTap} disabled={locked} state={state} />
+    case 'spot':
+      return <SpotInput item={it} pick={a.pick} setPick={a.setPick} onTap={onTap} disabled={locked} state={state} />
+    case 'order':
+      return <OrderInput item={it} value={a.order} onChange={a.setOrder} disabled={locked} solution={solution} />
+    case 'gap':
+      return <GapInput item={it} value={a.gaps} onChange={a.setGaps} disabled={locked} solution={solution} />
+    case 'sort':
+      return <SortInput item={it} value={a.placed} onChange={a.setPlaced} disabled={locked} solution={solution} />
+    case 'write':
+      return <WriteInput item={it} value={a.text} onChange={a.setText} disabled={locked} met={res?.met} solution={solution?.[0]} />
+    case 'code':
+      return <CodeInput item={it} value={a.code} onChange={a.setCode} disabled={locked} solution={res?.correct ? undefined : solution?.[0]} />
+    default:
+      return null
+  }
+}
+
+/**
+ * One task answered on its own, with feedback, hints and a reveal: a practice
+ * task, a lesson check, a prediction or a first guess. The way it is answered
+ * depends on its kind; the server marks every kind.
+ * `outcome`: a decision, where the feedback tells what the choice leads to.
+ * `part`: the screen it is on, for the way back from the lesson that explains it.
+ */
+export function ItemCard({ d, it, outcome, part = '' }: { d: ModulePayload; it: PublicItem; outcome?: boolean; part?: string }) {
+  const busy = usePlayer().busy
+  const st = d.progress.items[it.stepId]
+  const kept = (what: string) => draftKey(d, `${it.stepId}/${what}`)
+  const [lastTry, setLastTry] = useKept<ItemResult | null>(kept('result'), () => null)
+  // finished items get their feedback from the server on every load; a wrong try's feedback is kept here
+  const res = d.reveals.items[it.stepId] ?? lastTry
+  const finished = answeredIn(d, it)
+  const a = useAnswer(d, it)
   const [tried, setTried] = useKept<string | null>(kept('tried'), () => null)
   const check = async () => {
-    if (!ready) return
+    if (!a.ready) return
     const before = tried
-    setTried(now)
-    const r = await send(
-      kind === 'choice' || kind === 'spot'
-        ? { type: 'answer', itemId: it.stepId, optionId: pick! }
-        : {
-            type: 'solve',
-            itemId: it.stepId,
-            value: kind === 'order' ? order : kind === 'gap' ? gaps : kind === 'sort' ? sortValue : kind === 'write' ? [text] : [runChecks(code, it.code?.checks ?? []).every(Boolean) ? 'pass' : 'fail'],
-          },
-    )
-    if (!r) {
-      // it never reached the server, so the same answer can be sent again
-      setTried(before)
-      return
-    }
-    const res = r.reveals.items[it.stepId] ?? null
-    setLastTry(res)
-    if (res?.correct) orbi.say('That’s right. Nicely done.', 'happy')
-    else if (it.hintCount) orbi.say('Not quite. Read the feedback, or ask me for a hint.', 'think')
+    setTried(a.now)
+    const r = await send(a.one ? { type: 'answer', itemId: it.stepId, optionId: a.pick! } : { type: 'solve', itemId: it.stepId, value: a.value() })
+    // it never reached the server, so the same answer can be sent again
+    if (!r) return setTried(before)
+    setLastTry(r.reveals.items[it.stepId] ?? null)
   }
-  const shownPick = finished ? (res?.answerId ?? pick) : pick
-  const mark = (id: string) => (res?.answerId === id ? 'right' : !finished && tried === id && res && !res.correct ? 'wrong' : '')
+  const mark = (id: string) => (res?.answerId === id ? 'right' : tried === id && res && !st?.correct ? 'wrong' : '')
   return (
     <fieldset id={it.stepId} className={`cx-item ${finished ? 'finished' : ''}`}>
       <legend>
-        <span className="cx-itemn">{finished ? <Svg d={P.check} /> : (n ?? '?')}</span>
-        <span>
-          <span className="cx-kicker">{label}</span>
-          <T s={it.prompt} as="span" className="cx-prompt" />
-        </span>
+        <T s={it.prompt} as="span" className={`cx-prompt ${it.prompt.text.length > 150 ? 'long' : ''}`} />
       </legend>
-      {note && !finished ? <p className="cx-muted mx-note">{note}</p> : null}
       {it.figure ? <Figure f={it.figure} /> : null}
-      {kind === 'choice' ? <Options name={it.stepId} item={it} pick={shownPick} setPick={setPick} disabled={finished || busy} state={mark} /> : null}
-      {kind === 'spot' ? <SpotInput item={it} pick={shownPick} setPick={setPick} disabled={finished || busy} state={mark} /> : null}
-      {kind === 'order' ? <OrderInput item={it} value={order} onChange={setOrder} disabled={finished || busy} solution={finished ? res?.solution : undefined} /> : null}
-      {kind === 'gap' ? <GapInput item={it} value={gaps} onChange={setGaps} disabled={finished || busy} solution={finished ? res?.solution : undefined} /> : null}
-      {kind === 'sort' ? <SortInput item={it} value={placed} onChange={setPlaced} disabled={finished || busy} solution={finished ? res?.solution : undefined} /> : null}
-      {kind === 'write' ? <WriteInput item={it} value={text} onChange={setText} disabled={finished || busy} met={res?.met} solution={finished ? res?.solution?.[0] : undefined} /> : null}
-      {kind === 'code' ? <CodeInput item={it} value={code} onChange={setCode} disabled={finished || busy} solution={finished && !st?.correct ? res?.solution?.[0] : undefined} /> : null}
+      <AnswerInput a={a} locked={finished || busy} finished={finished} res={res} state={mark} />
       <AnimatePresence mode="wait">
         {res && (finished || tried) ? (
-          <motion.div
-            key={`${res.correct}-${st?.revealed}-${tried}`}
-            className={`cx-fb ${res.correct ? 'ok' : st?.revealed ? 'shown' : 'no'}`}
-            variants={pop}
-            initial="hidden"
-            animate="show"
-            exit="hidden"
-            role="status"
-          >
+          <motion.div key={`${res.correct}-${st?.revealed}-${tried}`} className={`cx-fb ${res.correct ? 'ok' : st?.revealed ? 'shown' : 'no'}`} variants={pop} initial="hidden" animate="show" exit="hidden" role="status">
             {outcome ? (
               <>
-                <span className="cx-label">{res.correct ? 'Good decision. What happens next' : st?.revealed ? 'The better decision, and what happens next' : 'What happens next'}</span>
-                <T s={res.feedback} />
-                {finished ? null : <p className="mx-retry">That did not end well. Choose again.</p>}
+                <b>{res.correct ? 'Good decision.' : st?.revealed ? 'The better decision.' : 'That did not end well. Choose again.'}</b> <T s={res.feedback} as="span" />
               </>
             ) : (
               <>
                 <b>{res.correct ? 'Correct.' : st?.revealed ? 'Here’s the answer.' : 'Not quite.'}</b> <T s={res.feedback} as="span" />
               </>
             )}
-            {res.see && !res.correct ? <SeeButton see={res.see} from={{ itemId: it.stepId, label: 'your question' }} /> : null}
+            {res.see && !res.correct ? <SeeButton see={res.see} from={{ part, label: 'your question' }} /> : null}
           </motion.div>
         ) : null}
       </AnimatePresence>
       <Hints d={d} it={it} />
       {!finished ? (
-        <div className="cx-itemact">
-          <Btn className="cx-btn sm" disabled={!ready || busy || now === tried} onClick={check}>
-            {kind === 'code' ? 'Check my page' : kind === 'write' ? 'Check my writing' : outcome ? 'See what happens' : 'Check answer'}
-          </Btn>
-          <HelpLinks d={d} it={it} />
-        </div>
+        <>
+          <div className="cx-itemact">
+            <HelpLinks d={d} it={it} />
+          </div>
+          <Act>
+            <Btn type="button" className="cx-btn" disabled={!a.ready || busy || a.now === tried} onClick={check}>
+              {it.kind === 'code' ? 'Check my page' : it.kind === 'write' ? 'Check my writing' : outcome ? 'See what happens' : 'Check answer'}
+            </Btn>
+          </Act>
+        </>
       ) : null}
     </fieldset>
   )
@@ -551,93 +528,85 @@ export function Scenario({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const mp = d.progress
   const busy = usePlayer().busy
   const r = d.reveals.scenario ?? null
+  const part = usePart(() => 'story')
   const sc = m.scenario
   if (!sc) return null
-  return (
-    <div className="cx-flow">
-      <Rise className="cx-story">
-        <span className="cx-label">Scenario</span>
-        {visible(sc.title, d) ? <T s={sc.title} as="h3" className="cx-scentitle" /> : null}
-        <T s={sc.context} className="cx-lead" />
-      </Rise>
-      {sc.figure ? (
-        <Rise>
-          <Figure f={sc.figure} />
-        </Rise>
-      ) : null}
-      <Rise className="cx-question">
-        <Svg d={STAGE_ICON.scenario} />
-        <div>
-          <span className="cx-label">Your decision</span>
-          <T s={sc.decision} className="cx-qtext" />
+  const finish = async () => {
+    if (mp.done.scenario || (await send({ type: 'complete', stage: 'scenario' }))) stageAfter(m, 'scenario')()
+  }
+  const place = { of: 3, label: 'Scenario' }
+  if (part === 'debrief' && r)
+    return (
+      <Screen k="scenario-debrief" {...place} at={2} back={() => openPart('decide')} next={{ onGo: finish, disabled: busy }}>
+        <div className="fx-point">
+          <span className="cx-label">Debrief</span>
+          <T s={r.debrief} className="cx-lead" />
         </div>
-      </Rise>
-      <Rise className="cx-choices">
-        {sc.options.map((o, i) => (
-          <Btn
-            key={o.id}
-            className={`cx-choice ${r?.choice === o.id ? 'on' : ''} ${r && r.choice !== o.id ? 'dim' : ''}`}
-            disabled={!!r || busy}
-            onClick={() => send({ type: 'scenario', optionId: o.id })}
-            whileHover={r ? undefined : { y: -2 }}
-          >
-            <span className="cx-letter">{String.fromCharCode(65 + i)}</span>
-            <span>{o.text}</span>
-          </Btn>
-        ))}
-      </Rise>
-      <AnimatePresence>
-        {r ? (
-          <motion.div className="cx-flow" variants={pop} initial="hidden" animate="show">
-            <div className={`cx-fb ${r.expert ? 'ok' : 'no'}`} role="status">
+      </Screen>
+    )
+  if (part === 'decide')
+    return (
+      <Screen k="scenario-decide" {...place} kicker="Your decision" at={1} back={() => openPart('story')} next={r ? { onGo: () => openPart('debrief') } : null}>
+        <T s={sc.decision} className="fx-ask" />
+        <div className="cx-choices">
+          {sc.options.map((o, i) => (
+            <Btn key={o.id} className={`cx-choice ${r?.choice === o.id ? 'on' : ''} ${r && r.choice !== o.id ? 'dim' : ''}`} disabled={!!r || busy} onClick={() => send({ type: 'scenario', optionId: o.id })}>
+              <span className="cx-letter">{String.fromCharCode(65 + i)}</span>
+              <span>{o.text}</span>
+            </Btn>
+          ))}
+        </div>
+        <div role="status">
+          {r ? (
+            <motion.div className={`cx-fb ${r.expert ? 'ok' : 'no'}`} variants={pop} initial="hidden" animate="show">
               <b>{r.expert ? 'That’s the expert call.' : 'Here’s what happens.'}</b> <T s={r.consequence} as="span" />
-            </div>
-            <div className="cx-card cx-take">
-              <span className="cx-label">Debrief</span>
-              <T s={r.debrief} />
-            </div>
-            {!mp.done.scenario ? (
-              <div className="cx-row end">
-                <Btn disabled={busy} onClick={() => send({ type: 'complete', stage: 'scenario' })}>
-                  Finish the scenario <Svg d={P.check} />
-                </Btn>
-              </div>
-            ) : null}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-    </div>
+            </motion.div>
+          ) : null}
+        </div>
+      </Screen>
+    )
+  return (
+    <Screen k="scenario" {...place} kicker="Scenario" back={stageBefore(m, 'scenario')} next={{ onGo: () => openPart('decide') }}>
+      <div className="fx-show">
+        <div className="fx-text">
+          {visible(sc.title, d) ? <T s={sc.title} as="h2" className="fx-ask" /> : null}
+          <T s={sc.context} className="fx-lead" />
+        </div>
+        {sc.figure ? <Figure f={sc.figure} /> : null}
+      </div>
+    </Screen>
   )
 }
 
-/* ───────── Stage 6: quiz assessment ───────── */
+/* ───────── Stage 6: quiz ─────────
+   One question on a screen. Tapping an answer opens the next question; nothing
+   is sent before the learner has seen all their answers in one list. */
 
 export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
   const s = usePlayer()
   const mp = d.progress
   const fresh = s.quizResult
+  const qs = m.quiz.questions
   const [answers, setAnswers] = useKept<Record<string, string>>(draftKey(d, `quiz/${mp.quiz.length}`), () => ({}))
   const passed = !!mp.done.quiz
-  const attempts = mp.quiz.length
   const best = mp.quiz.reduce((b, a) => Math.max(b, Math.round((a.score / a.total) * 100)), 0)
-  const answered = m.quiz.questions.filter((q) => answers[q.stepId]).length
-  const all = answered === m.quiz.questions.length
+  const left = qs.filter((q) => !answers[q.stepId])
+  const part = usePart(() => (Object.keys(answers).length ? (left.length ? `q${qs.indexOf(left[0])}` : 'send') : 'intro'))
+  const before = stageBefore(m, 'quiz')
 
-  const submit = async () => {
-    const r = await send({ type: 'quiz', answers })
-    if (!r) return
-    setAnswers({})
-    if (r.quiz?.passed) orbi.say('You passed this module’s quiz. Well done.', 'happy')
-    else if (r.quiz) orbi.say('Not this time. Look at what you missed, then try the new set of questions.', 'think')
-  }
-
-  if (!m.quiz.questions.length) return <Empty text="This module has no quiz questions yet." />
+  if (!qs.length)
+    return (
+      <Screen k="none" label="Quiz" back={before}>
+        <Empty text="This module has no quiz questions yet." />
+      </Screen>
+    )
 
   if (fresh) {
     const pct = Math.round((fresh.score / fresh.total) * 100)
+    const list = Object.values(fresh.items)
     return (
-      <div className="cx-flow">
-        <Rise className={`cx-result ${fresh.passed ? 'ok' : 'no'}`}>
+      <Screen size="slide" k="result" label="Your quiz result" at={1} of={1} next={fresh.passed ? { onGo: () => openView('finish') } : { label: 'Try new questions', onGo: () => (clearQuizResult(), openPart('q0')) }}>
+        <div className={`cx-result fx-result ${fresh.passed ? 'ok' : 'no'}`}>
           <Ring
             pct={pct}
             size={112}
@@ -649,101 +618,103 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
             }
           />
           <div role="status">
-            <span className="cx-kicker">{fresh.passed ? 'Passed' : 'Not passed yet'}</span>
-            <h3>{fresh.passed ? 'Well done. You passed this module’s quiz.' : `You scored ${pct}%. The pass mark is ${fresh.passPct}%.`}</h3>
-            <p className="cx-muted">
-              {fresh.passed
-                ? `You needed ${fresh.passPct}%. Your pass is saved.`
-                : `Review what you missed below, then try again. Your next try uses question set ${String.fromCharCode(65 + fresh.nextVariant)} of ${m.quiz.variants}.`}
-            </p>
+            <h2>{fresh.passed ? 'You passed.' : 'Not passed yet.'}</h2>
+            <p className="cx-muted">{fresh.passed ? `You scored ${pct}%. The pass mark is ${fresh.passPct}%.` : `You scored ${pct}%, and the pass mark is ${fresh.passPct}%. Look at what you missed, then try again with new questions.`}</p>
           </div>
-        </Rise>
-        <Rise>
-          <ol className="cx-review">
-            {Object.values(fresh.items).map((it, i) => (
-              <li key={i} className={it.correct ? 'ok' : 'no'}>
-                <span className="cx-rvn">{it.correct ? <Svg d={P.check} /> : <Svg d={P.close} />}</span>
-                <span>Question {i + 1}</span>
-                {it.correct ? <b>Correct</b> : it.see ? <SeeButton see={it.see} from={{ itemId: 'cx-stage', label: 'your quiz results' }} /> : <b>{`Review: ${it.review ?? 'this module'}`}</b>}
-              </li>
-            ))}
-          </ol>
-        </Rise>
-        <Rise className="cx-row end">
-          {!fresh.passed ? (
-            <Btn onClick={() => clearQuizResult()}>
-              Try again with new questions <Svg d={P.reset} />
-            </Btn>
-          ) : (
-            <>
-              <Btn className="cx-btn ghost" onClick={() => clearQuizResult()}>
-                Back to the quiz
-              </Btn>
-              {m.cheatSheet.length && d.prefs.cheatSheet ? (
-                <Btn className="cx-btn ghost" onClick={() => toggleSheet(true)}>
-                  <Svg d={I.sheet} /> Open your cheat sheet
-                </Btn>
-              ) : null}
-              <Btn onClick={() => openView('finish')}>
-                Wrap up the module <Svg d={P.arrowR} />
-              </Btn>
-            </>
-          )}
-        </Rise>
-      </div>
+        </div>
+        {list.some((it) => !it.correct) ? (
+          <ul className="cx-review">
+            {list.map((it, i) =>
+              it.correct ? null : (
+                <li key={i} className="no">
+                  <span className="cx-rvn">
+                    <Svg d={P.close} />
+                  </span>
+                  <span>Question {i + 1}</span>
+                  {it.see ? <SeeButton see={it.see} from={{ part: 'result', label: 'your quiz result' }} /> : <b>{`Review: ${it.review ?? 'this module'}`}</b>}
+                </li>
+              ),
+            )}
+          </ul>
+        ) : null}
+        {fresh.passed && m.cheatSheet.length && d.prefs.cheatSheet ? (
+          <button type="button" className="cx-link fx-other" onClick={() => toggleSheet(true)}>
+            <Svg d={I.sheet} /> Open your cheat sheet
+          </button>
+        ) : null}
+      </Screen>
     )
   }
 
+  if (part === 'send')
+    return (
+      <Screen size="slide" k="send" label="Check your answers" kicker="Quiz" at={qs.length} of={qs.length + 1} back={() => openPart(`q${qs.length - 1}`)}>
+        <div className="fx-point">
+          <h2>{left.length ? 'You left some questions open.' : 'Ready to send?'}</h2>
+          <p>{left.length ? 'Tap a number without a tick to answer it.' : 'You answered every question. Tap a number to go back and change it.'}</p>
+        </div>
+        <ol className="fx-sent">
+          {qs.map((q, i) => (
+            <li key={q.stepId}>
+              <button type="button" className={answers[q.stepId] ? 'ok' : ''} aria-label={`Question ${i + 1}, ${answers[q.stepId] ? 'answered. Change it' : 'not answered yet. Answer it'}`} onClick={() => openPart(`q${i}`)}>
+                {i + 1}
+                {answers[q.stepId] ? <Svg d={P.check} /> : null}
+              </button>
+            </li>
+          ))}
+        </ol>
+        <Act>
+          <Btn type="button" className="cx-btn" disabled={!!left.length || s.busy} onClick={() => void send({ type: 'quiz', answers }).then((r) => r && setAnswers({}))}>
+            Send my answers <Svg d={P.arrowR} />
+          </Btn>
+        </Act>
+      </Screen>
+    )
+
+  if (part === 'intro' || part === 'result')
+    return (
+      <Screen size="slide" k="intro" label="Quiz" at={0} of={qs.length + 1} back={before} next={passed ? { onGo: () => openView('finish') } : { label: 'Start the quiz', onGo: () => openPart('q0') }}>
+        <div className="fx-point">
+          <span className="cx-label">Quiz</span>
+          <h2>{passed ? 'You passed this quiz.' : `${qs.length} questions. You need ${m.quiz.passPct}% to pass.`}</h2>
+          <p>{passed ? `Your best score is ${best}%. Your pass is saved, so you can try again just to practise.` : mp.quiz.length ? `Your best score so far is ${best}%. These are new questions.` : 'You can change an answer until you send them all. If you do not pass, you can try again with new questions.'}</p>
+          {passed ? (
+            <button type="button" className="cx-link" onClick={() => openPart('q0')}>
+              <Svg d={I.refresh} /> Take the quiz again
+            </button>
+          ) : null}
+        </div>
+      </Screen>
+    )
+
+  const i = Math.min(qs.length - 1, Math.max(0, Number(part.slice(1)) || 0))
+  const q = qs[i]
+  const pick = answers[q.stepId] ?? null
+  // a question changed from the list goes back to the list
+  const onward = (now: Record<string, string>) => {
+    const later = qs.findIndex((x, j) => j > i && !now[x.stepId])
+    openPart(later >= 0 ? `q${later}` : 'send')
+  }
   return (
-    <div className="cx-flow">
-      <Rise className="cx-stats">
-        <div>
-          <b>{m.quiz.questions.length}</b>
-          <small>questions</small>
-        </div>
-        <div>
-          <b>{m.quiz.passPct}%</b>
-          <small>pass mark</small>
-        </div>
-        <div>
-          <b>{String.fromCharCode(65 + m.quiz.variant)}</b>
-          <small>question set</small>
-        </div>
-        <div>
-          <b>{attempts ? `${best}%` : '—'}</b>
-          <small>{attempts ? `best of ${attempts} ${attempts === 1 ? 'try' : 'tries'}` : 'no tries yet'}</small>
-        </div>
-      </Rise>
-      {passed ? (
-        <Rise className="cx-fb ok">
-          <b>Passed.</b> You can retake the quiz to practise; your pass is kept.
-        </Rise>
-      ) : null}
-      {m.quiz.questions.map((q, i) => (
-        <Rise key={q.stepId}>
-          <fieldset className={`cx-item ${answers[q.stepId] ? 'answered' : ''}`}>
-            <legend>
-              <span className="cx-itemn">{i + 1}</span>
-              <span>
-                <span className="cx-kicker">Question {i + 1}</span>
-                <T s={q.prompt} as="span" className="cx-prompt" />
-              </span>
-            </legend>
-            <Options name={q.stepId} item={q} pick={answers[q.stepId] ?? null} setPick={(id) => setAnswers((a) => ({ ...a, [q.stepId]: id }))} disabled={s.busy} />
-          </fieldset>
-        </Rise>
-      ))}
-      <Rise className="cx-submit">
-        <div>
-          <b>
-            {answered} of {m.quiz.questions.length} answered
-          </b>
-          <Bar value={answered} max={m.quiz.questions.length} />
-        </div>
-        <Btn disabled={!all || s.busy} onClick={submit}>
-          Submit answers <Svg d={P.arrowR} />
-        </Btn>
-      </Rise>
-    </div>
+    <Screen size="slide" page={[i, qs.length]} k={q.stepId} label={`Question ${i + 1} of ${qs.length}`} kicker={`Question ${i + 1} of ${qs.length}`} at={i} of={qs.length + 1} back={() => openPart(i ? `q${i - 1}` : 'intro')} next={pick ? { onGo: () => (i + 1 < qs.length ? openPart(`q${i + 1}`) : openPart('send')) } : null}>
+      <fieldset className="cx-item">
+        <legend>
+          <T s={q.prompt} as="span" className="cx-prompt" />
+        </legend>
+        {q.figure ? <Figure f={q.figure} /> : null}
+        <Options
+          name={q.stepId}
+          item={q}
+          pick={pick}
+          setPick={(id) => setAnswers((a) => ({ ...a, [q.stepId]: id }))}
+          onTap={(id) => {
+            const now = { ...answers, [q.stepId]: id }
+            // long enough to see the answer land
+            setTimeout(() => onward(now), 420)
+          }}
+          disabled={s.busy}
+        />
+      </fieldset>
+    </Screen>
   )
 }
