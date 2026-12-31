@@ -1,6 +1,6 @@
 # Database migrations
 
-**Status**: design. The order below was run on PostgreSQL 17.12 on 2026-12-30 and gives exactly the tables in [schema.sql](../001-platform-baseline/schema.sql). `0001_sign_in` and `0002_no_google` are written; the others follow in feature 003.
+**Status**: all eight migrations are written. They give exactly the tables in [schema.sql](../001-platform-baseline/schema.sql). `npm run test:db` checks this. The import in section 6 is built too.
 
 A migration is a small SQL file that takes the database from one version to the next. This document covers setting up an empty database, changing it safely later, and moving today's course content in.
 
@@ -15,6 +15,7 @@ A migration is a small SQL file that takes the database from one version to the 
 | `0005_learning` | 7 tables: profiles, paths, progress, quizzes, reviews, previews | 003 |
 | `0006_projects` | 5 tables: files, hand-ins, attempts, decisions, certificates | 003 |
 | `0007_reports_and_jobs` | 5 tables: events, totals, reports, jobs, notices | 003 |
+| `0008_close_gaps` | No tables: stricter rules for publishing, hand-ins, certificates, comments and signed-out devices | 003 |
 
 ```mermaid
 flowchart LR
@@ -24,7 +25,8 @@ flowchart LR
   m4 --> m5["0005<br/>Learning"]
   m5 --> m6["0006<br/>Projects"]
   m6 --> m7["0007<br/>Reports, jobs"]
-  m7 --> content["Import the<br/>course content"]
+  m7 --> m8["0008<br/>Close gaps"]
+  m8 --> content["Import the<br/>course content"]
 ```
 
 Each file holds its tables, its indexes **and** its access rules, from the matching part of [rls-policy.md](./rls-policy.md). So no table ever exists without its protection.
@@ -103,21 +105,33 @@ There are no automatic "down" files. After real use they would delete people's d
 
 ## 6. Moving today's course content
 
-`npm run db:import -- <folder>` runs as `knowlab_owner`. It is the only thing that writes published versions without a second person, because people already approved this content.
+```powershell
+npm run db:import -- <folder>
+npm run db:import -- <folder> --check
+```
 
-1. Read every file and pass it through the existing content cleaner. If one is damaged, name it and stop. Nothing is written.
-2. In one transaction, write modules and their versions, field versions, goal projects, comments, history and media records.
-3. Compare counts and content hashes with the source, and print a report.
+The first brings the course in; the second only compares. The folder is `.data/library` for everything, or `deploy/content` for the smaller published set. It runs as `knowlab_owner`. It is the only thing that writes published versions without a second person, because people already approved this content.
 
-| Moved | Count |
+1. Read and check every file. If one is damaged or missing, name it and stop, before the database is opened.
+2. In one transaction, write modules and their versions, field versions, goal projects and history.
+3. Still in that transaction, read everything back, compare it with the files, and print a report. One difference means nothing is kept.
+
+| Moved | Count on 2026-12-31 |
 |---|---|
 | Modules | 10 |
-| Published module versions | 45 |
+| Published module versions | 55 |
 | Field versions | 15 |
 | Goal projects | 2 |
-| Media files | 834, about 179 MB. The files go to storage, only their details to the database |
 
-Running it again gives the same result, with no duplicates. It refuses to overwrite a published version whose content differs. The source is never changed.
+**Rules**
+- **The original is stored, not the cleaned copy.** The cleaner that every read goes through drops what it does not know. When this was built, the cleaner on this branch was older than the newest modules and would have removed the words of their new pre-check questions. The cleaner is used only to compute the shape and titles, and to name such items in the report.
+- Running it again changes nothing. New versions are added beside the old ones.
+- It refuses to overwrite a published version, to go back to older content, and to undo what people changed on the platform.
+- The files keep only the approved copy of a field version, without a number. The first is version 1, and a newer approved copy gets the next number.
+- Files hold names, not accounts. So comments become history entries, and a module that waited for a review becomes a draft again.
+- The source is never changed.
+
+**Media files** (narration and slides) move with feature 008, when there is a store for them. A row now would point to a file that is not there. Until then the web app serves them as today.
 
 **Not moved:** accounts, learners, hand-ins, certificates and events. They are test data.
 
@@ -155,9 +169,9 @@ Today's data is JSON files under `.data` (types in `lib/library/types.ts`, `lib/
 | `submissions`, `certificates` (lists of ids on the learner) | dropped | Found by `learner_id` |
 | `library/modules/mod-*.json`: `id`, `status`, `live`, `draft`, `aiPending`, `createdAt`, `updatedAt`, `publishedAt` | `modules` | `updatedAt` as a lock becomes `revision` |
 | module `draft.title`, `labels.topic`, `labels.level`, `labels.minutes` | also copied to `modules.title`, `topic`, `level`, `minutes` | So lists do not load whole documents |
-| module `comments[]` | `review_comments` | `by` (a name) becomes `author_id` |
+| module `comments[]` | `content_history` with action `commented` | `review_comments` needs an account, and the files only have a name |
 | module `history[]` | `content_history` | Moved with the name as `actor_name`, no `actor_id` |
-| `library/versions/<module>/<n>.json`: `version`, `publishedAt`, `publishedBy`, `doc` | `module_versions` | All 45 files move; `shape` is computed on import |
+| `library/versions/<module>/<n>.json`: `version`, `publishedAt`, `publishedBy`, `doc` | `module_versions` | All files move; `shape` is computed on import |
 | `library/editions/<module>-<sector>.json`: `id`, `moduleId`, `sector`, `status`, `doc`, `writtenBy`, timestamps | `editions` | `writtenBy` is a name, so it goes to `content_history` |
 | edition `live.doc`, `live.core`, `live.shape`, `live.at`, `live.by` | `edition_versions` version 1 | Earlier approved copies were never kept |
 | edition `history[]` | `content_history` | |

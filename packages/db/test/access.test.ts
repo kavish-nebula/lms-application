@@ -1,11 +1,11 @@
 import pg from 'pg'
 import { afterAll, beforeAll, expect, inject, test } from 'vitest'
+import { attempt, id } from './session.ts'
 
 /* Every access rule of the sign-in tables, tried as each kind of person. Each statement runs as the real database user, in a
-   transaction that is undone. The rules are in specs/003-database/rls-policy.md. */
+   transaction that is undone. The rules are in specs/003-database/rls-policy.md; the other tables are in features.test.ts. */
 
 const { admin: adminUrl, env } = inject('database')
-const id = (n: number) => `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`
 const PEOPLE = { admin: 1, author: 2, learner: 5, other: 6, suspended: 7, roleOnly: 8 }
 /** sessions: 200 + the person, and these */
 const DEMO = 209, ENDED = 210, EXPIRED = 211, OLD_DEMO = 212, NOBODY = null, MADE_UP = 999
@@ -37,21 +37,6 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const c of [admin, ...Object.values(as)]) await c.end()
 })
-
-/** Rows touched, or 'refused'. */
-async function attempt(user: string, session: number | null, text: string) {
-  const c = as[user]
-  await c.query('begin')
-  try {
-    await c.query(`select set_config('app.session_id', $1, true)`, [session === null ? '' : id(session)])
-    return (await c.query(text)).rowCount
-  } catch (e) {
-    if ((e as { code?: string }).code === '42501') return 'refused'
-    throw e
-  } finally {
-    await c.query('rollback')
-  }
-}
 
 const me = PEOPLE.learner + 200
 const newRole = (user: number, by: number) => `insert into user_roles values ('${id(user)}', 'admin', '${id(by)}')`
@@ -94,7 +79,7 @@ const rows: [string, string, number | null, number | 'refused', string][] = [
   ['the worker clears old codes', 'worker', NOBODY, 1, 'delete from login_codes where expires_at <= now()'],
 ]
 test.each(rows)('%s', async (_label, user, session, want, text) => {
-  expect(await attempt(user, session, text)).toBe(want)
+  expect(await attempt(as[user], session, text)).toBe(want)
 })
 
 test('the session is forgotten when the transaction ends', async () => {

@@ -63,7 +63,7 @@ Prices are list prices seen in December 2026 in US dollars, before tax, and must
 - **Why:** the code inventory found stored data and needs the 31-table plan did not cover: the per-item history shown in the Studio, narration and uploaded media that need approval, background work, in-app notices, email delivery records, the totals that remain after events are deleted at 24 months, and Insights results kept for an hour instead of recounted on each visit.
 
 ### R-11 Moving today's data
-- **Decision:** a repeatable import script reads `.data` and writes modules, the 45 version files, 15 field versions and 2 goal projects with the same identifiers, then compares counts and content hashes. Accounts, learners and events are not moved. Field versions and goal projects start their version numbers at 1 from the currently approved copy, because older copies were never kept.
+- **Decision:** a repeatable import script reads `.data` and writes every module, version file, field version and goal project with the same identifiers, exactly as they are, then compares them. Accounts, learners and events are not moved. Field versions and goal projects start their version numbers at 1 from the currently approved copy, because older copies were never kept.
 - **Why:** FR-108 and the owner's earlier decision that accounts and activity are test data. `.data` stays untouched as a backup. The same script can read `deploy/content`, the smaller published set (5 modules, 5 versions, 15 field versions, 1 goal project), for tests and fresh installations.
 
 ## 3. Sign-in and permissions

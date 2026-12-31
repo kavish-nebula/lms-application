@@ -288,9 +288,9 @@ erDiagram
 ```
 
 **Rules**
-- A published version row is inserted once and never changed. No running service has permission to update or delete the three `*_versions` tables.
+- A published version row is inserted once, holds exactly the draft that was sent for review, and is never changed. `live_version` only goes up. No running service has permission to update or delete the three `*_versions` tables.
 - `revision` rises on every save. A save or a publish that names an older revision is refused, so two editors cannot overwrite each other, and a reviewer publishes exactly what they read (`submitted_revision`).
-- Every person who changes a draft is added to its `contributors`. Nobody in `contributors`, and not `submitted_by`, may publish or approve it, compared by user number. The database refuses it too ([rls-policy.md](./rls-policy.md)). The list is emptied when a version is published. So a reviewer who wants a change asks for it instead of making it.
+- Every person who changes a draft is added to its `contributors`. Nobody in `contributors`, and not `submitted_by`, may publish or approve it, compared by user number. The database refuses it too ([rls-policy.md](./rls-policy.md)): it adds each writer to the list itself, and lets nobody be taken off it. The list is emptied when a version is published. So a reviewer who wants a change asks for it instead of making it.
 - A field version is served only while its `core_shape` equals the live module version's `shape`.
 - Content documents keep today's shapes (`ModuleDoc`, `EditionDoc`, `CapstoneDoc` in `lib/library/types.ts`) and are rebuilt by the existing cleaners on every read, so older rows are brought up to the current shape.
 - `media_uses` says where a recording or picture is used. The same sentence in two modules shares one recording.

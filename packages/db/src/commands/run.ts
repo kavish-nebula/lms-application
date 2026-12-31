@@ -1,9 +1,11 @@
+import path from 'node:path'
 import { loadSettingsFile } from '../env.ts'
+import { checkContent, describe, importContent } from '../import.ts'
 import { migrate } from '../migrate.ts'
 import { createFirstAdmin, createTestPeople, TEST_PEOPLE } from '../people.ts'
 import { setup } from './setup.ts'
 
-/* npm run db:setup, db:migrate, db:test-people and admin:create */
+/* npm run db:setup, db:migrate, db:import, db:test-people and admin:create */
 
 loadSettingsFile()
 const owner = () => process.env.DATABASE_OWNER_URL || Promise.reject(new Error('DATABASE_OWNER_URL is not set. On a new computer, run  npm run db:setup  first.'))
@@ -13,6 +15,18 @@ const commands: Record<string, () => Promise<void>> = {
   async migrate() {
     const ran = await migrate(await owner())
     console.log(ran.length ? `Ran ${ran.join(', ')}.` : 'The database is up to date.')
+  },
+  async import() {
+    const folder = process.argv.slice(3).find((a) => !a.startsWith('--'))
+    if (!folder) throw new Error('Give the folder with the course:  npm run db:import -- deploy/content\nTo compare without writing, add  --check')
+    const only = process.argv.includes('--check')
+    // npm runs this from the project's folder; the path is meant from where the person is
+    const from = path.resolve(process.env.INIT_CWD ?? '.', folder)
+    console.log(`${only ? 'Comparing' : 'Importing'} ${from}\n`)
+    const report = await (only ? checkContent : importContent)(await owner(), from)
+    console.log(describe(report))
+    if (!only) console.log(report.written ? `\nDone: ${report.written} records added or updated.` : '\nThe database had it all already. Nothing was changed.')
+    if (report.differences.length) process.exitCode = 1
   },
   async 'test-people'() {
     await createTestPeople(await owner())

@@ -1,6 +1,6 @@
 # Database schema
 
-**Status**: design, loaded into PostgreSQL 17.12 on 2026-12-30 | **Exact SQL**: [schema.sql](../001-platform-baseline/schema.sql)
+**Status**: built in migrations `0001` to `0008` | **Exact SQL**: [schema.sql](../001-platform-baseline/schema.sql)
 
 Every table and column of the platform. Why it looks like this is in [data-modeling.md](./data-modeling.md), who may see each row is in [rls-policy.md](./rls-policy.md), and how it is created is in [migration.md](./migration.md).
 
@@ -271,6 +271,7 @@ A module and the draft being edited.
 
 - Check `modules_id_check`: `id ~ '^[a-z0-9][a-z0-9-]{1,47}$'`
 - Check `modules_minutes_check`: `minutes >= 0`
+- Check `modules_published_has_version`: `status <> 'published' OR live_version IS NOT NULL`
 - `id, live_version` → [module_versions](#module_versions) (`module_id, version`), checked at the end of the transaction
 - Index `modules_status_idx`: `(status)`
 
@@ -313,6 +314,7 @@ A field version of a module, for example healthcare.
 | `created_at` | timestamptz | Yes | `now()` |  |
 | `updated_at` | timestamptz | Yes | `now()` |  |
 
+- Check `editions_live_has_version`: `status <> 'live' OR live_version IS NOT NULL`
 - `id, live_version` → [edition_versions](#edition_versions) (`edition_id, version`), checked at the end of the transaction
 - Unique together: `module_id`, `sector`
 
@@ -322,7 +324,7 @@ Approved field versions. Never changed.
 
 | Column | Type | Required | Default | Notes |
 |---|---|---|---|---|
-| `edition_id` | text | Yes |  | **Key**. → [editions](#editions), deleted with it |
+| `edition_id` | text | Yes |  | **Key**. → [editions](#editions). An edition with approved versions cannot be deleted |
 | `version` | integer | Yes |  | **Key** |
 | `content` | jsonb | Yes |  |  |
 | `core_version` | integer | Yes |  | The module version it was approved against |
@@ -356,6 +358,7 @@ A goal project and the draft being edited.
 | `archived_at` | timestamptz |  |  |  |
 
 - Check `capstones_id_check`: `id ~ '^[a-z0-9][a-z0-9-]{1,47}$'`
+- Check `capstones_published_has_version`: `status <> 'published' OR live_version IS NOT NULL`
 - `id, live_version` → [capstone_versions](#capstone_versions) (`capstone_id, version`), checked at the end of the transaction
 
 ### capstone_versions

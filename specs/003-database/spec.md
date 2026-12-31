@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Draft
+**Status**: In progress. User Stories 1 and 2 are built; see [plan.md](./plan.md)
 
 **Builds on**: 002 and 004, which is built first and brings the eight sign-in tables
 
@@ -39,7 +39,7 @@ The operator imports all modules, versions, field versions and goal projects.
 
 **Acceptance Scenarios**:
 
-1. **Given** today's content, **When** the import runs, **Then** 10 modules, 45 versions, 15 field versions and 2 goal projects are present with the same identifiers and identical content.
+1. **Given** today's content, **When** the import runs, **Then** every module, version, field version and goal project is present with the same identifiers and identical content (on 2026-12-31: 10 modules, 55 versions, 15 field versions and 2 goal projects).
 2. **Given** an import that stops half-way, **When** it is run again, **Then** the result is complete, with no duplicates.
 3. **Given** one changed character in the source, **When** the comparison runs, **Then** it names the item that differs.
 
@@ -63,6 +63,9 @@ The project owner sees measurements before choosing a paid database size.
 - A content file is damaged: the import stops, names it and writes nothing.
 - Two copies of the import run at once: the second waits or stops.
 - A published version already exists with different content: the import refuses to overwrite it.
+- The content has grown since the last import: new versions are added beside the old ones.
+- The files are older than the database, or people have changed the item on the platform: the import refuses and names it.
+- This copy of the app is older than the content and does not know some parts of it: they are stored whole, and the report names them.
 
 ## Requirements *(mandatory)*
 
