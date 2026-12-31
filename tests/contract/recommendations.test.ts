@@ -19,8 +19,10 @@ describe('GET /api/recommendations', () => {
     const p = demoVisitor()
     await answer(p, nurse)
     const { modules, project, noProject } = await list(p)
-    expect(modules.slice(0, 2).map((m: { id: string }) => m.id)).toEqual([MODULE.prompts, MODULE.agents])
-    expect(modules[0]).toMatchObject({ lesson: 'Test a prompt and reduce made-up answers', started: false })
+    // Only the first is certain here: other tests publish copies of the agents module meanwhile, which suit this person just as
+    // well. The whole order is checked on the course alone, in packages/shared/src/needs.test.mjs
+    expect(modules[0]).toMatchObject({ id: MODULE.prompts, lesson: 'Test a prompt and reduce made-up answers', started: false })
+    for (const m of modules) expect(m.reasons.length).toBeGreaterThan(0)
     expect(modules.map((m: { id: string }) => m.id)).not.toContain(MODULE.claudeCode)
     // the only project is made for IT: say so instead of suggesting it
     expect([project, noProject]).toEqual([null, true])

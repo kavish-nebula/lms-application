@@ -16,6 +16,8 @@ export interface LearnerRecord {
   createdAt: string
   updatedAt: string
   profile: LearnerProfile | null
+  /** answered in the demo of the new sign-in: an account that takes this over is asked the first questions again */
+  demo?: true
   /** six-stage course player progress; absent on records made before it existed */
   courses?: Record<string, CourseProgress>
   /** module library progress, by module id */

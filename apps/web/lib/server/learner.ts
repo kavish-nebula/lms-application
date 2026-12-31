@@ -6,6 +6,7 @@ import type { LearnerProfile } from '@knowlab/shared/learner-types'
 import { ApiError } from './errors'
 import { validLearnerId } from './store'
 import { currentSession, hasAccount, inDemo } from './accounts'
+import { askWho, backendUrl, SESSION_COOKIE } from './backend'
 
 /* ───────── Who is this learner? ─────────
    Someone who is signed in learns under their account's id. A visitor on the
@@ -14,11 +15,18 @@ import { currentSession, hasAccount, inDemo } from './accounts'
    in, rather than working on into a record they will never see again. */
 
 const COOKIE = 'nkl_lid'
+const ENDED = 'Your session has ended. Sign in again to carry on. What you did before is saved.'
 
 /** The learner id from the cookie; creates one (and sets the cookie) when asked to. */
 export async function learnerId(create: true): Promise<string>
 export async function learnerId(create?: false): Promise<string | null>
 export async function learnerId(create = false): Promise<string | null> {
+  if (backendUrl()) {
+    // only the backend says whose record this is: a cookie of the old demo opens nothing here
+    const { learnerId } = await askWho((await cookies()).get(SESSION_COOKIE)?.value)
+    if (!learnerId && create) throw new ApiError(ENDED, 401)
+    return learnerId
+  }
   // a signed-in person's progress lives with their account
   const session = await currentSession()
   if (session) return session.learnerId
@@ -27,7 +35,7 @@ export async function learnerId(create = false): Promise<string | null> {
   // an id that became someone's account opens only with their sign-in
   if (validLearnerId(id) && !(await hasAccount(id))) return id
   if (!create) return null
-  if (!(await inDemo())) throw new ApiError('Your session has ended. Sign in again to carry on. What you did before is saved.', 401)
+  if (!(await inDemo())) throw new ApiError(ENDED, 401)
   const fresh = crypto.randomUUID()
   jar.set(COOKIE, fresh, {
     httpOnly: true,

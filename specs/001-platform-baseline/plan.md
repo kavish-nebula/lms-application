@@ -28,7 +28,7 @@ This plan covers the whole platform. It is delivered as eleven features, 002 to 
 
 **Constraints**: answer keys never reach the browser early; no personal details to the AI; works without the AI or email service; WCAG 2.2 AA; about $70 a month for the first 1,000 learners
 
-**Scale/Scope**: 10,000 learners, 500 active at once; 108 API operations (48 exist today); 39 tables; about 30 screens
+**Scale/Scope**: 10,000 learners, 500 active at once; 106 API operations (48 exist today); 39 tables; about 30 screens
 
 ## Constitution Check
 

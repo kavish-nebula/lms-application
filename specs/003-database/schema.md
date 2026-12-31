@@ -20,11 +20,11 @@ The tables below were read from the test database, not typed by hand. If this fi
 | Group | Migration | Tables |
 |---|---|---|
 | Sign-in | `0001` | [users](#users), [login_codes](#login_codes), [user_roles](#user_roles), [request_limits](#request_limits), [learners](#learners), [sessions](#sessions), [audit_log](#audit_log), [email_log](#email_log) |
-| Organisations and staff security | `0002` | [organisations](#organisations), [memberships](#memberships), [invitations](#invitations), [second_steps](#second_steps) |
-| Content | `0003` | [modules](#modules), [module_versions](#module_versions), [editions](#editions), [edition_versions](#edition_versions), [capstones](#capstones), [capstone_versions](#capstone_versions), [review_comments](#review_comments), [content_history](#content_history), [media_assets](#media_assets), [media_uses](#media_uses) |
-| Learning | `0004` | [learner_profiles](#learner_profiles), [learning_paths](#learning_paths), [path_modules](#path_modules), [module_progress](#module_progress), [quiz_attempts](#quiz_attempts), [review_progress](#review_progress), [preview_progress](#preview_progress) |
-| Projects | `0005` | [files](#files), [submissions](#submissions), [submission_attempts](#submission_attempts), [submission_reviews](#submission_reviews), [certificates](#certificates) |
-| Reports and background work | `0006` | [learning_events](#learning_events), [event_totals](#event_totals), [report_cache](#report_cache), [jobs](#jobs), [notifications](#notifications) |
+| Organisations and staff security | `0003` | [organisations](#organisations), [memberships](#memberships), [invitations](#invitations), [second_steps](#second_steps) |
+| Content | `0004` | [modules](#modules), [module_versions](#module_versions), [editions](#editions), [edition_versions](#edition_versions), [capstones](#capstones), [capstone_versions](#capstone_versions), [review_comments](#review_comments), [content_history](#content_history), [media_assets](#media_assets), [media_uses](#media_uses) |
+| Learning | `0005` | [learner_profiles](#learner_profiles), [learning_paths](#learning_paths), [path_modules](#path_modules), [module_progress](#module_progress), [quiz_attempts](#quiz_attempts), [review_progress](#review_progress), [preview_progress](#preview_progress) |
+| Projects | `0006` | [files](#files), [submissions](#submissions), [submission_attempts](#submission_attempts), [submission_reviews](#submission_reviews), [certificates](#certificates) |
+| Reports and background work | `0007` | [learning_events](#learning_events), [event_totals](#event_totals), [report_cache](#report_cache), [jobs](#jobs), [notifications](#notifications) |
 
 ## Sign-in
 
@@ -36,7 +36,6 @@ One person with an account.
 |---|---|---|---|---|
 | `id` | uuid | Yes |  | **Key** |
 | `email` | text |  |  |  |
-| `google_id` | text |  |  | Unique |
 | `name` | text | Yes | `''` |  |
 | `status` | text | Yes | `'active'` | One of `active`, `suspended`, `deleted` |
 | `email_prefs` | jsonb | Yes | `'{}'` | Optional email kinds switched off |

@@ -5,7 +5,7 @@ import pg from 'pg'
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { disagreement, type Method } from '../../../tests/contract/contract.ts'
 import { startDatabase, type TestDatabase } from '../../../tests/database.ts'
-import { fakeGoogle, fakeResend } from './stand-ins.ts'
+import { fakeResend } from './stand-ins.ts'
 
 /* Every way of signing in, tried over HTTP against the real backend and a real PostgreSQL. */
 
@@ -16,17 +16,16 @@ const OLD_SECRET = randomBytes(32).toString('hex')
 let db: TestDatabase
 let sql: pg.Client
 let resend: Awaited<ReturnType<typeof fakeResend>>
-let google: Awaited<ReturnType<typeof fakeGoogle>>
 let app: NestExpressApplication
 let base = ''
 let logged = ''
 const secrets = new Set<string>()
 
 beforeAll(async () => {
-  ;[db, resend, google] = await Promise.all([startDatabase(), fakeResend(), fakeGoogle('client', 'client-secret')])
+  ;[db, resend] = await Promise.all([startDatabase(), fakeResend()])
   sql = new pg.Client({ connectionString: db.admin })
   await sql.connect()
-  Object.assign(process.env, db.env, { DATABASE_OWNER_URL: '', JWT_SECRET, JWT_SECRET_OLD: OLD_SECRET, CODE_SECRET: randomBytes(32).toString('hex'), PUBLIC_URL: SITE, MAIL_MODE: 'resend', RESEND_API_KEY: 'key', MAIL_FROM: 'KnowLab <hello@example.test>', RESEND_TEST_URL: resend.url, GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'client-secret', GOOGLE_TEST_URL: google.url })
+  Object.assign(process.env, db.env, { DATABASE_OWNER_URL: '', JWT_SECRET, JWT_SECRET_OLD: OLD_SECRET, CODE_SECRET: randomBytes(32).toString('hex'), PUBLIC_URL: SITE, MAIL_MODE: 'resend', RESEND_API_KEY: 'key', MAIL_FROM: 'KnowLab <hello@example.test>', RESEND_TEST_URL: resend.url })
   // everything the backend writes, to prove at the end that no code or cookie is in it
   for (const out of [process.stdout, process.stderr]) vi.spyOn(out, 'write').mockImplementation((s) => ((logged += String(s)), true))
   const { createApp } = (await import('../dist/app.js' as string)) as typeof import('../src/app.ts')
@@ -39,12 +38,10 @@ afterAll(async () => {
   await app?.close()
   await sql?.end()
   resend?.stop()
-  google?.stop()
   await db?.stop()
 })
 beforeEach(async () => {
   resend.mode = 'ok'
-  google.bend = {}
   // limits for each network address have a test of their own
   await sql.query('delete from request_limits')
 })
@@ -64,7 +61,6 @@ interface Answer {
   to?: string
   user?: { name: string; email: string; role: string } | null
   demo?: boolean
-  google?: boolean
   sessions?: { id: string; device: string; current: boolean }[]
 }
 
@@ -122,16 +118,6 @@ class Browser {
     b.jar = new Map(this.jar)
     b.net = this.net
     return b
-  }
-  /** To Google and back. Gives the address the browser ends at. */
-  async viaGoogle(from = '', change?: (back: URL) => void) {
-    const start = await this.raw('GET', `/api/auth/google?from=${encodeURIComponent(from)}`)
-    const there = await fetch(start.headers.get('location')!, { redirect: 'manual' })
-    const back = new URL(there.headers.get('location')!)
-    change?.(back)
-    const end = await this.raw('GET', back.pathname + back.search)
-    expect(end.status).toBe(302)
-    return end.headers.get('location')!.replace(SITE, '')
   }
 }
 const one = async (text: string, ...values: unknown[]) => (await sql.query(text, values)).rows[0]
@@ -288,7 +274,7 @@ describe('an emailed code', () => {
       expect((await owner.ask(email)).status).toBe(200)
       expect((await owner.type(email, lastCode(email))).status).toBe(200)
     })
-    test('all strangers together reach a ceiling, but a browser that signed in before does not', async () => {
+    test('all strangers together reach a ceiling, but the browser that signed in last does not', async () => {
       const owner = at('203.0.113.1')
       const email = await owner.signIn()
       await owner.call('DELETE', '/api/auth')
@@ -299,7 +285,7 @@ describe('an emailed code', () => {
       await late.ask(email)
       const code = lastCode(email)
       for (const s of strangers) await annoy(s, email)
-      expect(await at('203.0.113.5').ask(email)).toMatchObject({ status: 429, error: expect.stringContaining('a browser you have signed in with before') })
+      expect(await at('203.0.113.5').ask(email)).toMatchObject({ status: 429, error: expect.stringContaining('the browser you signed in with last') })
       // making the tries older made this code older too
       await sql.query(`update login_codes set expires_at = now() + interval '5 minutes' where email = $1`, [email])
       expect((await late.type(email, code)).status).toBe(429)
@@ -323,6 +309,46 @@ describe('an emailed code', () => {
       // signed in as one person, it is a stranger to the next
       expect((await b.ask(other)).status).toBe(429)
       expect(Buffer.from(b.jar.get('nkl_device')!.split('.')[1], 'base64url').toString()).not.toContain(email.split('@')[0])
+    })
+    describe('nor guessed by somebody who had the inbox before and collected browsers', () => {
+      /** Four browsers of the person before, then the one of the person who has the inbox now. */
+      const handedOver = async () => {
+        const email = newEmail()
+        const before = [21, 22, 23, 24].map((n) => at(`203.0.113.${n}`))
+        for (const b of before) await b.signIn(email)
+        const owner = at('203.0.113.30')
+        await owner.signIn(email)
+        await owner.call('DELETE', '/api/auth')
+        await later(email, 61)
+        return { email, before, owner }
+      }
+      test('their browsers share one limit for wrong codes, and the last browser that signed in keeps its own', async () => {
+        const { email, before, owner } = await handedOver()
+        // the fourth has a good code in hand when the limit is reached
+        const late = before[3]
+        await late.ask(email)
+        const code = lastCode(email)
+        for (const b of before.slice(0, 3)) await annoy(b, email)
+        await sql.query(`update login_codes set expires_at = now() + interval '5 minutes' where email = $1`, [email])
+        expect((await late.type(email, code)).status).toBe(429)
+        expect((await late.ask(email)).status).toBe(429)
+
+        expect((await owner.ask(email)).status).toBe(200)
+        expect((await owner.type(email, lastCode(email))).status).toBe(200)
+        // and a new browser is not held up by them either
+        await later(email, 2)
+        expect((await at('203.0.113.31').ask(email)).status).toBe(200)
+      })
+      test('their browsers share one limit for sent codes', async () => {
+        const { email, before, owner } = await handedOver()
+        const answers: number[] = []
+        for (let round = 0; round < 4; round++) {
+          for (const b of before) answers.push((await b.ask(email)).status)
+          await later(email, 2)
+        }
+        expect(answers.filter((s) => s === 200)).toHaveLength(15)
+        expect((await owner.ask(email)).status).toBe(200)
+      })
     })
     test('a forged or borrowed token is not believed', async () => {
       const [known, email] = [new Browser(), newEmail()]
@@ -414,7 +440,7 @@ describe('email', () => {
     resend.mode = mode
     const email = newEmail()
     const started = Date.now()
-    expect(await new Browser().ask(email)).toMatchObject({ status: 503, error: expect.stringContaining('use Google') })
+    expect(await new Browser().ask(email)).toMatchObject({ status: 503, error: expect.stringContaining('try again') })
     expect(Date.now() - started).toBeLessThan(6_500)
     expect(await one('select cancelled_at is not null as cancelled from login_codes where email = $1', email)).toEqual({ cancelled: true })
     expect(await one('select status, error from email_log where to_email = $1', email)).toMatchObject({ status: 'failed', error: expect.not.stringContaining(email) })
@@ -481,7 +507,7 @@ describe('a session', () => {
       'signed with an unknown key': await token({ sid }, { kid: 'nobody', secret: 'x'.repeat(40) }),
       'of another algorithm': await token({ sid }, { kid, alg: 'HS512' }),
       'of no algorithm': new UnsecuredJWT({ sid }).setIssuer('nebula-knowlab').setAudience('session').setIssuedAt().setExpirationTime('1h').encode(),
-      'made for the trip to Google': await token({ sid }, { kid, aud: 'google' }),
+      'made to remember a browser': await token({ sid }, { kid, aud: 'device' }),
       'from another issuer': await token({ sid }, { kid, iss: 'someone' }),
       'for a session that does not exist': await token({ sid: crypto.randomUUID() }, { kid }),
       'without a session': await token({}, { kid }),
@@ -561,186 +587,11 @@ describe('the demo', () => {
   })
 })
 
-describe('Google', () => {
-  const person = (over: Partial<typeof google.person> = {}) => (google.person = { sub: randomBytes(6).toString('hex'), email: newEmail(), email_verified: true, name: 'Gita Rao', hd: 'example.test', ...over })
-
-  test('makes an account with the name Google gives', async () => {
-    const { email } = person()
-    const b = new Browser()
-    expect((await b.call('GET', '/api/auth')).google).toBe(true)
-    expect(await b.viaGoogle('/path')).toBe('/path')
-    expect(await b.who()).toEqual({ name: 'Gita Rao', email, role: 'learner' })
-    expect(b.jar.has('nkl_google')).toBe(false)
-  })
-  test('without a name goes to the page that asks for one', async () => {
-    person({ name: '' })
-    const b = new Browser()
-    expect(await b.viaGoogle('/path')).toBe('/login?from=%2Fpath')
-    expect((await b.who())!.name).toBe('')
-  })
-  test('reaches the account that has the same email, and keeps it when the Google email changes', async () => {
-    const email = await new Browser().signIn()
-    person({ email: email.toUpperCase() })
-    const b = new Browser()
-    await b.viaGoogle()
-    expect(await b.who()).toMatchObject({ email, name: 'Sam' })
-    google.person.email = newEmail()
-    const again = new Browser()
-    await again.viaGoogle()
-    expect(await again.who()).toMatchObject({ email })
-  })
-  test('keeps the demo’s progress at sign-up', async () => {
-    person()
-    const b = new Browser()
-    await b.call('POST', '/api/auth/demo')
-    const { learner_id } = await one('select learner_id from sessions where id = $1', b.sid)
-    await b.viaGoogle()
-    expect((await one('select learner_id from sessions where id = $1', b.sid)).learner_id).toBe(learner_id)
-  })
-  test('works for one new person on two devices at the same moment', async () => {
-    const { email } = person()
-    const [a, b] = [new Browser(), new Browser()]
-    expect(await Promise.all([a.viaGoogle(), b.viaGoogle()])).toEqual(['/', '/'])
-    expect([(await a.who())?.email, (await b.who())?.email]).toEqual([email, email])
-  })
-  test('of the old address is cut off when the email changes, and joins again under the new one', async () => {
-    const old = person()
-    const b = new Browser()
-    await b.viaGoogle()
-    const next = newEmail()
-    await b.call('POST', '/api/account/email', { email: next })
-    expect((await b.call('POST', '/api/account/email/verify', { code: lastCode(next) })).status).toBe(200)
-    google.person = old
-    const stranger = new Browser()
-    await stranger.viaGoogle()
-    expect((await stranger.who())?.email).toBe(old.email)
-    person({ email: next })
-    const again = new Browser()
-    await again.viaGoogle()
-    expect((await again.who())?.email).toBe(next)
-  })
-  test('sends people back to the login page when something of ours fails', async () => {
-    person()
-    await sql.query('alter table users rename to users_away')
-    try {
-      expect(await new Browser().viaGoogle('/path')).toBe('/login?error=google-failed&from=%2Fpath')
-    } finally {
-      await sql.query('alter table users_away rename to users')
-    }
-  })
-  describe('for an address that Google does not run', () => {
-    // a company that left Google, or another email service: Google knows who had the address once, not who has it now
-    test('needs a code once, and then joins the account', async () => {
-      const email = await new Browser().signIn()
-      person({ email, hd: undefined })
-      const b = new Browser()
-      expect(await b.viaGoogle('/path')).toBe('/login?from=%2Fpath')
-      expect(await b.call('GET', '/api/auth')).toMatchObject({ user: null, googleEmail: email })
-      expect(await one('select google_id from users where email = $1', email)).toEqual({ google_id: null })
-      await later(email, 2)
-      await b.ask(email)
-      expect(await b.type(email, lastCode(email), '/path')).toEqual({ status: 200, next: 'done', to: '/path' })
-      expect(b.jar.has('nkl_join')).toBe(false)
-      const next = new Browser()
-      expect(await next.viaGoogle()).toBe('/')
-      expect((await next.who())!.email).toBe(email)
-    })
-    test('makes no new account before the code, so nobody can wait there for its next owner', async () => {
-      const { email } = person({ hd: undefined })
-      const b = new Browser()
-      expect(await b.viaGoogle()).toBe('/login')
-      expect(await b.who()).toBeNull()
-      expect(await one('select count(*)::int n from users where email = $1', email)).toEqual({ n: 0 })
-      await b.signIn(email)
-      expect(await b.call('GET', '/api/account')).toMatchObject({ email, google: true })
-    })
-    test('joins nothing when the code was for another address', async () => {
-      const { email } = person({ hd: undefined })
-      const b = new Browser()
-      await b.viaGoogle()
-      await b.signIn()
-      expect(await b.call('GET', '/api/account')).toMatchObject({ google: false })
-      expect(b.jar.has('nkl_join')).toBe(false)
-      expect(await one('select count(*)::int n from users where email = $1', email)).toEqual({ n: 0 })
-    })
-    test('does not replace a Google account that is joined already', async () => {
-      const { email } = person()
-      await new Browser().viaGoogle()
-      person({ email, hd: undefined })
-      expect(await new Browser().viaGoogle()).toBe('/login?error=google-other')
-    })
-    test.each([
-      ['sam@gmail.com', undefined, true],
-      ['sam@corp.test', 'corp.test', true],
-      ['sam@corp.test', 'CORP.test', true],
-      ['sam@corp.test', 'other.test', false],
-      ['sam@evilcorp.test', 'corp.test', false],
-      ['sam@corp.test', '', false],
-      ['sam@gmail.com.evil.test', undefined, false],
-    ])('is that for %s, when Google names the company %s: enough is %s', async (address, hd, enough) => {
-      const email = `${randomBytes(4).toString('hex')}${address}`
-      person({ email, hd })
-      const b = new Browser()
-      await b.viaGoogle()
-      expect(!!(await b.who())).toBe(enough)
-    })
-  })
-  test('is refused when Google has not confirmed the email', async () => {
-    for (const email_verified of [false, 'true', undefined]) {
-      person({ email_verified })
-      const b = new Browser()
-      expect(await b.viaGoogle()).toBe('/login?error=google-unconfirmed')
-      expect(await b.who()).toBeNull()
-    }
-  })
-  test('is refused when the account is joined to another Google account, or suspended', async () => {
-    const { email } = person()
-    await new Browser().viaGoogle()
-    person({ email })
-    expect(await new Browser().viaGoogle()).toBe('/login?error=google-other')
-    person()
-    await new Browser().viaGoogle()
-    await sql.query(`update users set status = 'suspended' where email = $1`, [google.person.email])
-    expect(await new Browser().viaGoogle()).toBe('/login?error=suspended')
-  })
-  test('says so plainly when the person cancels', async () => {
-    const cancel = (u: URL) => (u.searchParams.delete('code'), u.searchParams.set('error', 'access_denied'))
-    expect(await new Browser().viaGoogle('/path', cancel)).toBe('/login?error=google-cancelled&from=%2Fpath')
-  })
-  test('sends people back to the login page, not to an error, after too many tries', async () => {
-    const b = new Browser()
-    const go = async () => (await b.raw('GET', '/api/auth/google', undefined, { 'x-forwarded-for': '203.0.113.50' })).headers.get('location')
-    for (let i = 0; i < 60; i++) await go()
-    expect(await go()).toBe(`${SITE}/login?error=too-many`)
-  })
-  test('is refused for an answer that is not to our question', async () => {
-    person()
-    expect(await new Browser().viaGoogle('', (u) => u.searchParams.set('state', 'other'))).toBe('/login?error=google-failed')
-    expect(await new Browser().viaGoogle('', (u) => u.searchParams.set('code', 'made-up'))).toBe('/login?error=google-failed')
-    // somebody else's way back, opened in this browser
-    const res = await new Browser().raw('GET', '/api/auth/google/callback?code=x&state=y')
-    expect(res.headers.get('location')).toBe(`${SITE}/login?error=google-failed`)
-  })
-  test.each([
-    ['another nonce', { nonce: 'x' }],
-    ['another app’s number', { aud: 'someone-else' }],
-    ['another issuer', { iss: 'https://evil.example' }],
-    ['a time that is past', { exp: 1_000 }],
-    ['another key', { key: 'stranger' as const }],
-  ])('is refused for an ID token with %s', async (_what, bend) => {
-    person()
-    google.bend = bend
-    const b = new Browser()
-    expect(await b.viaGoogle()).toBe('/login?error=google-failed')
-    expect(await b.who()).toBeNull()
-  })
-})
-
 describe('my account', () => {
   test('shows and changes the name and the email choices', async () => {
     const b = new Browser()
     const email = await b.signIn()
-    expect(await b.call('GET', '/api/account')).toEqual({ status: 200, name: 'Sam', email, google: false, roles: [], emailPrefs: {} })
+    expect(await b.call('GET', '/api/account')).toEqual({ status: 200, name: 'Sam', email, roles: [], emailPrefs: {} })
     expect((await b.call('PATCH', '/api/account', { name: 'Zoë O’Neil', emailPrefs: { reminders: false } })).status).toBe(200)
     expect(await b.call('GET', '/api/account')).toMatchObject({ name: 'Zoë O’Neil', emailPrefs: { reminders: false } })
     expect(await b.call('PATCH', '/api/account', { name: '!' })).toEqual({ status: 400, error: 'Enter your name.' })
@@ -828,7 +679,7 @@ describe('the backend', () => {
     const { readSettings } = (await import('../dist/core/settings.js' as string)) as typeof import('../src/core/settings.ts')
     const good = { ...db.env, NODE_ENV: 'production', JWT_SECRET, CODE_SECRET: JWT_SECRET, PUBLIC_URL: 'https://learn.example.com', MAIL_MODE: 'resend', RESEND_API_KEY: 'k', MAIL_FROM: 'a@b.cd' }
     expect(readSettings(good).production).toBe(true)
-    for (const [change, says] of [[{ MAIL_MODE: 'terminal' }, 'never printed'], [{ JWT_SECRET: '' }, 'JWT_SECRET must be set'], [{ JWT_SECRET: 'short' }, '32 characters'], [{ PUBLIC_URL: 'http://learn.example.com' }, 'https'], [{ DATABASE_AUTH_URL: '' }, 'DATABASE_AUTH_URL'], [{ GOOGLE_CLIENT_ID: 'x' }, 'go together'], [{ RESEND_TEST_URL: 'http://localhost' }, 'tests only']] as const) expect(() => readSettings({ ...good, ...change }), says).toThrow(says)
+    for (const [change, says] of [[{ MAIL_MODE: 'terminal' }, 'never printed'], [{ JWT_SECRET: '' }, 'JWT_SECRET must be set'], [{ JWT_SECRET: 'short' }, '32 characters'], [{ PUBLIC_URL: 'http://learn.example.com' }, 'https'], [{ DATABASE_AUTH_URL: '' }, 'DATABASE_AUTH_URL'], [{ RESEND_TEST_URL: 'http://localhost' }, 'tests only']] as const) expect(() => readSettings({ ...good, ...change }), says).toThrow(says)
     // it says which setting, never what is in it
     expect(() => readSettings({ ...good, JWT_SECRET: 'hunter2' })).not.toThrow('hunter2')
     expect(readSettings({}).missing).toHaveLength(4)

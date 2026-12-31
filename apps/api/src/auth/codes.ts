@@ -3,7 +3,7 @@ import { BadRequestException, Inject, Injectable, ServiceUnavailableException } 
 import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
 import type { Request, Response } from 'express'
 import type { Tx } from '@knowlab/db/client'
-import { loginCodes, requestLimits } from '@knowlab/db/schema'
+import { loginCodes, requestLimits, sessions, users } from '@knowlab/db/schema'
 import { CODE_COOKIE, DEVICE_COOKIE, readCookie, setCookie } from '../core/cookies.ts'
 import { Databases } from '../core/databases.ts'
 import { Limits, network, tooMany } from '../core/limits.ts'
@@ -20,8 +20,10 @@ const PAUSED = 'Too many wrong codes for this email.'
 const MANY = 'That is a lot of codes for one email.'
 
 /* How much is allowed for one email in an hour. A stranger who knows an email must not be able to use up its owner's tries,
-   and nobody may have enough tries to guess a code. So a browser that has signed in with this email before counts by itself.
-   All others count for each network, and together they have a ceiling. */
+   and nobody may have enough tries to guess a code. So the browser that signed in with this email last counts by itself: only
+   somebody who can read the inbox can become that one. Browsers that signed in earlier count each, and together they have a
+   ceiling, because somebody who had the inbox before may have collected many. All others count for each network, and together
+   they have a ceiling of their own. */
 const OWN = { mail: 5, wrong: 10 }
 const TOGETHER = { mail: 15, wrong: 30 }
 type Counted = keyof typeof OWN
@@ -46,15 +48,10 @@ export class Codes {
     this.tokens = tokens
   }
 
-  /** Points to Google only where that helps: when it is switched on, and the person is signing in. */
-  private orGoogle(sentence: string, purpose: Purpose) {
-    return `${sentence}${purpose === 'sign_in' && this.settings.GOOGLE_CLIENT_ID ? ', or use Google' : ''}.`
-  }
-
   /** What somebody who is held up can still do. The same words for every email, so they do not show who has an account. */
   private held(sentence: string, purpose: Purpose) {
     if (purpose === 'change_email') return `${sentence} Wait an hour and try again.`
-    return `${sentence} Wait an hour, or use a browser you have signed in with before${this.settings.GOOGLE_CLIENT_ID ? ', or use Google' : ''}.`
+    return `${sentence} Wait an hour, or use the browser you signed in with last.`
   }
 
   private scramble(...parts: string[]) {
@@ -68,11 +65,11 @@ export class Codes {
     const code = String(randomInt(1_000_000)).padStart(6, '0')
     const browser = randomBytes(32).toString('base64url')
     const old = readCookie(req, CODE_COOKIE)
-    const counters = await this.counters(req, email)
 
     const expiresAt = await this.databases.auth.transaction(async (tx) => {
       // requests for one email take turns, so two at once cannot both slip under a limit
       await this.lock(tx, email)
+      const counters = await this.counters(tx, req, email)
       if (await this.over(tx, 'wrong', counters)) throw tooMany(this.held(PAUSED, purpose))
       if (await this.over(tx, 'mail', counters)) throw tooMany(this.held(MANY, purpose))
       if (await this.over(tx, 'mail', [{ ...counters[0], max: { ...OWN, mail: 1 } }], 1)) throw tooMany('We sent a code less than a minute ago. Check your email, or wait a minute for a new one.')
@@ -89,7 +86,7 @@ export class Codes {
     if (!(await this.mailer.send(id, email, purpose === 'sign_in' ? 'code' : 'change-email-code', codeMessage(purpose, code), userId))) {
       // it may still arrive late, and must not work then
       await this.databases.auth.update(loginCodes).set({ cancelledAt: sql`now()` }).where(eq(loginCodes.id, id))
-      throw new ServiceUnavailableException(this.orGoogle('We could not send the email just now. Wait a minute and try again', purpose))
+      throw new ServiceUnavailableException('We could not send the email just now. Wait a minute and try again.')
     }
     setCookie(res, CODE_COOKIE, browser, expiresAt)
   }
@@ -123,7 +120,7 @@ export class Codes {
       await this.lock(tx, found.email)
       const [row] = await tx.select().from(loginCodes).where(and(eq(loginCodes.id, found.id), ...live)).for('update')
       if (!row) return { refused: WRONG }
-      const counters = await this.counters(req, row.email)
+      const counters = await this.counters(tx, req, row.email)
       if (await this.over(tx, 'wrong', counters)) return { tired: true }
       if (!timingSafeEqual(Buffer.from(this.scramble('code', row.id, code)), Buffer.from(row.codeHash))) {
         const tries = row.wrongTries + 1
@@ -144,17 +141,21 @@ export class Codes {
     return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`code|${email}`}, 0))`)
   }
 
-  /** Remembers that this browser has signed in with this email, so strangers cannot use up its tries. */
-  async remember(res: Response, email: string) {
+  /** Remembers that this browser has signed in with this email, and in which session, so strangers cannot use up its tries. */
+  async remember(res: Response, email: string, sessionId: string) {
     const expires = new Date(Date.now() + 180 * 86_400_000)
-    setCookie(res, DEVICE_COOKIE, await this.tokens.sign('device', { for: this.scramble('email', email), id: crypto.randomUUID() }, expires), expires, '/api')
+    setCookie(res, DEVICE_COOKIE, await this.tokens.sign('device', { for: this.scramble('email', email), id: sessionId }, expires), expires, '/api')
   }
 
   /** Where this try is counted; the first is the asker's own. Neither the email nor the network address can be read from it. */
-  private async counters(req: Request, email: string): Promise<Counter[]> {
+  private async counters(tx: Tx, req: Request, email: string): Promise<Counter[]> {
     const whose = this.scramble('email', email)
     const device = await this.tokens.read('device', readCookie(req, DEVICE_COOKIE))
-    if (device?.for === whose && typeof device.id === 'string') return [{ who: `device:${this.scramble('device', device.id, email)}`, max: OWN }]
+    if (device?.for === whose && typeof device.id === 'string') {
+      const own = { who: `device:${this.scramble('device', device.id, email)}`, max: OWN }
+      const [last] = await tx.select({ id: sessions.id }).from(sessions).innerJoin(users, eq(users.id, sessions.userId)).where(eq(users.email, email)).orderBy(desc(sessions.createdAt)).limit(1)
+      return last?.id === device.id ? [own] : [own, { who: `known:${whose}`, max: TOGETHER }]
+    }
     return [
       { who: `network:${this.scramble('network', network(req.ip), email)}`, max: OWN },
       { who: `email:${whose}`, max: TOGETHER },

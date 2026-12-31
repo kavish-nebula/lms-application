@@ -4,7 +4,7 @@ Each entry records a technical choice, why it was made, and what was set aside. 
 
 Prices are list prices seen in December 2026 in US dollars, before tax, and must be checked on each provider's own page before each stage starts.
 
-**Changed on 2026-12-30:** the owner moved the platform from Google Cloud to one server with open-source tools, keeping Google for Gemini and the optional Google sign-in. R-04, R-07, R-16, R-18, R-21, R-23, R-24, R-25 and R-27 were rewritten, and R-29 is new.
+**Changed on 2026-12-30:** the owner moved the platform from Google Cloud to one server with open-source tools, keeping Google only for Gemini. R-04, R-07, R-16, R-18, R-21, R-23, R-24, R-25 and R-27 were rewritten, and R-29 is new.
 
 ## 1. Overall shape
 
@@ -74,9 +74,10 @@ Prices are list prices seen in December 2026 in US dollars, before tax, and must
 - **Set aside:** a JWT without a session record (cannot be cancelled); a short JWT with a refresh token (a suspended person keeps access until it runs out); a random cookie value without JWT (equally safe and simpler, and what OWASP prefers for ordinary web apps; the owner chose JWT); a hosted identity service (adds little while codes and sessions are ours).
 - **Demo visitors** get a real session row with a learner and no user, lasting 7 days. The `nkl_lid` and `nkl_demo` cookies are retired, which closes today's gap where any well-formed learner number in a cookie is accepted.
 
-### R-13 Google sign-in and the staff second step
-- **Decision:** Google sign-in uses OpenID Connect (authorisation code with PKCE) and joins an account only when Google reports the email as verified. Staff confirm a time-based code from an authenticator app (RFC 6238); the secret is stored encrypted, with ten one-time recovery codes stored as hashes.
+### R-13 The staff second step
+- **Decision:** staff confirm a time-based code from an authenticator app (RFC 6238); the secret is stored encrypted, with ten one-time recovery codes stored as hashes.
 - **Why:** emailed codes alone are not accepted as strong sign-in for privileged accounts (NIST SP 800-63B).
+- **Set aside:** signing in with a Google account. It was built and taken out again on 2026-12-31 (owner decision): the emailed code and the demo are enough.
 
 ### R-14 Roles checked in one place
 - **Decision:** a global guard resolves the session; a roles guard reads the permission each route declares; an organisation-scope service is the only code allowed to query another person's learning, and every manager route goes through it. Automated tests call every route as every role.

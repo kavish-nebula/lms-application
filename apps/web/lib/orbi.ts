@@ -10,6 +10,10 @@ export type Mood = 'idle' | 'happy' | 'think'
 const BLOCKERS =
   '.ocard, .tchip, .btn, .need-row, .reco a, input, .fld, .panel, .count, .ctx, .qfoot, .needs-done, h2, .sub, .week, .eyebrow, .ccard, .ptile, .csearch'
 
+// In a lesson the page is mostly text, so there only the things to press or fill in count, and the reply to an answer.
+const LESSON = '.mx .cx-content'
+const LESSON_BLOCKERS = '.cx-fb, .cx-btn, .cx-link, .cx-opt, input, textarea, select'
+
 /**
  * Orbi, the hover-bot guide. The DOM nodes are rendered by React components
  * that register themselves through the setters below; the behaviour (moods,
@@ -105,9 +109,10 @@ class OrbiController {
     const a = { l: nl.left + bubble.offsetLeft, t: nl.top + bubble.offsetTop, r: 0, b: 0 }
     a.r = a.l + bubble.offsetWidth
     a.b = a.t + bubble.offsetHeight
-    const scr = $('.screen.active')
+    const lesson = $(LESSON)
+    const scr = lesson ?? $('.screen.active')
     if (!scr) return false
-    return $$(BLOCKERS, scr).some((el) => {
+    return $$(lesson ? LESSON_BLOCKERS : BLOCKERS, scr).some((el) => {
       const r = el.getBoundingClientRect()
       return r.width > 0 && r.right > a.l + 2 && r.left < a.r - 2 && r.bottom > a.t + 2 && r.top < a.b - 2
     })
@@ -146,7 +151,8 @@ class OrbiController {
       }, 900)
       return
     }
-    this.opened = byUser
+    // in a lesson a tap anywhere else closes any line
+    this.opened = byUser || !!$(LESSON)
     nova.classList.remove('unread')
     bubble.classList.add('show')
     this.hideTimer = setTimeout(() => this.hideBubble(false), Math.max(5000, html.length * 55))

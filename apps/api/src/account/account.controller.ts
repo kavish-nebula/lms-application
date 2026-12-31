@@ -37,8 +37,8 @@ export class AccountController {
   @ApiOperation({ operationId: 'getAccount' })
   async show(@Account() me: AccountSession) {
     const [row] = await this.sessions.run(me, (tx) => tx.select({ emailPrefs: users.emailPrefs }).from(users).where(eq(users.id, me.person.id)))
-    const { name, email, google, roles } = me.person
-    return { name, email, google, roles, emailPrefs: row.emailPrefs }
+    const { name, email, roles } = me.person
+    return { name, email, roles, emailPrefs: row.emailPrefs }
   }
 
   @Patch()
@@ -66,9 +66,7 @@ export class AccountController {
       .check(req, 'change_email', { userId: me.person.id }, body.code, async (tx, confirmed) => {
         if ((await tx.select({ id: users.id }).from(users).where(eq(users.email, confirmed))).length) return null
         const [before] = await tx.select({ email: users.email }).from(users).where(eq(users.id, me.person.id)).for('update')
-        // Google was joined through the old address, and whoever has that may still have the Google account. It joins again by
-        // itself when somebody signs in with Google under the new address
-        await tx.update(users).set({ email: confirmed, googleId: null }).where(eq(users.id, me.person.id))
+        await tx.update(users).set({ email: confirmed }).where(eq(users.id, me.person.id))
         // people change their email when somebody else may be in: only the browser that typed the code stays signed in
         await tx.update(sessionsTable).set({ revokedAt: sql`now()` }).where(and(eq(sessionsTable.userId, me.person.id), ne(sessionsTable.id, me.id), isNull(sessionsTable.revokedAt)))
         await tx.update(loginCodes).set({ cancelledAt: sql`now()` }).where(and(eq(loginCodes.userId, me.person.id), isNull(loginCodes.usedAt), isNull(loginCodes.cancelledAt)))
@@ -81,7 +79,7 @@ export class AccountController {
       })
     if (!done) throw new ConflictException(TAKEN)
     clearCookie(res, CODE_COOKIE)
-    await this.codes.remember(res, done.confirmed)
+    await this.codes.remember(res, done.confirmed, me.id)
     // the change stands even if this message cannot be sent; the mailer records that
     if (done.old) await this.mailer.send(crypto.randomUUID(), done.old, 'email-changed', emailChangedMessage(), me.person.id)
     return { ok: true }

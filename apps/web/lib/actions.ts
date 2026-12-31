@@ -123,11 +123,13 @@ const ENTER: Record<number, (prev: number) => void> = {
     setTimeout(() => $('#nameInput')?.focus({ preventScroll: true }), 800)
   },
   1: (prev) => {
-    if (prev === 0) setTimeout(() => orbi.wave(), 700)
+    // from the welcome screen, when the account already has a name
+    const meeting = prev === 0 || (prev === -1 && !!store.get().name)
+    if (meeting) setTimeout(() => orbi.wave(), 700)
     const S = store.get()
     orbi.say(
-      prev === 0 && S.name ? `Nice to meet you, <b>${esc(S.name)}</b>! Pick your field.` : 'Pick your field.',
-      prev === 0 ? 'happy' : 'idle',
+      meeting && S.name ? `Nice to meet you, <b>${esc(S.name)}</b>! Pick your field.` : 'Pick your field.',
+      meeting ? 'happy' : 'idle',
     )
   },
   2: () => orbi.say(`Now your role in <b>${esc(fieldName())}</b>.`),

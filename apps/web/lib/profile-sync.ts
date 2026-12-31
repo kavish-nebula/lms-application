@@ -56,6 +56,9 @@ function restore(p: LearnerProfile) {
 }
 
 let started = false
+/** The name on the account, when the new sign-in already asked for it: the first questions then skip that one. */
+let accountName = ''
+export const hasAccountName = () => !!accountName
 /** Saves what has changed without waiting, for a page that needs the newest answers on the server. */
 export let saveAnswers: () => Promise<void> = async () => {}
 /** Read once from the address and then taken out of it, so refreshing the page does not restart onboarding again. */
@@ -121,7 +124,7 @@ export function startProfileSync(): () => void {
         if (!r.ok) throw new Error('not loaded')
         return r.json()
       })
-      .then((d: { profile: LearnerProfile | null }) => {
+      .then((d: { profile: LearnerProfile | null; name?: string }) => {
         if (stopped) return
         // only restore if the learner hasn't started answering in the meantime
         const answering = hasAnything(profileOf(store.get()))
@@ -129,6 +132,12 @@ export function startProfileSync(): () => void {
           restore(d.profile)
           // someone who finished onboarding comes back to their dashboard, not to the welcome screen
           if (questionsDone(d.profile) && store.get().step === -1) go(7)
+        }
+        if (d.name && !answering) {
+          accountName = d.name
+          if (!store.get().name) store.update((s) => void (s.name = accountName))
+          // they were quicker than this answer
+          if (store.get().step === 0) go(1)
         }
         listen(!answering)
       })

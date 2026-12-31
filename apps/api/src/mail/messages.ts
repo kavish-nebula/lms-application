@@ -20,7 +20,7 @@ export function codeMessage(purpose: 'sign_in' | 'change_email', code: string): 
 
 /** To the old address. It does not name the new one: whoever reads this inbox may not be the person. */
 export function emailChangedMessage(): Message {
-  const what = 'The email address of your Nebula KnowLab account was changed. This address, and a Google account with it, no longer sign in to it, and all other devices were signed out.'
+  const what = 'The email address of your Nebula KnowLab account was changed. This address no longer signs in to it, and all other devices were signed out.'
   const care = 'If this was not you, reply to this email straight away.'
   return { subject: 'Your email address was changed', text: `${what}\n\n${care}\n\nNebula KnowLab`, html: page([p(what), p(care)]) }
 }

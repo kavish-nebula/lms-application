@@ -4,16 +4,15 @@
 
 **Input**: Feature specification from `specs/004-backend-sign-in/spec.md`
 
-**Status**: built on 2026-12-30, except what needs the owner's accounts. See [What is built](#what-is-built).
+**Status**: built on 2026-12-30, Google sign-in taken out on 2026-12-31, except what needs the owner's accounts. See [What is built](#what-is-built).
 
 ## Summary
 
-Three ways in: a one-time code by email (OTP), Google (OAuth), and the free demo. All three end the same way: the backend saves a session in PostgreSQL and gives the browser a signed JWT that names it. Every later request checks both, so signing out or suspending someone works at their next click.
+Two ways in: a one-time code by email (OTP) and the free demo. Both end the same way: the backend saves a session in PostgreSQL and gives the browser a signed JWT that names it. Every later request checks both, so signing out or suspending someone works at their next click.
 
 ```mermaid
 flowchart LR
   otp["Emailed code"] --> person["Find or create<br/>the person"]
-  google["Google"] --> person
   demo["Free demo"] --> learner["New demo learner"]
   person --> session[("Session record<br/>PostgreSQL")]
   learner --> session
@@ -27,11 +26,11 @@ flowchart LR
 
 **Language/Version**: TypeScript 5, Node.js 26
 
-**Primary Dependencies**: NestJS 12 (already there). New: `drizzle-orm` and `pg` (database), `jose` (JWT and Google's tokens, no dependencies of its own), `zod` (request checks). Resend is called over HTTPS, without its library
+**Primary Dependencies**: NestJS 12 (already there). New: `drizzle-orm` and `pg` (database), `jose` (JWT, no dependencies of its own), `zod` (request checks). Resend is called over HTTPS, without its library
 
 **Storage**: PostgreSQL 17, eight tables
 
-**Testing**: Vitest against a real PostgreSQL; Playwright for the login page; a stand-in for Google and for Resend
+**Testing**: Vitest against a real PostgreSQL; Playwright for the login page; a stand-in for Resend
 
 **Target Platform**: developers' computers and GitHub Actions. Going online is feature 012
 
@@ -41,7 +40,7 @@ flowchart LR
 
 **Constraints**: the app works as today with the switch off; no code, token or email address in the logs
 
-**Scale/Scope**: 15 API operations, 8 tables, 2 screens
+**Scale/Scope**: 13 API operations, 8 tables, 2 screens
 
 ## Constitution Check
 
@@ -82,23 +81,12 @@ A stolen database gives no way in without the key, and a stolen key gives no way
 | Life of a code | 10 minutes, one use |
 | Wrong tries | 5 cancel the code; 10 in an hour pause codes for that email |
 | Codes for one email | 1 a minute, 5 an hour |
-| Who shares these two | A browser that signed in with the email before: only itself (cookie `nkl_device`, 180 days, opens nothing). Everyone else: each network, and at most 30 wrong tries and 15 codes an hour together |
+| Who shares these two | The browser that signed in with the email last: only itself. Browsers that signed in with it earlier: each itself, and at most 30 wrong tries and 15 codes an hour together. Everyone else: each network, and the same amount together. The cookie `nkl_device` (180 days, opens nothing) names the session it came from, and `sessions` shows which one is the last |
 | Codes from one network address | 20 an hour (new default, to confirm in testing) |
-
-### Google (OAuth)
-
-1. The backend sends the browser to Google with one-time `state` and `nonce` values and PKCE, asking only for `openid email profile`.
-2. The one-time values wait in a signed 10-minute cookie.
-3. On return, the backend swaps Google's code for an ID token and checks its signature, `iss`, `aud`, `exp` and `nonce`.
-4. It looks for the Google number (`sub`) first. If there is none, it joins or creates the account by email, only when `email_verified` is true and Google runs the address itself: it ends in `@gmail.com`, or its domain is the company account in `hd`.
-5. For any other address the Google number waits in a signed 10-minute cookie (`nkl_join`), and the sign-in page asks for an emailed code. When the code is right, the two are joined. Google knows who had such an address once, not who has it now.
-6. Google's own tokens are thrown away. We need them only once.
-
-Google's number is the key because Google says an email can change.
 
 ### Eight tables
 
-`users`, `login_codes`, `sessions`, `learners`, `user_roles`, `request_limits`, `email_log`, `audit_log`, as in [schema.sql](../001-platform-baseline/schema.sql). `sessions` loses its `token_hash` column, because the token is signed and names the session itself. They arrive in migration `0001_sign_in`, with their access rules ([rls-policy.md](../003-database/rls-policy.md)). After the guard has checked the JWT, each request's transaction names its session, and the database applies the same "live session, active person" rule again.
+`users`, `login_codes`, `sessions`, `learners`, `user_roles`, `request_limits`, `email_log`, `audit_log`, as in [schema.sql](../001-platform-baseline/schema.sql). `sessions` loses its `token_hash` column, because the token is signed and names the session itself. They arrive in migration `0001_sign_in` (`0002_no_google` then removes a column that only Google sign-in used), with their access rules ([rls-policy.md](../003-database/rls-policy.md)). After the guard has checked the JWT, each request's transaction names its session, and the database applies the same "live session, active person" rule again.
 
 ### Settings
 
@@ -109,8 +97,7 @@ Google's number is the key because Google says an email can change.
 | `CODE_SECRET` | Key for scrambling codes |
 | `MAIL_MODE` | `terminal` (default) or `resend`. Production refuses to start with `terminal` |
 | `RESEND_API_KEY`, `MAIL_FROM` | Sending email |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google. Empty hides the button |
-| `PUBLIC_URL` | The platform's address, for Google's way back and the same-origin check |
+| `PUBLIC_URL` | The platform's address, for the same-origin check |
 
 The owner puts secret values in `.env.local`. They are never shared in a conversation or committed.
 
@@ -134,9 +121,9 @@ packages/db/                 # new: tables, migrations/, connections, and the co
 apps/api/src/
 ├── core/                    # settings, token, session guard, same-origin check, limits, database
 ├── mail/                    # mailer: terminal and Resend; the messages
-├── auth/                    # codes, Google, demo, sign out
+├── auth/                    # codes, demo, sign out
 └── account/                 # name, email, devices
-apps/api/test/               # every rule, over HTTP, with stand-ins for Resend and Google
+apps/api/test/               # every rule, over HTTP, with a stand-in for Resend
 e2e/sign-in/                 # whole journeys in a browser
 tests/database.ts            # a temporary PostgreSQL for tests
 apps/web/components/login/   # code form beside today's password form
@@ -155,22 +142,19 @@ Each step is small enough to be one pull request, with its own tests.
 | 2. Session core | Settings, JWT, guard, same-origin check, limits, `GET` and `DELETE /api/auth` | Every wrong, expired or cancelled token is refused |
 | 3. Emailed codes | Request, verify, new account and name, mailer | Every wrong-code case is tested, and a real code arrives |
 | 4. Demo | 7-day demo, taken over at sign-up | The learner number is the same before and after |
-| 5. Google | Start, return, join or create | Tested against a stand-in, then with a real account |
-| 6. Account | Name, email change, devices, sign out everywhere | An ended device is out at its next click |
-| 7. Commands | `admin:create`, test people | The second run refuses; test people are refused in production |
-| 8. Screens | Login form and account page, behind `BACKEND_URL` | Works on a phone, by keyboard, in light and dark; the old form works with the switch off |
-| 9. Final check | Security pass, 20 real emails timed, every scenario run | Every success criterion in the spec is met |
-
-Steps 4 and 5 can swap. If the Google client is late, steps 6 to 8 go on without it.
+| 5. Account | Name, email change, devices, sign out everywhere | An ended device is out at its next click |
+| 6. Commands | `admin:create`, test people | The second run refuses; test people are refused in production |
+| 7. Screens | Login form and account page, behind `BACKEND_URL` | Works on a phone, by keyboard, in light and dark; the old form works with the switch off |
+| 8. Final check | Security pass, 20 real emails timed, every scenario run | Every success criterion in the spec is met |
 
 ## Points to watch
 
 1. **Same cookie name, two formats.** Today's login also uses `nkl_session`. Each side must treat the other's cookie as "not signed in", never as an error. Changing the switch means signing in again.
 2. **The visitor's address.** Online, `/api` goes straight from the server's proxy to the backend. `TRUST_PROXY` must then name that proxy and Cloudflare (feature 012), or everyone counts as one person. On a developer's computer requests pass through the web app, which does not add the address, so there everyone does count as one.
-3. **Nothing personal in logs.** Today's request log leaves out what comes after "?". Keep that for Google's return address, which carries a code.
+3. **Nothing personal in logs.** Today's request log leaves out what comes after "?". Keep it that way.
 4. **Race at sign-up.** Two first sign-ins for one email must end in one account. The unique email in the database decides.
 5. **Email allowance.** Resend's free plan sends 100 a day. Someone asking for many codes could use it up, so the address limit matters.
-6. **Being locked out by someone else.** Somebody who knows an email can use up the tries of their own network, not those of its owner. With three or more networks they can still hold up *new* browsers of that person for as long as they keep going. Browsers used before, and Google, still work. More tries for everyone would make codes easier to guess.
+6. **Being locked out by someone else.** Somebody who knows an email can use up the tries of their own network, not those of its owner. With three or more networks they can still hold up *new* browsers of that person for as long as they keep going. The browser that signed in last still works. All limits together allow at most 70 wrong codes an hour for one email, however many browsers or networks somebody has. More tries for everyone would make codes easier to guess.
 7. **Clean-up.** Old codes, sessions and demos are refused from the moment they expire, but are deleted only when the nightly job arrives in 008.
 8. **Next.js version.** Read `node_modules/next/dist/docs/` before changing pages, as `AGENTS.md` says.
 
@@ -178,13 +162,13 @@ Steps 4 and 5 can swap. If the Google client is late, steps 6 to 8 go on without
 
 | Part | State |
 |---|---|
-| Steps 1 to 4, 6, 7 and 8 | Built and tested |
-| Step 5, Google | Built, tested against a stand-in. Not yet tried with a real Google account |
-| Step 3, real email | Built, tested against a stand-in. Not yet tried with a real Resend account |
-| Step 9 | 20 timed emails (004-S04) and the owner's own trial are open |
+| Steps 1 to 7 | Built and tested |
+| Step 3, real email | Built, tested against a stand-in. Works with a real Resend account and its test sender (2026-12-31) |
+| Step 8 | 20 timed emails (004-S04) and the owner's own trial are open |
 
 - To try it: `npm run db:setup` once, then `npm run dev -- --backend`. Codes show in the terminal.
-- With the switch on, every page leads to `/account` (`apps/web/proxy.ts`). Remove that rule when 005 brings the lessons.
+- With the switch on, only `/api/auth`, `/api/account` and `/api/health` go to the backend (`apps/web/next.config.ts`). The questions and lessons stay in the web app and ask the backend whose record to open (`apps/web/lib/server/backend.ts`). Records are kept under the backend's own learner number, so 005 can import them as they are.
+- The Studio stays closed with the switch on: `apps/web/proxy.ts` leads it to `/account`, and its API treats everybody as a learner.
 - The session check takes about 4 ms with 20,000 people.
 - Staff get 12-hour sessions, but a role opens nothing until the second step (007).
 
@@ -195,12 +179,11 @@ Steps 4 and 5 can swap. If the Google client is late, steps 6 to 8 go on without
 | Phase 1 merged | 1 | The work starts from the `foundations` branch |
 | PostgreSQL 17 on this computer (installed 2026-12-30), with the four database users created | 1 | Nothing can start |
 | Resend account, and a web address with its email records added | 3 | Codes are printed in the terminal. The records can take up to 72 hours to work |
-| Google OAuth client | 5 | The Google button stays hidden |
-| First admin's email address | 7 | Only a test admin exists |
+| First admin's email address | 6 | Only a test admin exists |
 
 ## Sources
 
-[OWASP on JWT](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html), [jose](https://github.com/panva/jose), [Google sign-in](https://developers.google.com/identity/openid-connect/openid-connect), [Resend domains](https://resend.com/docs/knowledge-base/what-if-my-domain-is-not-verifying), [Resend idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys), [NIST on emailed codes](https://pages.nist.gov/800-63-4/sp800-63b.html). Read on 2026-12-30.
+[OWASP on JWT](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_Cheat_Sheet.html), [jose](https://github.com/panva/jose), [Resend domains](https://resend.com/docs/knowledge-base/what-if-my-domain-is-not-verifying), [Resend idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys), [NIST on emailed codes](https://pages.nist.gov/800-63-4/sp800-63b.html). Read on 2026-12-30.
 
 ## Complexity Tracking
 

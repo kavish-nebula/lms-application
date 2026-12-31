@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHash, createHmac, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { cookies, headers } from 'next/headers'
+import { askWho, backendUrl, SESSION_COOKIE } from './backend'
 import { ApiError } from './errors'
 import { learners, validLearnerId } from './store'
 import { Collection, serverSecret } from './library/files'
@@ -36,7 +37,6 @@ export interface Session {
   email: string
 }
 
-export const SESSION_COOKIE = 'nkl_session'
 const ANON_COOKIE = 'nkl_lid'
 /** set when a visitor chooses the free demo: they can use the learner side without an account */
 export const DEMO_COOKIE = 'nkl_demo'
@@ -79,7 +79,13 @@ function unseal(token: string | undefined): { accountId: string; version: number
 
 /** Who is signed in on this request, or null. The role comes from the account as it is now, not from the cookie. */
 export async function currentSession(): Promise<Session | null> {
-  const s = unseal((await cookies()).get(SESSION_COOKIE)?.value)
+  const token = (await cookies()).get(SESSION_COOKIE)?.value
+  if (backendUrl()) {
+    const { user, learnerId } = await askWho(token)
+    // always a learner here, whatever their role: a code by email must not open the Studio (feature 007)
+    return user && learnerId ? { accountId: learnerId, learnerId, role: 'learner', name: user.name, email: user.email } : null
+  }
+  const s = unseal(token)
   const a = s && (await accounts.get(s.accountId))
   if (!a || (a.session ?? 0) !== s.version) return null
   return { accountId: a.id, learnerId: a.learnerId, role: a.role, name: a.name, email: a.email }
@@ -177,10 +183,11 @@ export async function hasAccount(lid: string): Promise<boolean> {
  * A new account that takes over a demo is still a new learner, so it goes through the first questions like any other: under
  * the name they signed up with, and with the demo's answers filled in, to keep or change. What they learned is kept.
  */
-async function askAgain(lid: string, name: string) {
+export async function askAgain(lid: string, name: string) {
   if (!(await learners.get(lid))?.profile) return
   await learners.update(lid, (r) => {
     if (r.profile) r.profile = { ...r.profile, name, max: -1 }
+    delete r.demo
     // their own answer decides which field they see, not one picked in a module during the demo
     delete r.sector
   })

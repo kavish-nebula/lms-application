@@ -35,6 +35,11 @@ export default function DashboardStep() {
         <button className="link" id="replay" onClick={replay}>
           Replay onboarding
         </button>
+        {process.env.NEXT_PUBLIC_NEW_SIGN_IN ? (
+          <Link href="/account" className="link">
+            My account
+          </Link>
+        ) : null}
         <button className="link" onClick={() => void signInOrOut()}>
           Sign in or out
         </button>

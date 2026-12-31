@@ -25,7 +25,6 @@ flowchart LR
 
   platform(["Nebula KnowLab"])
 
-  google["Google sign-in"]
   mail["Email service: Resend"]
   ai["AI model: Gemini"]
 
@@ -34,7 +33,6 @@ flowchart LR
   staff -->|"writes, reviews, publishes, marks"| platform
   operator -->|"releases, watches, restores"| platform
 
-  platform -->|"confirms who someone is"| google
   platform -->|"codes, invitations, results, reminders"| mail
   platform -->|"module text and a question, or author's notes"| ai
 ```
@@ -56,7 +54,7 @@ flowchart LR
   db[("PostgreSQL<br/>all records")]
   private[("Private bucket<br/>hand-ins, downloads")]
   media[("Media bucket<br/>narration, slides, pictures")]
-  outside["Outside services<br/>Gemini, Resend, Google sign-in"]
+  outside["Outside services<br/>Gemini, Resend"]
 
   browser --> route
   route -->|"pages"| web
@@ -124,7 +122,7 @@ Where today's code goes:
 ```mermaid
 flowchart LR
   subgraph access["Who you are"]
-    a1["Auth: codes, Google, sessions,<br/>second step, demo"]
+    a1["Auth: codes, sessions,<br/>second step, demo"]
     a2["Account: name, email, devices,<br/>download, delete"]
     a3["People: roles, invitations"]
     a4["Organisations: members, manager view"]
@@ -208,7 +206,7 @@ flowchart LR
     logs["Loki and Grafana<br/>logs, alerts"]
   end
 
-  ext["Gemini API<br/>Resend, Google sign-in"]
+  ext["Gemini API<br/>Resend"]
   gh["GitHub Actions<br/>tests, builds, releases"]
   up["Uptime check<br/>outside the server"]
 

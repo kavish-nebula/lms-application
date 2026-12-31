@@ -8,7 +8,7 @@ The project is built in 11 phases. Each phase has its own folder with two main f
 |---|---|---|---|---|
 | 1 | [Foundations](./002-foundations/guide.md) | The same app in a new layout, with a safety net of tests. | Nothing. | Permission to require the checks on GitHub. |
 | 2 | [Database](./003-database/guide.md) | PostgreSQL with all content imported and proven identical. | Phases 1 and 3. | Nothing new. |
-| 3 | [Backend sign-in](./004-backend-sign-in/guide.md) | Sign in with an emailed code, Google or the demo, on JWT sessions that can be ended at once. | Phase 1. **Built before phase 2.** | PostgreSQL 17 or Docker, a Resend account, a web address for email, and a Google sign-in client. |
+| 3 | [Backend sign-in](./004-backend-sign-in/guide.md) | Sign in with an emailed code or the demo, on JWT sessions that can be ended at once. | Phase 1. **Built before phase 2.** | PostgreSQL 17 or Docker, a Resend account, and a web address for email. |
 | 4 | [Backend learning](./005-backend-learning/guide.md) | A learner can do everything up to finishing a module on the new backend. | Phase 2. | Nothing. |
 | 5 | [Backend Studio and projects](./006-backend-studio-and-projects/guide.md) | The new backend does everything, and the old server code is deleted. | Phase 4. | A look at the whole app before the old code is deleted. |
 | 6 | [Roles and organisations](./007-roles-and-organisations/guide.md) | Real staff roles, and organisations whose managers see only their own people. | Phase 5. | The email address of the first admin. |

@@ -1,6 +1,6 @@
 # Database migrations
 
-**Status**: design. The order below was run on PostgreSQL 17.12 on 2026-12-30 and gives exactly the tables in [schema.sql](../001-platform-baseline/schema.sql). `0001_sign_in` is written and in use; the others follow in feature 003.
+**Status**: design. The order below was run on PostgreSQL 17.12 on 2026-12-30 and gives exactly the tables in [schema.sql](../001-platform-baseline/schema.sql). `0001_sign_in` and `0002_no_google` are written; the others follow in feature 003.
 
 A migration is a small SQL file that takes the database from one version to the next. This document covers setting up an empty database, changing it safely later, and moving today's course content in.
 
@@ -9,20 +9,22 @@ A migration is a small SQL file that takes the database from one version to the 
 | File | Creates | Built in |
 |---|---|---|
 | `0001_sign_in` | 8 tables: users, codes, roles, limits, learners, sessions, audit and email logs | [004](../004-backend-sign-in/plan.md), first |
-| `0002_organisations` | 4 tables: organisations, memberships, invitations, second steps | 003 |
-| `0003_content` | 10 tables: modules, field versions, goal projects, their versions, comments, history, media | 003 |
-| `0004_learning` | 7 tables: profiles, paths, progress, quizzes, reviews, previews | 003 |
-| `0005_projects` | 5 tables: files, hand-ins, attempts, decisions, certificates | 003 |
-| `0006_reports_and_jobs` | 5 tables: events, totals, reports, jobs, notices | 003 |
+| `0002_no_google` | Removes `users.google_id`, which only signing in with Google used | [004](../004-backend-sign-in/plan.md) |
+| `0003_organisations` | 4 tables: organisations, memberships, invitations, second steps | 003 |
+| `0004_content` | 10 tables: modules, field versions, goal projects, their versions, comments, history, media | 003 |
+| `0005_learning` | 7 tables: profiles, paths, progress, quizzes, reviews, previews | 003 |
+| `0006_projects` | 5 tables: files, hand-ins, attempts, decisions, certificates | 003 |
+| `0007_reports_and_jobs` | 5 tables: events, totals, reports, jobs, notices | 003 |
 
 ```mermaid
 flowchart LR
-  m1["0001<br/>Sign-in"] --> m2["0002<br/>Organisations"]
-  m2 --> m3["0003<br/>Content"]
-  m3 --> m4["0004<br/>Learning"]
-  m4 --> m5["0005<br/>Projects"]
-  m5 --> m6["0006<br/>Reports, jobs"]
-  m6 --> content["Import the<br/>course content"]
+  m1["0001<br/>Sign-in"] --> m2["0002<br/>No Google"]
+  m2 --> m3["0003<br/>Organisations"]
+  m3 --> m4["0004<br/>Content"]
+  m4 --> m5["0005<br/>Learning"]
+  m5 --> m6["0006<br/>Projects"]
+  m6 --> m7["0007<br/>Reports, jobs"]
+  m7 --> content["Import the<br/>course content"]
 ```
 
 Each file holds its tables, its indexes **and** its access rules, from the matching part of [rls-policy.md](./rls-policy.md). So no table ever exists without its protection.

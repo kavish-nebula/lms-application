@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | [002](../002-foundations/spec.md) | Foundations | The same app from the new layout, with automatic checks on every pull request | 19 | M | $0 |
 | [003](../003-database/spec.md) | Database | All course content in PostgreSQL, proven identical | 19 | M | $0 |
-| [004](../004-backend-sign-in/spec.md) | Backend sign-in | Signing in with a code, Google and the demo, and your account page, with the switch on. Lessons follow in 005 | 1, 14 | L | $0 |
+| [004](../004-backend-sign-in/spec.md) | Backend sign-in | Signing in with a code or the demo, and your account page, with the switch on, then the lessons as they are today. They move in 005 | 1, 14 | L | $0 |
 | [005](../005-backend-learning/spec.md) | Backend learning | A whole module on the new backend | 2, 3, 4, 9, 10 | L | $0 |
 | [006](../006-backend-studio-and-projects/spec.md) | Backend Studio and projects | The complete app on the new backend; old server code gone | 5, 6, 7, 11, 16, 17 | L | $0 |
 | [007](../007-roles-and-organisations/spec.md) | Roles and organisations | Inviting a reviewer; a manager following their people | 8, 13 | L | $0 |

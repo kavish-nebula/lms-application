@@ -483,8 +483,8 @@ export function ItemCard({ d, it, n, label, note, outcome }: { d: ModulePayload;
     }
     const res = r.reveals.items[it.stepId] ?? null
     setLastTry(res)
-    if (res?.correct) orbi.say('That’s right. Nicely done.', 'happy', true)
-    else if (it.hintCount) orbi.say('Not quite. Read the feedback, or ask me for a hint.', 'think', true)
+    if (res?.correct) orbi.say('That’s right. Nicely done.', 'happy')
+    else if (it.hintCount) orbi.say('Not quite. Read the feedback, or ask me for a hint.', 'think')
   }
   const shownPick = finished ? (res?.answerId ?? pick) : pick
   const mark = (id: string) => (res?.answerId === id ? 'right' : !finished && tried === id && res && !res.correct ? 'wrong' : '')
@@ -627,8 +627,8 @@ export function Quiz({ m, d }: { m: PublicModule; d: ModulePayload }) {
     const r = await send({ type: 'quiz', answers })
     if (!r) return
     setAnswers({})
-    if (r.quiz?.passed) orbi.say('You passed this module’s quiz. Well done.', 'happy', true)
-    else if (r.quiz) orbi.say('Not this time. Look at what you missed, then try the new set of questions.', 'think', true)
+    if (r.quiz?.passed) orbi.say('You passed this module’s quiz. Well done.', 'happy')
+    else if (r.quiz) orbi.say('Not this time. Look at what you missed, then try the new set of questions.', 'think')
   }
 
   if (!m.quiz.questions.length) return <Empty text="This module has no quiz questions yet." />

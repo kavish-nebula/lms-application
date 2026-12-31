@@ -16,14 +16,11 @@ const Settings = z.object({
   MAIL_MODE: z.enum(['terminal', 'resend']).default('terminal'),
   RESEND_API_KEY: optional,
   MAIL_FROM: optional,
-  GOOGLE_CLIENT_ID: optional,
-  GOOGLE_CLIENT_SECRET: optional,
   PUBLIC_URL: address,
   // which addresses in front of us may say who the visitor is (Express: "trust proxy")
   TRUST_PROXY: z.string().trim().default('loopback'),
-  // stand-ins for tests; refused in production
+  // a stand-in for tests; refused in production
   RESEND_TEST_URL: address,
-  GOOGLE_TEST_URL: address,
 })
 
 /** Asks NestJS for the settings. */
@@ -45,13 +42,12 @@ export function readSettings(env: NodeJS.ProcessEnv = process.env) {
 
   const wrong: string[] = []
   if (s.MAIL_MODE === 'resend' && !(s.RESEND_API_KEY && s.MAIL_FROM)) wrong.push('MAIL_MODE=resend needs RESEND_API_KEY and MAIL_FROM')
-  if (!!s.GOOGLE_CLIENT_ID !== !!s.GOOGLE_CLIENT_SECRET) wrong.push('GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET go together')
   const missing = NEEDED.filter((k) => !s[k])
   if (production) {
     if (missing.length) wrong.push(`${missing.join(', ')} must be set`)
     if (!s.PUBLIC_URL.startsWith('https://')) wrong.push('PUBLIC_URL must be the https address of the platform')
     if (s.MAIL_MODE !== 'resend') wrong.push('MAIL_MODE must be resend: codes are never printed in production')
-    if (s.RESEND_TEST_URL || s.GOOGLE_TEST_URL) wrong.push('the _TEST_URL settings are for tests only')
+    if (s.RESEND_TEST_URL) wrong.push('RESEND_TEST_URL is for tests only')
   }
   if (wrong.length) throw new Error(`Settings: ${wrong.join('; ')}`)
 

@@ -34,7 +34,7 @@ One person can hold several of these roles.
 
 ### User Story 1 - Sign in with a code sent by email (Priority: P1)
 
-A person types their email address and receives a six-digit code. Typing the code signs them in, or creates their account if they are new. There is no password. They can use a Google account instead, or try a free demo without an account.
+A person types their email address and receives a six-digit code. Typing the code signs them in, or creates their account if they are new. There is no password. They can also try a free demo without an account.
 
 **Why this priority**: Nothing else can be trusted until the platform knows who someone is. Today's password login has no email check and no reset.
 
@@ -51,7 +51,6 @@ A person types their email address and receives a six-digit code. Typing the cod
 5. **Given** any email address, registered or not, **When** a code is requested, **Then** the page shows the same message, so nobody can learn who has an account.
 6. **Given** a signed-in person, **When** they choose "Sign out everywhere", **Then** every device they were signed in on is signed out, including a copied session.
 7. **Given** a demo visitor with progress, **When** they create an account, **Then** their learning progress is kept and they are asked the first questions again.
-8. **Given** a person whose Google account has the same confirmed email, **When** they use Google sign-in, **Then** they reach the same account.
 
 ---
 
@@ -431,7 +430,7 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 
 ### Edge Cases
 
-- The email service is slow or down: people already signed in are unaffected; new sign-ins see a plain message, and Google sign-in still works.
+- The email service is slow or down: people already signed in are unaffected; new sign-ins see a plain message, and the demo still works.
 - A sign-in code lands in spam or arrives after 10 minutes: the person can request a new one, at most one a minute and five an hour.
 - Two reviewers decide on the same hand-in at the same moment: the first decision stands and the second is told.
 - A learner hands in again while a reviewer is reading the earlier attempt: the reviewer's decision is refused with a notice, and they read the new attempt.
@@ -455,8 +454,8 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 - **FR-001**: People MUST sign in with a six-digit code sent to their email address. The code works once, for 10 minutes, only in the browser that asked for it. A new code cancels the one before in the same browser, never one that somebody else asked for.
 - **FR-002**: The platform MUST NOT use or store passwords.
 - **FR-003**: Signing up and signing in MUST be the same steps, and the page MUST show the same message for every email address.
-- **FR-004**: Five wrong codes MUST cancel the code. For one email in an hour, ten wrong codes MUST pause emailed codes, and at most one code a minute and five an hour are sent. A browser that has signed in with that email before is counted by itself, so nobody else can use up its tries. All other browsers are counted for each network, and together may not pass 30 wrong codes and 15 sent codes an hour. There is a further limit for each network address.
-- **FR-005**: People MUST be able to sign in with a Google account, which joins the existing account when Google confirms the same email. When Google does not run the address itself (it is not a Gmail address, nor one of the Google company account that is signing in), a code sent to that address MUST be typed once before the Google account is joined or a new account is made.
+- **FR-004**: Five wrong codes MUST cancel the code. For one email in an hour, ten wrong codes MUST pause emailed codes, and at most one code a minute and five an hour are sent. The browser that signed in with that email last is counted by itself, so nobody else can use up its tries. Browsers that signed in with it earlier are each counted too, and together may not pass 30 wrong codes and 15 sent codes an hour. All other browsers are counted for each network, and together have a second limit of the same size. There is a further limit for each network address.
+- **FR-005**: Removed on 2026-12-31 (owner decision): signing in with a Google account.
 - **FR-006**: A visitor MUST be able to try a demo without an account. Demo data MUST be deleted after 7 days. Creating an account MUST keep the demo's learning progress.
 - **FR-007**: Sessions MUST last 30 days for learners and 12 hours for staff. Signing out MUST end the session everywhere it was copied. "Sign out everywhere" MUST end all of a person's sessions.
 - **FR-008**: Staff MUST also confirm a code from an authenticator app, with one-time recovery codes.

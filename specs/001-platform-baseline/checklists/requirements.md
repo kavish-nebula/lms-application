@@ -31,5 +31,5 @@
 
 ## Notes
 
-- Google, email codes, authenticator apps and Gemini-style AI appear because they are choices people see or the owner made, not implementation details.
+- Email codes, authenticator apps and Gemini-style AI appear because they are choices people see or the owner made, not implementation details.
 - Seven defaults wait for the project owner's confirmation. They are listed at the end of the specification.

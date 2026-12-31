@@ -22,6 +22,13 @@ main.ac-main { display: flex; flex-direction: column; gap: 18px; width: min(680p
 .ac-field input.code { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
 .ac-row .btn { flex: none; padding: 0 22px; }
 
+.ac-shown { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ac-shown > div { min-width: 0; }
+.ac-shown b { display: block; font-weight: 500; font-size: 16.5px; overflow-wrap: anywhere; }
+.ac-shown span { font-size: 13.5px; color: var(--muted); }
+.ac-shown .link, .ac-row .ac-cancel { flex: none; min-height: 40px; color: var(--primary); text-decoration-color: currentColor; }
+.ac-row .ac-cancel { min-height: 48px; }
+
 .ac-said { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
 .ac-said.bad { color: var(--accent-text); }
 .ac-said:empty { display: none; }
@@ -32,7 +39,7 @@ main.ac-main { display: flex; flex-direction: column; gap: 18px; width: min(680p
 .ac-devices b { display: block; font-weight: 500; font-size: 15.5px; }
 .ac-devices span { font-size: 13.5px; color: var(--muted); }
 .ac-devices .link { flex: none; min-height: 40px; color: var(--primary); text-decoration-color: currentColor; }
-.ac-main .btn.ghost { align-self: flex-start; padding: 0 22px; text-decoration: none; }
+.ac-main > a.btn, .ac-main .btn.ghost { align-self: flex-start; padding: 0 22px; text-decoration: none; }
 
 @media (max-width: 520px) {
   .ac-top { padding: 14px 16px; }

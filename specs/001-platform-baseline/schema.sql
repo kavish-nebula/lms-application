@@ -19,7 +19,6 @@
 CREATE TABLE users (
   id              uuid PRIMARY KEY,
   email           text CHECK (email = lower(email) AND length(email) BETWEEN 3 AND 254),
-  google_id       text UNIQUE,
   name            text NOT NULL DEFAULT '' CHECK (length(name) <= 40),
   status          text NOT NULL DEFAULT 'active'
                   CHECK (status IN ('active', 'suspended', 'deleted')),

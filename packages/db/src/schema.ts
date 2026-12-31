@@ -9,8 +9,6 @@ export const users = pgTable('users', {
   id: uuid('id').primaryKey(),
   /** always lower case; empty only for a deleted person */
   email: text('email'),
-  /** Google's own number for the person: their email can change, this cannot */
-  googleId: text('google_id'),
   name: text('name').notNull().default(''),
   status: text('status', { enum: ['active', 'suspended', 'deleted'] }).notNull().default('active'),
   emailPrefs: jsonb('email_prefs').$type<Record<string, boolean>>().notNull().default({}),

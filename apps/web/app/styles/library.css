@@ -358,6 +358,7 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 .ax .cx-top { background: color-mix(in srgb, var(--bg) 97%, transparent); }
 /* learner pages carry the mascot: leave room so the last lines can scroll clear of it */
 .ax:has(~ .nova) .cx-content { padding-bottom: 120px; }
+@media (max-width: 1023px) { .mx:has(~ .nova) .cx-content { padding-bottom: 120px; } }
 
 /* ───────── Fixes from the end-to-end review ───────── */
 /* Orbi steps back while a dialog or the cheat sheet is open, and never sits on a toast */
@@ -406,16 +407,24 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 .mx-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: stretch; }
 @media (max-width: 760px) { .mx-split { grid-template-columns: minmax(0, 1fr); } }
 
-.mx-stepper { display: grid; gap: 16px; padding: 18px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--panel-solid); }
+.mx-stepper { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 18px; border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--panel-solid); }
 .mx-steptop { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .mx-dots { display: flex; gap: 8px; list-style: none; margin: 0; padding: 0; }
 .mx-dots button { width: 28px; height: 8px; border-radius: 99px; border: 0; padding: 0; cursor: pointer; background: var(--hair); transition: background-color .2s, width .2s; }
 .mx-dots button.past { background: color-mix(in srgb, var(--primary) 45%, var(--hair)); }
 .mx-dots button.on { width: 44px; background: var(--primary); }
 .mx-dots button:disabled { cursor: not-allowed; opacity: .6; }
-.mx-step { display: grid; gap: 14px; }
+.mx-step { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .mx-stepcap { font-size: 17px; line-height: 1.55; color: var(--ink); white-space: pre-line; max-width: 70ch; }
 .mx-stepnav { align-items: center; }
+/* on a phone the dots take a row of their own and share its width */
+@media (max-width: 640px) {
+  .mx-steptop { flex-wrap: wrap; }
+  .mx-dots { flex: 1 0 100%; }
+  .mx-dots li { flex: 1; min-width: 0; }
+  .mx-dots li:has(.on) { flex: 1.6; }
+  .mx-dots button, .mx-dots button.on { width: 100%; }
+}
 .mx-note { margin: -2px 0 10px; font-size: 14px; }
 
 .mx-order { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -617,6 +626,7 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 
 .mx-see { display: flex; margin-top: 8px; padding-left: 0; text-align: left; }
 .cx-review .mx-see { margin-top: 0; }
+@media (max-width: 640px) { .cx-review .mx-see { grid-column: 1 / -1; } }
 .mx-back { position: sticky; top: calc(var(--top-h) + 10px); z-index: 15; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 10px 10px 10px 18px; border-radius: 16px; background: var(--panel-solid); border: 1px solid color-mix(in srgb, var(--primary) 34%, transparent); box-shadow: var(--shadow); font-size: 14px; color: var(--ink); }
 .mx-recap { display: grid; gap: 12px; justify-items: start; padding: clamp(18px, 2.6vw, 26px); border-radius: var(--r-md); background: var(--panel-2); border: 1px solid var(--hair); }
 .mx-recap ul { list-style: none; display: grid; gap: 10px; }
@@ -686,7 +696,7 @@ button.ax-card { text-align: left; font: inherit; cursor: pointer; }
 .mx-slides iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; color-scheme: light; }
 [data-theme="dark"] .mx-slides { background: #100f0e; }
 [data-theme="dark"] .mx-slides iframe { color-scheme: dark; }
-.mx-ways { display: grid; gap: 14px; min-width: 0; }
+.mx-ways { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
 .mx-wayrow { display: inline-flex; justify-self: start; gap: 4px; padding: 4px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); }
 .mx-wayrow button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 15px; border: 0; border-radius: 99px; background: none; color: var(--ink-2); font: 600 13.5px/1 inherit; font-family: inherit; cursor: pointer; transition: background-color .2s, color .2s; }
 .mx-wayrow button svg { width: 16px; height: 16px; }

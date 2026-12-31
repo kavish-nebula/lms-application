@@ -7,13 +7,11 @@ import { toggleTheme } from '@/lib/theme'
 import Sky from '@/components/Sky'
 
 /* ───────── My account ─────────
-   Name, email and signed-in devices. Until the lessons move to the new backend (feature 005) this is also where people
-   arrive after signing in. */
+   Name, email and signed-in devices. */
 
 interface Me {
   name: string
   email: string
-  google: boolean
   roles: string[]
 }
 interface Device {
@@ -50,7 +48,23 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+/** What it is now, with a button to change it. The boxes come only when asked for: open boxes look like something is missing. */
+function Shown({ what, value, note, onChange }: { what: string; value: string; note?: string; onChange: () => void }) {
+  return (
+    <div className="ac-shown">
+      <div>
+        <b>{value}</b>
+        {note ? <span>{note}</span> : null}
+      </div>
+      <button type="button" className="link" onClick={onChange} aria-label={`Change your ${what}`}>
+        Change
+      </button>
+    </div>
+  )
+}
+
 function NameCard({ me, onSaved }: { me: Me; onSaved: (name: string) => void }) {
+  const [open, setOpen] = useState(false)
   const [name, setName] = useState(me.name)
   const [busy, setBusy] = useState(false)
   const [said, setSaid] = useState<Said | null>(null)
@@ -61,25 +75,51 @@ function NameCard({ me, onSaved }: { me: Me; onSaved: (name: string) => void }) 
     setBusy(false)
     if (!r.ok) return r.status === 401 ? toLogin() : setSaid({ text: r.error, bad: true })
     setSaid({ text: 'Your name is saved.' })
+    setOpen(false)
     onSaved(name)
   }
   return (
     <Card title="Name">
-      <form className="ac-row" onSubmit={save} noValidate>
-        <div className="ac-field">
-          <label htmlFor="acName">Your name</label>
-          <input id="acName" autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <button className="btn" disabled={busy}>
-          {busy ? 'Saving…' : 'Save'}
-        </button>
-      </form>
+      {open ? (
+        <form className="ac-row" onSubmit={save} noValidate>
+          <div className="ac-field">
+            <label htmlFor="acName">Your name</label>
+            <input id="acName" autoFocus autoComplete="name" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <button className="btn" disabled={busy}>
+            {busy ? 'Saving…' : 'Save'}
+          </button>
+          <Cancel
+            onClick={() => {
+              setOpen(false)
+              setName(me.name)
+              setSaid(null)
+            }}
+          />
+        </form>
+      ) : (
+        <Shown
+          what="name"
+          value={me.name}
+          onChange={() => {
+            setOpen(true)
+            setSaid(null)
+          }}
+        />
+      )}
       <Message said={said} />
     </Card>
   )
 }
 
+const Cancel = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" className="link ac-cancel" onClick={onClick}>
+    Cancel
+  </button>
+)
+
 function EmailCard({ me, onChanged }: { me: Me; onChanged: (email: string) => void }) {
+  const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
   const [code, setCode] = useState('')
   const [sentTo, setSentTo] = useState('')
@@ -98,47 +138,56 @@ function EmailCard({ me, onChanged }: { me: Me; onChanged: (email: string) => vo
     }
     onChanged(sentTo.toLowerCase())
     setSaid({ text: 'Your email address is changed, and your other devices are signed out.' })
+    close()
+  }
+  function close() {
+    setOpen(false)
     setSentTo('')
     setEmail('')
     setCode('')
   }
   return (
     <Card title="Email">
-      <p>
-        You sign in with <b>{me.email}</b>
-        {me.google ? ', or with Google.' : '.'} A new address signs out your other devices{me.google ? ' and disconnects Google' : ''}.
-      </p>
-      <form className="ac-row" onSubmit={submit} noValidate>
-        {sentTo ? (
-          <div className="ac-field">
-            <label htmlFor="acCode">Six-digit code</label>
-            <input key="code" id="acCode" className="code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(codeDigits(e.target.value))} />
-          </div>
-        ) : (
-          <div className="ac-field">
-            <label htmlFor="acEmail">New email address</label>
-            <input key="email" id="acEmail" type="email" autoComplete="email" maxLength={254} spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-        )}
-        <button className="btn" disabled={busy}>
-          {sentTo ? (busy ? 'Checking…' : 'Confirm') : busy ? 'Sending…' : 'Send a code'}
-        </button>
-      </form>
-      <Message said={said} />
-      {sentTo ? (
-        <button
-          type="button"
-          className="link"
-          style={{ alignSelf: 'flex-start' }}
-          onClick={() => {
-            setSentTo('')
-            setCode('')
+      {open ? (
+        <>
+          <p>
+            We send a code to the new address. After that, your other devices are signed out.
+          </p>
+          <form className="ac-row" onSubmit={submit} noValidate>
+            {sentTo ? (
+              <div className="ac-field">
+                <label htmlFor="acCode">Six-digit code</label>
+                <input key="code" id="acCode" className="code" inputMode="numeric" autoComplete="one-time-code" autoFocus value={code} onChange={(e) => setCode(codeDigits(e.target.value))} />
+              </div>
+            ) : (
+              <div className="ac-field">
+                <label htmlFor="acEmail">New email address</label>
+                <input key="email" id="acEmail" autoFocus type="email" autoComplete="email" maxLength={254} spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />
+              </div>
+            )}
+            <button className="btn" disabled={busy}>
+              {sentTo ? (busy ? 'Checking…' : 'Confirm') : busy ? 'Sending…' : 'Send a code'}
+            </button>
+            <Cancel
+              onClick={() => {
+                close()
+                setSaid(null)
+              }}
+            />
+          </form>
+        </>
+      ) : (
+        <Shown
+          what="email address"
+          value={me.email}
+          note="You sign in with a code to this address."
+          onChange={() => {
+            setOpen(true)
             setSaid(null)
           }}
-        >
-          Keep my address, or use another
-        </button>
-      ) : null}
+        />
+      )}
+      <Message said={said} />
     </Card>
   )
 }
@@ -233,7 +282,7 @@ export default function AccountPage() {
       <Sky />
       <div className="app">
         <header className="ac-top">
-          <Link href="/account" className="ac-brand">
+          <Link href="/" className="ac-brand">
             <span className="logo" aria-hidden="true" />
             <span>Nebula KnowLab</span>
           </Link>
@@ -266,6 +315,9 @@ export default function AccountPage() {
             <>
               <h1>You are in the free demo</h1>
               <p className="ac-lead">It lasts 7 days. Make an account in that time and you keep what you did.</p>
+              <Link href="/" className="btn">
+                Go to my lessons
+              </Link>
               <Link href="/login" className="btn ghost">
                 Make an account
               </Link>
@@ -273,9 +325,15 @@ export default function AccountPage() {
           ) : (
             <>
               <h1>Hello, {me.name}</h1>
-              <p className="ac-lead">Your name, your email address and the devices you are signed in on.</p>
+              <p className="ac-lead">
+                You are signed in, and there is nothing to fill in here.
+                {me.roles.length ? ' The Content Studio does not open with this sign-in yet.' : ''}
+              </p>
+              <Link href="/" className="btn">
+                Go to my lessons
+              </Link>
               <NameCard me={me} onSaved={(name) => setMe({ ...me, name })} />
-              <EmailCard me={me} onChanged={(email) => setMe({ ...me, email, google: false })} />
+              <EmailCard me={me} onChanged={(email) => setMe({ ...me, email })} />
               {/* a new email signs out the other devices: read the list again */}
               <DevicesCard key={me.email} />
             </>

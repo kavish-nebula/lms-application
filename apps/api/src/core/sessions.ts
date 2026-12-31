@@ -12,7 +12,6 @@ export interface Person {
   id: string
   name: string
   email: string
-  google: boolean
   roles: Role[]
 }
 
@@ -43,10 +42,10 @@ export class Sessions {
     const id = (await this.tokens.read('session', readCookie(req, SESSION_COOKIE)))?.sid
     if (typeof id !== 'string' || !UUID.test(id)) return null
     return asSession(this.databases.api, id, async (tx) => {
-      type Row = { id: string; kind: Session['kind']; learner_id: string | null; user_id: string | null; name: string; email: string; google: boolean; roles: Role[]; stale: boolean }
+      type Row = { id: string; kind: Session['kind']; learner_id: string | null; user_id: string | null; name: string; email: string; roles: Role[]; stale: boolean }
       const [row] = (
         await tx.execute<Row & Record<string, unknown>>(sql`
-          select l.session_id as id, l.kind, l.learner_id, u.id as user_id, u.name, u.email, u.google_id is not null as google,
+          select l.session_id as id, l.kind, l.learner_id, u.id as user_id, u.name, u.email,
                  array(select r.role from user_roles r where r.user_id = u.id order by r.role) as roles,
                  s.last_seen_at < now() - interval '5 minutes' as stale
           from app.live_session() l join sessions s on s.id = l.session_id left join users u on u.id = l.user_id`)
@@ -54,7 +53,7 @@ export class Sessions {
       if (!row) return null
       // "last seen" is for people reading their list of devices: a few minutes is close enough, and saves a write on every click
       if (row.stale) await tx.execute(sql`update sessions set last_seen_at = now() where id = ${id}`)
-      return { id: row.id, kind: row.kind, learnerId: row.learner_id, person: row.user_id ? { id: row.user_id, name: row.name, email: row.email, google: row.google, roles: row.roles } : null }
+      return { id: row.id, kind: row.kind, learnerId: row.learner_id, person: row.user_id ? { id: row.user_id, name: row.name, email: row.email, roles: row.roles } : null }
     })
   }
 

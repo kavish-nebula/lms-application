@@ -104,7 +104,7 @@ components:
       type: apiKey
       in: cookie
       name: nkl_session
-      description: Today a signed account session, set by POST /api/auth or the sign-in form. On the new backend a JWT that names a session record, set when a code, Google or the demo is accepted (004)
+      description: Today a signed account session, set by POST /api/auth or the sign-in form. On the new backend a JWT that names a session record, set when a code or the demo is accepted (004)
     demoCookie:
       type: apiKey
       in: cookie
@@ -985,8 +985,7 @@ paths:
                       - { type: 'null' }
                   demo: { type: boolean, description: Not signed in and the nkl_demo cookie is present }
                   devAdminCode: { type: [string, 'null'], description: Null in production and whenever STUDIO_PASSCODE is set. Always null on the new backend }
-                  google: { type: boolean, description: New backend only. Whether signing in with Google is switched on }
-                  googleEmail: { type: [string, 'null'], description: New backend only. The address of a Google account that this browser came back with and that needs a code first }
+                  learnerId: { type: [string, 'null'], description: New backend only. The learner record this session uses. The web app reads it until the lessons move in feature 005 }
               example: { user: { name: Sam Example, email: sam@example.test, role: learner }, demo: false, devAdminCode: null }
         '500': { $ref: '#/components/responses/Error' }
     post:
@@ -2401,7 +2400,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
         '503':
-          description: The email service could not send; try again or use Google
+          description: The email service could not send; try again
           content:
             application/json:
               schema:
@@ -2541,36 +2540,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorBody'
-  /api/auth/google:
-    get:
-      operationId: startGoogleSignIn
-      summary: Go to Google to sign in
-      tags:
-        - Auth
-      x-access: anyone
-      x-status: new
-      x-feature: '004'
-      description: Answers 302 to Google with a one-time state and PKCE challenge, or to the sign-in page when Google is
-        switched off or there were too many tries.
-      security: []
-      responses:
-        '302':
-          description: On to the next address
-  /api/auth/google/callback:
-    get:
-      operationId: finishGoogleSignIn
-      summary: Come back from Google and sign in
-      tags:
-        - Auth
-      x-access: anyone
-      x-status: new
-      x-feature: '004'
-      description: Joins an existing account only when Google reports the email as verified. Answers 302 to the next
-        page, or to the sign-in page with a message.
-      security: []
-      responses:
-        '302':
-          description: On to the next address
   /api/auth/demo:
     post:
       operationId: startDemo
@@ -2837,8 +2806,6 @@ paths:
                     type: string
                     format: email
                     maxLength: 254
-                  google:
-                    type: boolean
                   roles:
                     type: array
                     items:

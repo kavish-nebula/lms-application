@@ -8,7 +8,7 @@ import type { Settings } from './settings.ts'
 const ISSUER = 'nebula-knowlab'
 const ALG = 'HS256'
 
-export type Use = 'session' | 'google' | 'join' | 'device'
+export type Use = 'session' | 'device'
 
 export class Tokens {
   private readonly keys: { id: string; key: Uint8Array }[]
@@ -21,7 +21,7 @@ export class Tokens {
     }))
   }
 
-  /** `use` keeps kinds of token apart: one made for the trip to Google can never pass as a session. */
+  /** `use` keeps kinds of token apart: one that remembers a browser can never pass as a session. */
   sign(use: Use, claims: Record<string, string>, expires: Date) {
     const [{ id, key }] = this.keys
     return new SignJWT(claims).setProtectedHeader({ alg: ALG, kid: id }).setIssuer(ISSUER).setAudience(use).setIssuedAt().setExpirationTime(expires).sign(key)

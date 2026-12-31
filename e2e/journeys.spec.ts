@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { expect, test as base, type Page } from '@playwright/test'
-import { editionDoc, MODULE } from '../tests/contract/course'
+import { editionDoc, MODULE, publishedDoc } from '../tests/contract/course'
 
 /* Whole journeys, as people make them. The details of every rule are in tests/contract; these make sure the
    screens and the app work together. Any error in the page fails the journey. */
@@ -55,6 +55,49 @@ test('a demo visitor in healthcare opens a module and makes the first decision',
   await expect(page.getByText(right.rationale)).toBeVisible()
   await start.click()
   await expect(page.getByRole('heading', { name: 'Concept', level: 2 })).toBeVisible()
+})
+
+test('a lesson and a failed quiz fit the screen, and Orbi leaves the buttons free', async ({ page }) => {
+  await page.goto(at('/login'))
+  await page.getByRole('button', { name: /Try the free demo/ }).click()
+  await firstAnswers(page, 'Asha', 'Healthcare')
+  await page.goto(at(`/module/${MODULE.mcp}`))
+  await page.getByRole('button', { name: 'Skip the pre-check' }).click()
+  const next = page.locator('.cx-foot .next')
+
+  // the card of a lesson hides whatever is wider than itself
+  await next.click()
+  await page.getByRole('button', { name: 'Step by step' }).click()
+  await expect(page.locator('.mx-stepper')).toBeVisible()
+  expect(await page.locator('.cx-topic.on .cx-topbody').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+
+  for (const stage of ['Worked example', 'Guided practice', 'Quiz']) {
+    await next.click()
+    await expect(page.locator('#cx-stage-h')).toHaveText(stage)
+  }
+  const { variants } = publishedDoc(MODULE.mcp).quiz
+  for (const q of await page.locator('fieldset.cx-item').all()) {
+    const prompt = (await q.locator('.cx-prompt').innerText()).trim()
+    const wrong = variants.flat().find((v: { prompt: string }) => v.prompt.trim() === prompt).options.find((o: { correct: boolean }) => !o.correct)
+    await q.getByText(wrong.text, { exact: true }).click()
+  }
+  await page.getByRole('button', { name: 'Submit answers' }).click()
+  const again = page.getByRole('button', { name: 'Try again with new questions' })
+  await again.scrollIntoViewIfNeeded()
+  const row = page.locator('.cx-review li').first()
+  const [icon, label] = await Promise.all([row.locator('.cx-rvn').boundingBox(), row.getByText('Question 1', { exact: true }).boundingBox()])
+  expect(label!.x - icon!.x - icon!.width).toBeLessThan(20)
+  // long enough for Orbi to have said its line
+  for (let i = 0; i < 8; i++) {
+    await page.waitForTimeout(250)
+    const over = await page.evaluate(() => {
+      const b = document.querySelector('#bubble.show')?.getBoundingClientRect()
+      return b ? [...document.querySelectorAll('.cx-content .cx-btn')].filter((e) => { const r = e.getBoundingClientRect(); return r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom }).map((e) => e.textContent) : []
+    })
+    if (i > 1) expect(over).toEqual([])
+  }
+  await again.click()
+  await expect(page.getByRole('button', { name: 'Submit answers' })).toBeVisible()
 })
 
 test('a new learner who came for the library is asked the first questions, and is remembered', async ({ page }) => {

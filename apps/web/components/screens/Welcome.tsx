@@ -2,6 +2,7 @@
 
 import { go } from '@/lib/actions'
 import { ARROW_P } from '@/lib/data'
+import { hasAccountName } from '@/lib/profile-sync'
 import { Ic, css } from '@/components/Ic'
 
 const WORDMARK = 'Nebula KnowLab'
@@ -53,7 +54,7 @@ export default function Welcome() {
         ))}
       </ul>
       <div className="cta fade d3">
-        <button className="btn" id="startBtn" onClick={() => go(0)}>
+        <button className="btn" id="startBtn" onClick={() => go(hasAccountName() ? 1 : 0)}>
           Get started <Ic paths={ARROW_P} strokeWidth={2} />
         </button>
         <span className="meta">About 2 minutes</span>

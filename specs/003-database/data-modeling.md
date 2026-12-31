@@ -58,7 +58,6 @@ erDiagram
   users {
     uuid id PK
     text email UK
-    text google_id UK
     text name
     text status "active, suspended, deleted"
     jsonb email_prefs
@@ -111,7 +110,7 @@ Also in this group: `login_codes` (the scrambled sign-in codes, removed after a 
 - An invitation is either for a staff role (no organisation) or for an organisation (learner or manager); the database refuses a mixture.
 - Staff access needs a session of kind `staff` with `second_step_at` set. Passing the second step ends the session that was used and starts a new 12-hour staff session. A person whose role was just granted stays an ordinary learner until they do this.
 - A demo visitor is a `learners` row with no user and an expiry date, reached through a `demo` session.
-- Deleting an account removes the person's roles, sessions, membership, learner, progress, hand-ins, files and certificates. The `users` row stays with status `deleted` and its email, Google number and name blanked, so approvals and reviews a staff member made still point somewhere. Learning events remain, holding only a learner number that no longer leads anywhere. Section 7 lists every place a name or email is removed from.
+- Deleting an account removes the person's roles, sessions, membership, learner, progress, hand-ins, files and certificates. The `users` row stays with status `deleted` and its email and name blanked, so approvals and reviews a staff member made still point somewhere. Learning events remain, holding only a learner number that no longer leads anywhere. Section 7 lists every place a name or email is removed from.
 
 ## 3. Learners
 
@@ -396,7 +395,7 @@ These periods are defaults for the project owner to confirm.
 
 | Place | Action |
 |---|---|
-| `users.email`, `google_id`, `name`, `email_prefs` | Blanked, status `deleted` |
+| `users.email`, `name`, `email_prefs` | Blanked, status `deleted` |
 | `learners` and everything under it, private files | Deleted |
 | `user_roles`, `second_steps`, `sessions`, `memberships`, `notifications`, `login_codes` | Deleted |
 | `invitations` to that email | Deleted |

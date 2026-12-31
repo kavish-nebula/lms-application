@@ -114,7 +114,8 @@ body[data-step="-1"] .progress, body[data-step="0"] .progress, body[data-step="7
 .progress button.on span { color: var(--ink); }
 
 /* ───────────── Screens ───────────── */
-main { flex: 1; display: grid; grid-template: 1fr / 1fr; padding: 0 32px 40px; }
+/* minmax(0, …): a long line inside a screen may never push the page wider than a phone */
+main { flex: 1; display: grid; grid-template: 1fr / minmax(0, 1fr); padding: 0 32px 40px; }
 .screen {
   grid-area: 1 / 1; align-self: center; justify-self: center;
   width: 100%; max-width: 960px;
@@ -387,6 +388,10 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .want-line label { color: var(--muted); white-space: nowrap; }
 .want-line input { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: none; border: 0; outline: none; }
 .want-line input::placeholder { color: color-mix(in srgb, var(--muted) 55%, transparent); }
+@media (max-width: 640px) {
+  .want-line { flex-wrap: wrap; row-gap: 4px; }
+  .want-line label { width: 100%; }
+}
 .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .chips .lbl { font-size: 13px; color: var(--muted); margin-right: 4px; }
 .plan-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 22px; margin-top: 22px; }

@@ -33,9 +33,9 @@ It asks for your PostgreSQL administrator password, makes the database and saves
 npm run dev -- --backend
 ```
 
-Open http://localhost:3000 and sign in with any email address: the code shows in the terminal. The lessons are not on the new backend yet, so you arrive on your account page. Without `--backend` everything works as before.
+Open http://localhost:3000 and sign in with any email address: the code shows in the terminal. A new person starts with the first questions. The lessons and progress are still kept in `.data`; the first start fills an empty one with the published course. The Content Studio does not open with this sign-in yet. Without `--backend` everything works as before.
 
-`npm run db:test-people` makes a test learner, author, reviewer and admin. `npm run admin:create -- name@company.com` makes the first real admin. Real email and Google are switched on in `.env.local`; see `.env.example`.
+`npm run db:test-people` makes a test learner, author, reviewer and admin. `npm run admin:create -- name@company.com` makes the first real admin. Real email is switched on in `.env.local`; see `.env.example`.
 
 ## Where things are
 

@@ -107,7 +107,7 @@ Rationale: a small team has to be able to run, understand and afford the whole s
 - **Data:** PostgreSQL is the one place records are kept, accessed through Drizzle. Files live in
   object storage, and the database keeps only their details.
 - **Hosting:** open-source tools on one server, run with Coolify, behind Cloudflare, which also
-  stores the files. Google is used only for Gemini and the optional Google sign-in. Hosting MUST
+  stores the files. Google is used only for Gemini. Hosting MUST
   stay replaceable: standard PostgreSQL, containers and S3 storage.
 - **AI:** Gemini, behind a provider interface so the model can be changed without touching
   features. Every AI feature MUST work, with a sensible fallback, when no model is available.
@@ -144,4 +144,4 @@ Rationale: a small team has to be able to run, understand and afford the whole s
   exception and why it is justified.
 - Day-to-day guidance for coding agents is in `AGENTS.md`.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-30
+**Version**: 1.1.1 | **Ratified**: 2026-12-29 | **Last Amended**: 2026-12-31

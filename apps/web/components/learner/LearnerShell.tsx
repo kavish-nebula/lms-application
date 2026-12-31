@@ -46,7 +46,11 @@ export default function LearnerShell({ children }: { children: React.ReactNode }
                 {who.role === 'admin' ? 'Admin' : 'Learner'}
               </span>
             </div>
-            {who.role === 'admin' ? (
+            {process.env.NEXT_PUBLIC_NEW_SIGN_IN ? (
+              <a href="/account" className="cx-link">
+                <Svg d={I.user} /> My account
+              </a>
+            ) : who.role === 'admin' ? (
               <a href="/studio" className="cx-link">
                 <Svg d={I.external} /> Content Studio
               </a>
@@ -63,7 +67,7 @@ export default function LearnerShell({ children }: { children: React.ReactNode }
               </span>
               <span>
                 <b>Demo visitor</b>
-                Progress stays in this browser
+                Progress is kept for 7 days
               </span>
             </div>
             {/* not a sign-out: the new account takes over what they did in the demo */}

@@ -92,7 +92,7 @@ export default function ModulePlayer({ base, exit }: { base: string; exit?: Play
   // a short tip from Orbi each time a stage opens
   useEffect(() => {
     if (!m || locked || s.view !== 'stage') return
-    const t = setTimeout(() => orbi.say(ORBI_LINE[s.stage](m), 'idle', true), 700)
+    const t = setTimeout(() => orbi.say(ORBI_LINE[s.stage](m), 'idle'), 700)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewKey, !!m, locked])
@@ -729,7 +729,7 @@ function Finish({ d, headRef, exit }: { d: ModulePayload; headRef: React.RefObje
   const done = !left.length
   const sector = d.edition?.sector ?? 'general'
   useEffect(() => {
-    const t = setTimeout(() => orbi.say(done ? 'Module finished. Nicely done.' : 'Quiz passed. A few stages are still open.', 'happy', true), 500)
+    const t = setTimeout(() => orbi.say(done ? 'Module finished. Nicely done.' : 'Quiz passed. A few stages are still open.', 'happy'), 500)
     return () => clearTimeout(t)
   }, [done])
   return (

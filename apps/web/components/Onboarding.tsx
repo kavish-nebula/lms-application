@@ -8,7 +8,7 @@ import { EMBED, $, $$ } from '@/lib/env'
 import { orbi } from '@/lib/orbi'
 import { pointer } from '@/lib/pointer'
 import { loaderActive } from '@/components/loader/boot'
-import { startProfileSync } from '@/lib/profile-sync'
+import { hasAccountName, startProfileSync } from '@/lib/profile-sync'
 import Sky from './Sky'
 import Header from './Header'
 import Orbi from './Orbi'
@@ -57,7 +57,7 @@ export default function Onboarding() {
     const onKey = (e: KeyboardEvent) => {
       if (loaderActive()) return
       const S = store.get()
-      if (S.step === -1 && e.key === 'Enter' && !(e.target as HTMLElement).closest?.('button')) go(0)
+      if (S.step === -1 && e.key === 'Enter' && !(e.target as HTMLElement).closest?.('button')) go(hasAccountName() ? 1 : 0)
       if (e.key === 'Escape' && S.drawerOpen) {
         closeDrawer()
         return
