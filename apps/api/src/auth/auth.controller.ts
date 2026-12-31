@@ -47,8 +47,9 @@ export class AuthController {
   async who(@Req() req: Request) {
     const s = await this.sessions.current(req)
     const p = s?.person
+    const waiting = p ? null : await this.google.waiting(req)
     // the shared admin code is gone; the field stays until the old backend does
-    return { user: p ? { name: p.name, email: p.email, role: shownRole(p.roles) } : null, demo: s?.kind === 'demo', devAdminCode: null, google: this.google.on }
+    return { user: p ? { name: p.name, email: p.email, role: shownRole(p.roles) } : null, demo: s?.kind === 'demo', devAdminCode: null, google: this.google.on, googleEmail: waiting?.email ?? null }
   }
 
   /** Ends the session itself, not only this browser's cookie: a copy stops working too. */
@@ -86,14 +87,19 @@ export class AuthController {
   @ApiOperation({ operationId: 'verifySignInCode' })
   async checkCode(@Req() req: Request, @Res({ passthrough: true }) res: Response, @RequestBody(new Body(CodeCheck)) body: z.infer<typeof CodeCheck>) {
     const before = await this.sessions.current(req)
+    const waiting = await this.google.waiting(req)
     const done = await this.codes.check(req, 'sign_in', body, body.code, async (tx, confirmed) => {
       const { user, isNew } = await personByEmail(tx, confirmed)
-      return user.status === 'active' ? { user, session: await startSession(tx, user, isNew, before, req.get('user-agent')) } : null
+      if (user.status !== 'active') return null
+      await this.google.join(tx, user, waiting)
+      return { user, session: await startSession(tx, user, isNew, before, req.get('user-agent')) }
     })
     // only now: they have shown that the address is theirs, so this tells a stranger nothing
     if (!done) throw new ForbiddenException(SUSPENDED)
     await this.sessions.give(res, done.session)
+    await this.codes.remember(res, body.email)
     clearCookie(res, CODE_COOKIE)
+    if (waiting) this.google.stopWaiting(res)
     return done.user.name ? { next: 'done', to: landing(body.from, done.session.role) } : { next: 'name' }
   }
 
@@ -132,7 +138,7 @@ export class AuthController {
     const before = await this.sessions.current(req)
     return this.databases.auth.transaction(async (tx) => {
       const found = await this.google.person(tx, person)
-      return 'problem' in found ? found : { user: found.user, session: await startSession(tx, found.user, found.isNew, before, req.get('user-agent')) }
+      return !('user' in found) ? found : { user: found.user, session: await startSession(tx, found.user, found.isNew, before, req.get('user-agent')) }
     })
   }
 
@@ -159,7 +165,13 @@ export class AuthController {
     if (!person) return this.toLogin(res, problem ?? 'google-failed', wanted)
     const done = await this.enter(req, person).catch((e: unknown) => ({ problem: this.failed(e) }))
     if ('problem' in done) return this.toLogin(res, done.problem, wanted)
+    if ('needsCode' in done) {
+      // the sign-in page asks for a code to this address
+      await this.google.wait(res, person)
+      return this.toLogin(res, null, wanted)
+    }
     await this.sessions.give(res, done.session)
+    if (done.user.email) await this.codes.remember(res, done.user.email)
     // the sign-in page asks for a name when Google gave none
     if (done.user.name.length < 2) return this.toLogin(res, null, wanted)
     res.redirect(302, this.settings.PUBLIC_URL + landing(wanted, done.session.role))

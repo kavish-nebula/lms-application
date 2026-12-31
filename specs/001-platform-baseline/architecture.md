@@ -269,7 +269,7 @@ sequenceDiagram
   P->>W: Types email
   W->>A: POST /api/auth/code
   A->>D: Check limits for this email and address
-  A->>D: Cancel earlier codes, save the new code's hash
+  A->>D: Cancel this browser's earlier code, save the new code's hash
   A->>M: Send the six-digit code
   A-->>W: Same answer for every email
   P->>W: Types the code

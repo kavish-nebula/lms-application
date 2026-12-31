@@ -97,7 +97,7 @@ function EmailCard({ me, onChanged }: { me: Me; onChanged: (email: string) => vo
       return
     }
     onChanged(sentTo.toLowerCase())
-    setSaid({ text: 'Your email address is changed.' })
+    setSaid({ text: 'Your email address is changed, and your other devices are signed out.' })
     setSentTo('')
     setEmail('')
     setCode('')
@@ -106,7 +106,7 @@ function EmailCard({ me, onChanged }: { me: Me; onChanged: (email: string) => vo
     <Card title="Email">
       <p>
         You sign in with <b>{me.email}</b>
-        {me.google ? ', or with Google. A new address disconnects Google, unless your Google account uses that address too.' : '.'}
+        {me.google ? ', or with Google.' : '.'} A new address signs out your other devices{me.google ? ' and disconnects Google' : ''}.
       </p>
       <form className="ac-row" onSubmit={submit} noValidate>
         {sentTo ? (
@@ -276,7 +276,8 @@ export default function AccountPage() {
               <p className="ac-lead">Your name, your email address and the devices you are signed in on.</p>
               <NameCard me={me} onSaved={(name) => setMe({ ...me, name })} />
               <EmailCard me={me} onChanged={(email) => setMe({ ...me, email, google: false })} />
-              <DevicesCard />
+              {/* a new email signs out the other devices: read the list again */}
+              <DevicesCard key={me.email} />
             </>
           )}
         </main>

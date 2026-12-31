@@ -51,10 +51,12 @@ export async function fakeGoogle(clientId: string, clientSecret: string) {
   const stranger = await generateKeyPair('RS256')
   const state = {
     url: '',
-    person: { sub: '1', email: 'g@example.test', email_verified: true as unknown, name: 'Gee' },
+    person: { sub: '1', email: 'g@example.test', email_verified: true as unknown, name: 'Gee', hd: 'example.test' as string | undefined },
     /** bends one thing in the next ID token */
     bend: {} as { nonce?: string; aud?: string; iss?: string; exp?: number; key?: 'stranger' },
     trips: new Map<string, URLSearchParams>(),
+    /** who a browser says it is, for browser tests, which run in another process */
+    asked: new Map<string, object>(),
     stop: () => {},
   }
   const server = createServer(async (req, res) => {
@@ -63,6 +65,7 @@ export async function fakeGoogle(clientId: string, clientSecret: string) {
     if (url.pathname === '/auth') {
       const code = crypto.randomUUID()
       state.trips.set(code, url.searchParams)
+      if (req.headers['x-test-person']) state.asked.set(code, JSON.parse(String(req.headers['x-test-person'])))
       const back = new URL(url.searchParams.get('redirect_uri')!)
       back.search = new URLSearchParams({ code, state: url.searchParams.get('state')! }).toString()
       return void res.writeHead(302, { location: back.href }).end()
@@ -74,7 +77,7 @@ export async function fakeGoogle(clientId: string, clientSecret: string) {
     if (!trip || challenge !== trip.get('code_challenge') || form.get('client_secret') !== clientSecret || form.get('redirect_uri') !== trip.get('redirect_uri')) return void res.writeHead(400).end('{}')
     const b = state.bend
     state.bend = {}
-    const { sub, ...claims } = state.person
+    const { sub, ...claims } = { ...state.person, ...state.asked.get(form.get('code')!) }
     const id_token = await new SignJWT({ ...claims, nonce: b.nonce ?? trip.get('nonce') })
       .setProtectedHeader({ alg: 'RS256', kid: 'k1' })
       .setSubject(sub)

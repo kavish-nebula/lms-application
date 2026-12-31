@@ -65,6 +65,8 @@ export default function CodeLogin() {
   const [busy, setBusy] = useState<'' | 'form' | 'again' | 'google' | 'demo'>('')
   const [google, setGoogle] = useState(false)
   const [from, setFrom] = useState('')
+  // the address of a Google account that waits for a code
+  const [joining, setJoining] = useState('')
   // seconds until another code may be asked for
   const [wait, setWait] = useState(0)
   const [typing, setTyping] = useState(false)
@@ -79,7 +81,7 @@ export default function CodeLogin() {
     const q = new URLSearchParams(location.search)
     const wanted = q.get('from') ?? ''
     let live = true
-    void backend<{ user: { name: string; role: string } | null; google: boolean }>('GET', '/api/auth').then((r) => {
+    void backend<{ user: { name: string; role: string } | null; google: boolean; googleEmail?: string | null }>('GET', '/api/auth').then((r) => {
       if (!live) return
       setFrom(wanted)
       setError(PROBLEMS[q.get('error') ?? ''] ?? '')
@@ -90,6 +92,10 @@ export default function CodeLogin() {
       else if (r.data.user) setStep('name')
       else {
         const sent = pending()
+        const waiting = r.data.googleEmail ?? ''
+        setJoining(waiting)
+        // a code that was sent to another address has nothing to do with this one
+        if (waiting && sent?.email.toLowerCase() !== waiting) return setEmail(waiting)
         if (!sent) return
         setEmail(sent.email)
         setWait(Math.max(0, WAIT - Math.floor((Date.now() - sent.at) / 1_000)))
@@ -190,15 +196,18 @@ export default function CodeLogin() {
   const describe = error ? 'loginErr' : step === 'code' ? 'codeHelp' : undefined
   const field = { ref: fieldRef, 'aria-invalid': !!error, 'aria-describedby': describe, readOnly: !!busy }
   const working = busy === 'form'
+  const confirming = step === 'email' && !!joining && email.trim().toLowerCase() === joining
 
   return (
     <LoginStage orbiRef={orbiRef} orbi={`big-nova login-orbi${error ? ' think' : step === 'name' ? ' happy' : ''}`} say={say}>
       <section className="panel login-card" aria-labelledby="loginTitle">
         <h1 id="loginTitle" className="login-title">
-          {TITLES[step]}
+          {confirming ? 'One more step' : TITLES[step]}
         </h1>
         <p className="login-sub">
-          {step === 'email' ? (
+          {confirming ? (
+            'Google does not run this email address, so we check once that it is yours. We send a code to it. After that, Google is enough.'
+          ) : step === 'email' ? (
             'New here or coming back, it is the same: type your email and we send you a code. No password.'
           ) : step === 'code' ? (
             <>

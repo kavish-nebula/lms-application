@@ -14,6 +14,8 @@ const backend = process.env.BACKEND_URL?.replace(/\/$/, "");
 process.env.LEARNER_STORE_DIR ||= path.join(root, ".data");
 
 const nextConfig: NextConfig = {
+  // tests use a folder of their own, so they can run beside `npm run dev`
+  distDir: process.env.WEB_TEST_DIST || '.next',
   cacheComponents: true,
   partialPrefetching: true,
   // the other workspaces of this repository are part of the app

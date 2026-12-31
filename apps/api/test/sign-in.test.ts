@@ -99,11 +99,14 @@ class Browser {
     expect(disagreement(method, route, res.status, answer)).toBeNull()
     return { status: res.status, ...answer }
   }
-  ask = (email: string) => this.call('POST', '/api/auth/code', { email })
-  type = (email: string, code: string, from?: string) => this.call('POST', '/api/auth/code/verify', { email, code, from })
+  /** the network it is on; empty for this computer */
+  net = ''
+  private at = () => (this.net ? { 'x-forwarded-for': this.net } : undefined)
+  ask = (email: string) => this.call('POST', '/api/auth/code', { email }, this.at())
+  type = (email: string, code: string, from?: string) => this.call('POST', '/api/auth/code/verify', { email, code, from }, this.at())
   async signIn(email = newEmail(), name = 'Sam') {
     // the limit of one code a minute is tested by itself
-    await sql.query(`update login_codes set created_at = created_at - interval '2 minutes' where email = $1`, [email])
+    await later(email, 2)
     expect(await this.ask(email)).toMatchObject({ status: 200 })
     const r = await this.type(email, lastCode(email))
     expect(r.status).toBe(200)
@@ -117,6 +120,7 @@ class Browser {
   copy() {
     const b = new Browser()
     b.jar = new Map(this.jar)
+    b.net = this.net
     return b
   }
   /** To Google and back. Gives the address the browser ends at. */
@@ -131,7 +135,11 @@ class Browser {
   }
 }
 const one = async (text: string, ...values: unknown[]) => (await sql.query(text, values)).rows[0]
-const later = (email: string, minutes: number) => sql.query(`update login_codes set created_at = created_at - make_interval(mins => $2), expires_at = expires_at - make_interval(mins => $2) where email = $1`, [email, minutes])
+/** Makes a code, and all counted tries, some minutes older. */
+const later = async (email: string, minutes: number) => {
+  await sql.query(`update login_codes set created_at = created_at - make_interval(mins => $2), expires_at = expires_at - make_interval(mins => $2) where email = $1`, [email, minutes])
+  await sql.query(`update request_limits set window_start = window_start - make_interval(mins => $1) where key ~ '^code-(mail|wrong):'`, [minutes])
+}
 
 describe('an emailed code', () => {
   test('makes an account, asks for a name, and signs in', async () => {
@@ -241,7 +249,6 @@ describe('an emailed code', () => {
     // another email is not held up
     expect((await b.ask(newEmail())).status).toBe(200)
     await later(email, 60)
-    await sql.query(`update request_limits set window_start = window_start - interval '61 minutes' where key like 'code-pause%'`)
     expect((await b.ask(email)).status).toBe(200)
   })
   test('is sent once a minute and five times an hour for one email, also side by side', async () => {
@@ -254,6 +261,84 @@ describe('an emailed code', () => {
     }
     await later(email, 2)
     expect(await new Browser().ask(email)).toMatchObject({ status: 429, error: expect.stringContaining('hour') })
+  })
+  describe('cannot be kept from its owner by somebody who knows their email', () => {
+    const at = (net: string) => Object.assign(new Browser(), { net })
+    /** Uses up everything one network has: ten wrong codes. */
+    const annoy = async (b: Browser, email: string) => {
+      for (let round = 0; round < 2; round++) {
+        expect((await b.ask(email)).status).toBe(200)
+        for (let i = 0; i < 5; i++) await b.type(email, notThis(lastCode(email)))
+        await later(email, 2)
+      }
+      expect((await b.ask(email)).status).toBe(429)
+    }
+
+    test('asking for another code does not cancel theirs', async () => {
+      const [owner, stranger, email] = [at('203.0.113.1'), at('203.0.113.2'), newEmail()]
+      await owner.ask(email)
+      const code = lastCode(email)
+      expect((await stranger.ask(email)).status).toBe(200)
+      expect(await stranger.type(email, code)).toMatchObject({ status: 400 })
+      expect((await owner.type(email, code)).status).toBe(200)
+    })
+    test('wrong codes from one network do not hold up another', async () => {
+      const [owner, stranger, email] = [at('203.0.113.1'), at('203.0.113.2'), newEmail()]
+      await annoy(stranger, email)
+      expect((await owner.ask(email)).status).toBe(200)
+      expect((await owner.type(email, lastCode(email))).status).toBe(200)
+    })
+    test('all strangers together reach a ceiling, but a browser that signed in before does not', async () => {
+      const owner = at('203.0.113.1')
+      const email = await owner.signIn()
+      await owner.call('DELETE', '/api/auth')
+      await later(email, 61)
+      const strangers = [2, 3, 4].map((n) => at(`203.0.113.${n}`))
+      // the last one has a good code in hand when the ceiling is reached
+      const late = at('203.0.113.6')
+      await late.ask(email)
+      const code = lastCode(email)
+      for (const s of strangers) await annoy(s, email)
+      expect(await at('203.0.113.5').ask(email)).toMatchObject({ status: 429, error: expect.stringContaining('a browser you have signed in with before') })
+      // making the tries older made this code older too
+      await sql.query(`update login_codes set expires_at = now() + interval '5 minutes' where email = $1`, [email])
+      expect((await late.type(email, code)).status).toBe(429)
+
+      expect((await owner.ask(email)).status).toBe(200)
+      expect((await owner.type(email, lastCode(email))).status).toBe(200)
+    })
+    test('no more than fifteen codes an hour are sent to one email, from however many networks', async () => {
+      const email = newEmail()
+      const sent = await Promise.all(Array.from({ length: 18 }, (_, i) => at(`203.0.113.${i + 10}`).ask(email)))
+      expect(sent.filter((r) => r.status === 200)).toHaveLength(15)
+    })
+    test('a browser that signed in before has limits too, and only for its own email', async () => {
+      const b = new Browser()
+      const email = await b.signIn()
+      await later(email, 61)
+      await annoy(b, email)
+      const other = newEmail()
+      const stranger = new Browser()
+      await annoy(stranger, other)
+      // signed in as one person, it is a stranger to the next
+      expect((await b.ask(other)).status).toBe(429)
+      expect(Buffer.from(b.jar.get('nkl_device')!.split('.')[1], 'base64url').toString()).not.toContain(email.split('@')[0])
+    })
+    test('a forged or borrowed token is not believed', async () => {
+      const [known, email] = [new Browser(), newEmail()]
+      await known.signIn()
+      const b = new Browser()
+      await annoy(b, email)
+      const [h, p, s] = known.jar.get('nkl_device')!.split('.')
+      const changed = Buffer.from(JSON.stringify({ ...JSON.parse(Buffer.from(p, 'base64url').toString()), id: 'x' })).toString('base64url')
+      for (const value of [`${h}.${p}.${s}`, `${h}.${changed}.${s}`, known.jar.get('nkl_session')!]) {
+        b.jar.set('nkl_device', value)
+        expect((await b.ask(email)).status).toBe(429)
+      }
+      // and it is not a way in
+      b.jar.set('nkl_session', known.jar.get('nkl_device')!)
+      expect(await b.who()).toBeNull()
+    })
   })
   test('is limited for one network address, which is not stored', async () => {
     const b = new Browser()
@@ -477,7 +562,7 @@ describe('the demo', () => {
 })
 
 describe('Google', () => {
-  const person = (over: Partial<typeof google.person> = {}) => (google.person = { sub: randomBytes(6).toString('hex'), email: newEmail(), email_verified: true, name: 'Gita Rao', ...over })
+  const person = (over: Partial<typeof google.person> = {}) => (google.person = { sub: randomBytes(6).toString('hex'), email: newEmail(), email_verified: true, name: 'Gita Rao', hd: 'example.test', ...over })
 
   test('makes an account with the name Google gives', async () => {
     const { email } = person()
@@ -542,6 +627,63 @@ describe('Google', () => {
     } finally {
       await sql.query('alter table users_away rename to users')
     }
+  })
+  describe('for an address that Google does not run', () => {
+    // a company that left Google, or another email service: Google knows who had the address once, not who has it now
+    test('needs a code once, and then joins the account', async () => {
+      const email = await new Browser().signIn()
+      person({ email, hd: undefined })
+      const b = new Browser()
+      expect(await b.viaGoogle('/path')).toBe('/login?from=%2Fpath')
+      expect(await b.call('GET', '/api/auth')).toMatchObject({ user: null, googleEmail: email })
+      expect(await one('select google_id from users where email = $1', email)).toEqual({ google_id: null })
+      await later(email, 2)
+      await b.ask(email)
+      expect(await b.type(email, lastCode(email), '/path')).toEqual({ status: 200, next: 'done', to: '/path' })
+      expect(b.jar.has('nkl_join')).toBe(false)
+      const next = new Browser()
+      expect(await next.viaGoogle()).toBe('/')
+      expect((await next.who())!.email).toBe(email)
+    })
+    test('makes no new account before the code, so nobody can wait there for its next owner', async () => {
+      const { email } = person({ hd: undefined })
+      const b = new Browser()
+      expect(await b.viaGoogle()).toBe('/login')
+      expect(await b.who()).toBeNull()
+      expect(await one('select count(*)::int n from users where email = $1', email)).toEqual({ n: 0 })
+      await b.signIn(email)
+      expect(await b.call('GET', '/api/account')).toMatchObject({ email, google: true })
+    })
+    test('joins nothing when the code was for another address', async () => {
+      const { email } = person({ hd: undefined })
+      const b = new Browser()
+      await b.viaGoogle()
+      await b.signIn()
+      expect(await b.call('GET', '/api/account')).toMatchObject({ google: false })
+      expect(b.jar.has('nkl_join')).toBe(false)
+      expect(await one('select count(*)::int n from users where email = $1', email)).toEqual({ n: 0 })
+    })
+    test('does not replace a Google account that is joined already', async () => {
+      const { email } = person()
+      await new Browser().viaGoogle()
+      person({ email, hd: undefined })
+      expect(await new Browser().viaGoogle()).toBe('/login?error=google-other')
+    })
+    test.each([
+      ['sam@gmail.com', undefined, true],
+      ['sam@corp.test', 'corp.test', true],
+      ['sam@corp.test', 'CORP.test', true],
+      ['sam@corp.test', 'other.test', false],
+      ['sam@evilcorp.test', 'corp.test', false],
+      ['sam@corp.test', '', false],
+      ['sam@gmail.com.evil.test', undefined, false],
+    ])('is that for %s, when Google names the company %s: enough is %s', async (address, hd, enough) => {
+      const email = `${randomBytes(4).toString('hex')}${address}`
+      person({ email, hd })
+      const b = new Browser()
+      await b.viaGoogle()
+      expect(!!(await b.who())).toBe(enough)
+    })
   })
   test('is refused when Google has not confirmed the email', async () => {
     for (const email_verified of [false, 'true', undefined]) {
@@ -617,6 +759,20 @@ describe('my account', () => {
     expect((await b.call('POST', '/api/account/email/verify', { code: lastCode(next) })).status).toBe(200)
     expect(await b.who()).toMatchObject({ email: next })
     expect(resend.sent.at(-1)).toMatchObject({ to: old, subject: 'Your email address was changed', text: expect.not.stringContaining(next) })
+  })
+  test('signs out every other device when the email changes, and drops other changes that wait', async () => {
+    const [b, thief] = [new Browser(), new Browser()]
+    const email = await b.signIn()
+    await thief.signIn(email)
+    const [next, theirs] = [newEmail(), newEmail()]
+    await thief.call('POST', '/api/account/email', { email: theirs })
+    await b.call('POST', '/api/account/email', { email: next })
+    const copy = b.copy()
+    expect((await b.call('POST', '/api/account/email/verify', { code: lastCode(next) })).status).toBe(200)
+    expect([(await thief.call('GET', '/api/account')).status, (await b.call('GET', '/api/account')).status]).toEqual([401, 200])
+    expect(await one('select cancelled_at is not null as gone from login_codes where email = $1', theirs)).toEqual({ gone: true })
+    expect(await copy.who()).toMatchObject({ email: next })
+    expect((await b.call('GET', '/api/account/sessions')).sessions).toHaveLength(1)
   })
   test('does not take an address that has an account, and says so only to its owner', async () => {
     const taken = await new Browser().signIn()

@@ -26,7 +26,7 @@ export default async function setup() {
   }
   const secret = () => randomBytes(32).toString('hex')
   run([path.join(root, 'apps/api/dist/main.js')], root, { ...db.env, PORT: String(api), PUBLIC_URL: site, JWT_SECRET: secret(), CODE_SECRET: secret(), MAIL_MODE: 'resend', RESEND_API_KEY: 'key', MAIL_FROM: 'KnowLab <hello@example.test>', RESEND_TEST_URL: resend.url, GOOGLE_CLIENT_ID: 'client', GOOGLE_CLIENT_SECRET: 'client-secret', GOOGLE_TEST_URL: google.url })
-  run([path.join(root, 'node_modules/next/dist/bin/next'), 'dev', '-p', String(web)], path.join(root, 'apps/web'), { BACKEND_URL: `http://127.0.0.1:${api}` })
+  run([path.join(root, 'node_modules/next/dist/bin/next'), 'dev', '-p', String(web)], path.join(root, 'apps/web'), { BACKEND_URL: `http://127.0.0.1:${api}`, WEB_TEST_DIST: '.next/sign-in-test' })
 
   const stop = async () => {
     await Promise.all(running.map((p) => new Promise((done) => (p.exitCode === null ? (p.once('exit', done), p.kill()) : done(null)))))

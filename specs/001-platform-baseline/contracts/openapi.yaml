@@ -986,6 +986,7 @@ paths:
                   demo: { type: boolean, description: Not signed in and the nkl_demo cookie is present }
                   devAdminCode: { type: [string, 'null'], description: Null in production and whenever STUDIO_PASSCODE is set. Always null on the new backend }
                   google: { type: boolean, description: New backend only. Whether signing in with Google is switched on }
+                  googleEmail: { type: [string, 'null'], description: New backend only. The address of a Google account that this browser came back with and that needs a code first }
               example: { user: { name: Sam Example, email: sam@example.test, role: learner }, demo: false, devAdminCode: null }
         '500': { $ref: '#/components/responses/Error' }
     post:

@@ -452,11 +452,11 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 
 **Sign-in and sessions**
 
-- **FR-001**: People MUST sign in with a six-digit code sent to their email address. The code works once, for 10 minutes, only in the browser that asked for it. A new code cancels the one before.
+- **FR-001**: People MUST sign in with a six-digit code sent to their email address. The code works once, for 10 minutes, only in the browser that asked for it. A new code cancels the one before in the same browser, never one that somebody else asked for.
 - **FR-002**: The platform MUST NOT use or store passwords.
 - **FR-003**: Signing up and signing in MUST be the same steps, and the page MUST show the same message for every email address.
-- **FR-004**: Five wrong codes MUST cancel the code. Ten wrong codes in an hour MUST pause sign-in for that email for an hour. Sending MUST be limited to one code a minute and five an hour for each email, with a further limit for each network address.
-- **FR-005**: People MUST be able to sign in with a Google account, which joins the existing account when Google confirms the same email.
+- **FR-004**: Five wrong codes MUST cancel the code. For one email in an hour, ten wrong codes MUST pause emailed codes, and at most one code a minute and five an hour are sent. A browser that has signed in with that email before is counted by itself, so nobody else can use up its tries. All other browsers are counted for each network, and together may not pass 30 wrong codes and 15 sent codes an hour. There is a further limit for each network address.
+- **FR-005**: People MUST be able to sign in with a Google account, which joins the existing account when Google confirms the same email. When Google does not run the address itself (it is not a Gmail address, nor one of the Google company account that is signing in), a code sent to that address MUST be typed once before the Google account is joined or a new account is made.
 - **FR-006**: A visitor MUST be able to try a demo without an account. Demo data MUST be deleted after 7 days. Creating an account MUST keep the demo's learning progress.
 - **FR-007**: Sessions MUST last 30 days for learners and 12 hours for staff. Signing out MUST end the session everywhere it was copied. "Sign out everywhere" MUST end all of a person's sessions.
 - **FR-008**: Staff MUST also confirm a code from an authenticator app, with one-time recovery codes.

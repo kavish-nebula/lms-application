@@ -8,6 +8,8 @@ import type { Settings } from './settings.ts'
 const ISSUER = 'nebula-knowlab'
 const ALG = 'HS256'
 
+export type Use = 'session' | 'google' | 'join' | 'device'
+
 export class Tokens {
   private readonly keys: { id: string; key: Uint8Array }[]
 
@@ -20,13 +22,13 @@ export class Tokens {
   }
 
   /** `use` keeps kinds of token apart: one made for the trip to Google can never pass as a session. */
-  sign(use: 'session' | 'google', claims: Record<string, string>, expires: Date) {
+  sign(use: Use, claims: Record<string, string>, expires: Date) {
     const [{ id, key }] = this.keys
     return new SignJWT(claims).setProtectedHeader({ alg: ALG, kid: id }).setIssuer(ISSUER).setAudience(use).setIssuedAt().setExpirationTime(expires).sign(key)
   }
 
   /** What the token says, or null for anything wrong with it: changed, expired, another key, another algorithm, another kind. */
-  async read(use: 'session' | 'google', token: string | undefined): Promise<Record<string, unknown> | null> {
+  async read(use: Use, token: string | undefined): Promise<Record<string, unknown> | null> {
     if (!token || token.length > 4_000) return null
     try {
       const { payload } = await jwtVerify(

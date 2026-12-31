@@ -71,7 +71,7 @@ A stolen database gives no way in without the key, and a stolen key gives no way
 
 ### The emailed code (OTP)
 
-1. The person types an email. The backend checks the limits, cancels any earlier code, and saves a new code as an HMAC.
+1. The person types an email. The backend checks the limits, cancels any earlier code of the same browser, and saves a new code as an HMAC.
 2. A second cookie, `nkl_code`, ties the code to this browser for 10 minutes.
 3. The email is sent straight away, with a 5-second limit. If it fails, the code is cancelled and the answer is 503. The code's own number is sent to Resend as an idempotency key, so one retry cannot send two emails.
 4. The code is checked and marked used in one locked step, so two tries at the same moment cannot both win.
@@ -80,8 +80,9 @@ A stolen database gives no way in without the key, and a stolen key gives no way
 | Limit | Value |
 |---|---|
 | Life of a code | 10 minutes, one use |
-| Wrong tries | 5 cancel the code; 10 in an hour pause codes for that email for an hour |
+| Wrong tries | 5 cancel the code; 10 in an hour pause codes for that email |
 | Codes for one email | 1 a minute, 5 an hour |
+| Who shares these two | A browser that signed in with the email before: only itself (cookie `nkl_device`, 180 days, opens nothing). Everyone else: each network, and at most 30 wrong tries and 15 codes an hour together |
 | Codes from one network address | 20 an hour (new default, to confirm in testing) |
 
 ### Google (OAuth)
@@ -89,8 +90,9 @@ A stolen database gives no way in without the key, and a stolen key gives no way
 1. The backend sends the browser to Google with one-time `state` and `nonce` values and PKCE, asking only for `openid email profile`.
 2. The one-time values wait in a signed 10-minute cookie.
 3. On return, the backend swaps Google's code for an ID token and checks its signature, `iss`, `aud`, `exp` and `nonce`.
-4. It looks for the Google number (`sub`) first. If there is none, it joins or creates the account by email, only when `email_verified` is true.
-5. Google's own tokens are thrown away. We need them only once.
+4. It looks for the Google number (`sub`) first. If there is none, it joins or creates the account by email, only when `email_verified` is true and Google runs the address itself: it ends in `@gmail.com`, or its domain is the company account in `hd`.
+5. For any other address the Google number waits in a signed 10-minute cookie (`nkl_join`), and the sign-in page asks for an emailed code. When the code is right, the two are joined. Google knows who had such an address once, not who has it now.
+6. Google's own tokens are thrown away. We need them only once.
 
 Google's number is the key because Google says an email can change.
 
@@ -168,7 +170,7 @@ Steps 4 and 5 can swap. If the Google client is late, steps 6 to 8 go on without
 3. **Nothing personal in logs.** Today's request log leaves out what comes after "?". Keep that for Google's return address, which carries a code.
 4. **Race at sign-up.** Two first sign-ins for one email must end in one account. The unique email in the database decides.
 5. **Email allowance.** Resend's free plan sends 100 a day. Someone asking for many codes could use it up, so the address limit matters.
-6. **Being locked out by someone else.** Wrong codes can pause another person's emailed sign-in for an hour. Google still works for them.
+6. **Being locked out by someone else.** Somebody who knows an email can use up the tries of their own network, not those of its owner. With three or more networks they can still hold up *new* browsers of that person for as long as they keep going. Browsers used before, and Google, still work. More tries for everyone would make codes easier to guess.
 7. **Clean-up.** Old codes, sessions and demos are refused from the moment they expire, but are deleted only when the nightly job arrives in 008.
 8. **Next.js version.** Read `node_modules/next/dist/docs/` before changing pages, as `AGENTS.md` says.
 

@@ -5,6 +5,10 @@ export const SESSION_COOKIE = 'nkl_session'
 export const CODE_COOKIE = 'nkl_code'
 /** the one-time values of a trip to Google */
 export const GOOGLE_COOKIE = 'nkl_google'
+/** a Google account that waits for a code to the same address */
+export const JOIN_COOKIE = 'nkl_join'
+/** shows that this browser has signed in with an email before. It opens nothing: it only keeps other people's tries apart */
+export const DEVICE_COOKIE = 'nkl_device'
 /** left by the sign-in of before this backend */
 export const OLD_COOKIES = ['nkl_lid', 'nkl_demo']
 

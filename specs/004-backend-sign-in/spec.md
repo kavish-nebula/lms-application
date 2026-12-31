@@ -67,7 +67,7 @@ A person signs in with Google instead of a code.
 
 **Acceptance Scenarios**:
 
-1. **Given** an account with the same email, confirmed by Google, **When** the person uses Google, **Then** they reach the same account.
+1. **Given** an account with the same email, confirmed by Google, **When** the person uses Google, **Then** they reach the same account. If Google does not run that address itself, they type an emailed code once first.
 2. **Given** an email Google has not confirmed, **When** the person uses Google, **Then** it is refused with an explanation.
 3. **Given** a person who joined with Google and later changed their Google email, **When** they use Google again, **Then** they reach the same account.
 4. **Given** a person who presses "Cancel" at Google, **When** they come back, **Then** they see the login page with a plain message.
@@ -85,7 +85,7 @@ A person changes their name or email and signs devices out.
 **Acceptance Scenarios**:
 
 1. **Given** two signed-in browsers, **When** one is ended from the other, **Then** the ended one is signed out at its next click.
-2. **Given** a new email address, **When** its code is confirmed, **Then** the email changes and the old address is told. A joined Google account is disconnected, because whoever has the old address may still have it. It joins again when it uses the new address.
+2. **Given** a new email address, **When** its code is confirmed, **Then** the email changes and the old address is told. A joined Google account is disconnected, because whoever has the old address may still have it. It joins again when it uses the new address. Every other device is signed out.
 
 ### User Story 5 - Stay signed in safely (Priority: P1)
 
@@ -107,6 +107,8 @@ A signed-in person is recognised on every request, and stops being recognised th
 - The day's email allowance is used up: people see a plain message, Google still works, and the operator can see it in the log.
 - Google does not answer: the emailed code still works.
 - An account is already joined to one Google account and another one arrives with the same email: it is refused.
+- Somebody types wrong codes for another person's email on purpose: the owner can still sign in, from another network or from a browser used before.
+- Somebody had an email address at a company and still has a Google account with it: they cannot reach the account of the address's new owner, nor make an account there first.
 - The page is loaded again while a code is on its way: the person can still type that code.
 - Somebody uses many addresses of one IPv6 line: they count as one network address.
 - A learner who is signed in becomes staff: they have to sign in again.
@@ -122,7 +124,7 @@ A signed-in person is recognised on every request, and stops being recognised th
 ### Functional Requirements
 
 - **004-R01**: Sign-in codes MUST follow every rule in the baseline. (FR-001, FR-002, FR-003, FR-004, FR-009)
-- **004-R02**: Google sign-in MUST join accounts only on an email Google confirmed. (FR-005)
+- **004-R02**: Google sign-in MUST join accounts only on an email Google confirmed and, when Google does not run that address, after an emailed code. (FR-005)
 - **004-R03**: The demo MUST be a real session that lasts 7 days. (FR-006)
 - **004-R04**: Every session MUST be checked in the database on each request and be endable one by one or all together. (FR-007)
 - **004-R05**: After sign-in a person MUST land where the baseline says. (FR-010)

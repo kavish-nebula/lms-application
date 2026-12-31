@@ -101,6 +101,28 @@ test('a person signs in with Google', async ({ page }) => {
   await expect(page.getByText('or with Google')).toBeVisible()
 })
 
+test('a Google account with an address that Google does not run needs a code once', async ({ browser }, info) => {
+  const email = newEmail()
+  // hd: the company account that Google knows. Here it is another one
+  const context = await browser.newContext({ extraHTTPHeaders: { 'x-test-person': JSON.stringify({ sub: email, email, hd: 'other.test' }) } })
+  const page = await context.newPage()
+  await page.goto(at('/login'))
+  await page.getByRole('link', { name: 'Continue with Google' }).click()
+  await expect(page.getByRole('heading', { name: 'One more step' })).toBeVisible()
+  await expect(page.locator('#email')).toHaveValue(email)
+  await page.screenshot({ path: info.outputPath('one-more-step.png') })
+  await page.getByRole('button', { name: 'Email me a code' }).click()
+  await page.locator('#code').fill(await codeFor(email))
+  await page.locator('#name').fill('Joined')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('or with Google')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+  await page.getByRole('link', { name: 'Continue with Google' }).click()
+  await expect(page.getByRole('heading', { name: 'Hello, Joined' })).toBeVisible()
+  await context.close()
+})
+
 test('a device signed out from another one is out at its next click', async ({ page, browser }) => {
   const email = newEmail()
   await page.goto(at('/login'))
@@ -111,12 +133,8 @@ test('a device signed out from another one is out at its next click', async ({ p
   await page.keyboard.press('Enter')
   await expect(page.getByText('This device')).toBeVisible()
 
-  // the limit is one code a minute for one email: move the first one back
-  const db = new pg.Client({ connectionString: process.env.E2E_DATABASE })
-  await db.connect()
-  await db.query(`update login_codes set created_at = created_at - interval '2 minutes' where email = $1`, [email])
-  await db.end()
-  const other = await (await browser.newContext()).newPage()
+  // on another network, so it does not have to wait a minute for its code
+  const other = await (await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': '203.0.113.20' } })).newPage()
   await other.goto(at('/login'))
   await other.locator('#code, #email').fill(email)
   await other.keyboard.press('Enter')

@@ -1,13 +1,14 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
 import { BadRequestException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common'
-import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNull, sql } from 'drizzle-orm'
 import type { Request, Response } from 'express'
 import type { Tx } from '@knowlab/db/client'
 import { loginCodes, requestLimits } from '@knowlab/db/schema'
-import { CODE_COOKIE, readCookie, setCookie } from '../core/cookies.ts'
+import { CODE_COOKIE, DEVICE_COOKIE, readCookie, setCookie } from '../core/cookies.ts'
 import { Databases } from '../core/databases.ts'
-import { Limits, tooMany } from '../core/limits.ts'
+import { Limits, network, tooMany } from '../core/limits.ts'
 import { SETTINGS, type Settings } from '../core/settings.ts'
+import { Tokens } from '../core/tokens.ts'
 import { Mailer } from '../mail/mailer.ts'
 import { codeMessage } from '../mail/messages.ts'
 
@@ -15,7 +16,19 @@ type Purpose = 'sign_in' | 'change_email'
 
 /** One sentence for every way a code can be wrong, so it helps nobody who is guessing. */
 const WRONG = 'That code does not work. Check the digits, or ask for a new code.'
-const PAUSED = 'Too many wrong codes for this email. Wait an hour and try again'
+const PAUSED = 'Too many wrong codes for this email.'
+const MANY = 'That is a lot of codes for one email.'
+
+/* How much is allowed for one email in an hour. A stranger who knows an email must not be able to use up its owner's tries,
+   and nobody may have enough tries to guess a code. So a browser that has signed in with this email before counts by itself.
+   All others count for each network, and together they have a ceiling. */
+const OWN = { mail: 5, wrong: 10 }
+const TOGETHER = { mail: 15, wrong: 30 }
+type Counted = keyof typeof OWN
+interface Counter {
+  who: string
+  max: typeof OWN
+}
 
 /** Emailed one-time codes. The rules are FR-001 to FR-004 in specs/001-platform-baseline/spec.md. */
 @Injectable()
@@ -24,16 +37,24 @@ export class Codes {
   private readonly databases: Databases
   private readonly limits: Limits
   private readonly mailer: Mailer
-  constructor(@Inject(SETTINGS) settings: Settings, databases: Databases, limits: Limits, mailer: Mailer) {
+  private readonly tokens: Tokens
+  constructor(@Inject(SETTINGS) settings: Settings, databases: Databases, limits: Limits, mailer: Mailer, tokens: Tokens) {
     this.settings = settings
     this.databases = databases
     this.limits = limits
     this.mailer = mailer
+    this.tokens = tokens
   }
 
   /** Points to Google only where that helps: when it is switched on, and the person is signing in. */
   private orGoogle(sentence: string, purpose: Purpose) {
     return `${sentence}${purpose === 'sign_in' && this.settings.GOOGLE_CLIENT_ID ? ', or use Google' : ''}.`
+  }
+
+  /** What somebody who is held up can still do. The same words for every email, so they do not show who has an account. */
+  private held(sentence: string, purpose: Purpose) {
+    if (purpose === 'change_email') return `${sentence} Wait an hour and try again.`
+    return `${sentence} Wait an hour, or use a browser you have signed in with before${this.settings.GOOGLE_CLIENT_ID ? ', or use Google' : ''}.`
   }
 
   private scramble(...parts: string[]) {
@@ -46,20 +67,18 @@ export class Codes {
     const id = crypto.randomUUID()
     const code = String(randomInt(1_000_000)).padStart(6, '0')
     const browser = randomBytes(32).toString('base64url')
+    const old = readCookie(req, CODE_COOKIE)
+    const counters = await this.counters(req, email)
 
     const expiresAt = await this.databases.auth.transaction(async (tx) => {
       // requests for one email take turns, so two at once cannot both slip under a limit
       await this.lock(tx, email)
-      if (await this.paused(tx, email)) throw tooMany(this.orGoogle(PAUSED, purpose))
-      const [sent] = (
-        await tx.execute<{ minute: number; hour: number }>(sql`
-          select count(*) filter (where created_at > now() - interval '1 minute')::int as minute, count(*)::int as hour
-          from login_codes where email = ${email} and created_at > now() - interval '1 hour'`)
-      ).rows
-      if (sent.hour >= 5) throw tooMany(this.orGoogle('That is a lot of codes for one email. Wait an hour and try again', purpose))
-      if (sent.minute >= 1) throw tooMany('We sent a code less than a minute ago. Check your email, or wait a minute for a new one.')
-      // a new code replaces the one before
-      await tx.update(loginCodes).set({ cancelledAt: sql`now()` }).where(and(eq(loginCodes.email, email), eq(loginCodes.purpose, purpose), isNull(loginCodes.usedAt), isNull(loginCodes.cancelledAt)))
+      if (await this.over(tx, 'wrong', counters)) throw tooMany(this.held(PAUSED, purpose))
+      if (await this.over(tx, 'mail', counters)) throw tooMany(this.held(MANY, purpose))
+      if (await this.over(tx, 'mail', [{ ...counters[0], max: { ...OWN, mail: 1 } }], 1)) throw tooMany('We sent a code less than a minute ago. Check your email, or wait a minute for a new one.')
+      await this.count(tx, 'mail', counters)
+      // a new code replaces the one before in this browser, never somebody else's: they may be typing it
+      if (old) await tx.update(loginCodes).set({ cancelledAt: sql`now()` }).where(and(eq(loginCodes.browserHash, this.scramble('browser', old)), isNull(loginCodes.usedAt), isNull(loginCodes.cancelledAt)))
       const [row] = await tx
         .insert(loginCodes)
         .values({ id, email, purpose, userId, codeHash: this.scramble('code', id, code), browserHash: this.scramble('browser', browser), expiresAt: sql`now() + interval '10 minutes'` })
@@ -85,35 +104,39 @@ export class Codes {
     if (!browser) throw new BadRequestException(WRONG)
 
     const outcome = await this.databases.auth.transaction(async (tx) => {
-      const [row] = await tx
-        .select()
+      const live = [isNull(loginCodes.usedAt), isNull(loginCodes.cancelledAt), gt(loginCodes.expiresAt, sql`now()`)]
+      const [found] = await tx
+        .select({ id: loginCodes.id, email: loginCodes.email })
         .from(loginCodes)
         .where(
           and(
             eq(loginCodes.browserHash, this.scramble('browser', browser)),
             eq(loginCodes.purpose, purpose),
             'email' in whose ? eq(loginCodes.email, whose.email) : eq(loginCodes.userId, whose.userId),
-            isNull(loginCodes.usedAt),
-            isNull(loginCodes.cancelledAt),
-            gt(loginCodes.expiresAt, sql`now()`),
+            ...live,
           ),
         )
         .orderBy(desc(loginCodes.createdAt))
         .limit(1)
-        // two tries at the same moment take turns: only one can use the code
-        .for('update')
+      if (!found) return { refused: WRONG }
+      // tries for one email take turns: only one can use the code, and every wrong one is counted before the next
+      await this.lock(tx, found.email)
+      const [row] = await tx.select().from(loginCodes).where(and(eq(loginCodes.id, found.id), ...live)).for('update')
       if (!row) return { refused: WRONG }
+      const counters = await this.counters(req, row.email)
+      if (await this.over(tx, 'wrong', counters)) return { tired: true }
       if (!timingSafeEqual(Buffer.from(this.scramble('code', row.id, code)), Buffer.from(row.codeHash))) {
         const tries = row.wrongTries + 1
         await tx.update(loginCodes).set({ wrongTries: tries, ...(tries >= 5 ? { cancelledAt: sql`now()` } : {}) }).where(eq(loginCodes.id, row.id))
-        return { refused: WRONG, tired: await this.countWrong(tx, row.email) }
+        await this.count(tx, 'wrong', counters)
+        return { refused: WRONG, tired: await this.over(tx, 'wrong', counters) }
       }
       await tx.update(loginCodes).set({ usedAt: sql`now()` }).where(eq(loginCodes.id, row.id))
       return { done: await then(tx, row.email) }
     })
     // refused outside the transaction: a refusal inside it would also undo the count of wrong tries
     if ('done' in outcome) return outcome.done as T
-    if (outcome.tired) throw tooMany(this.orGoogle(PAUSED, purpose))
+    if (outcome.tired) throw tooMany(this.held(PAUSED, purpose))
     throw new BadRequestException(outcome.refused)
   }
 
@@ -121,20 +144,38 @@ export class Codes {
     return tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`code|${email}`}, 0))`)
   }
 
-  private pauseKey(email: string) {
-    return `code-pause:email:${this.scramble('email', email).slice(0, 32)}`
+  /** Remembers that this browser has signed in with this email, so strangers cannot use up its tries. */
+  async remember(res: Response, email: string) {
+    const expires = new Date(Date.now() + 180 * 86_400_000)
+    setCookie(res, DEVICE_COOKIE, await this.tokens.sign('device', { for: this.scramble('email', email), id: crypto.randomUUID() }, expires), expires, '/api')
   }
 
-  private async paused(tx: Tx, email: string) {
-    return !!(await tx.select({ key: requestLimits.key }).from(requestLimits).where(and(eq(requestLimits.key, this.pauseKey(email)), gt(requestLimits.windowStart, sql`now() - interval '1 hour'`))).limit(1)).length
+  /** Where this try is counted; the first is the asker's own. Neither the email nor the network address can be read from it. */
+  private async counters(req: Request, email: string): Promise<Counter[]> {
+    const whose = this.scramble('email', email)
+    const device = await this.tokens.read('device', readCookie(req, DEVICE_COOKIE))
+    if (device?.for === whose && typeof device.id === 'string') return [{ who: `device:${this.scramble('device', device.id, email)}`, max: OWN }]
+    return [
+      { who: `network:${this.scramble('network', network(req.ip), email)}`, max: OWN },
+      { who: `email:${whose}`, max: TOGETHER },
+    ]
   }
 
-  /** Ten wrong codes for one email in an hour: cancel what is open and send nothing for an hour. */
-  private async countWrong(tx: Tx, email: string) {
-    const [{ wrong }] = (await tx.execute<{ wrong: number }>(sql`select coalesce(sum(wrong_tries), 0)::int as wrong from login_codes where email = ${email} and created_at > now() - interval '1 hour'`)).rows
-    if (wrong < 10) return false
-    await tx.insert(requestLimits).values({ key: this.pauseKey(email), windowStart: sql`now()`, count: wrong }).onConflictDoNothing()
-    await tx.update(loginCodes).set({ cancelledAt: sql`now()` }).where(and(eq(loginCodes.email, email), isNull(loginCodes.usedAt), isNull(loginCodes.cancelledAt)))
-    return true
+  private async count(tx: Tx, what: Counted, counters: Counter[]) {
+    await tx
+      .insert(requestLimits)
+      .values(counters.map((c) => ({ key: `code-${what}:${c.who}`, windowStart: sql`now()`, count: 1 })))
+      .onConflictDoUpdate({ target: [requestLimits.key, requestLimits.windowStart], set: { count: sql`${requestLimits.count} + 1` } })
+  }
+
+  /** Whether one of these counters is full, looking back over the last minutes. */
+  private async over(tx: Tx, what: Counted, counters: Counter[], minutes = 60) {
+    const keys = counters.map((c) => `code-${what}:${c.who}`)
+    const rows = await tx
+      .select({ key: requestLimits.key, n: sql<number>`sum(${requestLimits.count})::int` })
+      .from(requestLimits)
+      .where(and(inArray(requestLimits.key, keys), gt(requestLimits.windowStart, sql`now() - make_interval(mins => ${minutes})`)))
+      .groupBy(requestLimits.key)
+    return rows.some((r) => r.n >= counters[keys.indexOf(r.key)].max[what])
   }
 }
