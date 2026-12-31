@@ -3,10 +3,14 @@
 .claude
 .data
 .env*
-.next
+**/.next
+**/dist
 .playwright-mcp
-node_modules
+**/node_modules
 docs
 scripts
+specs
+tests
+.specify
 *.html
 *.tsbuildinfo

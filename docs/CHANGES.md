@@ -262,7 +262,7 @@ The AI agents module was also tried in the browser as a clinician, an accountant
 
 ```bash
 cd C:\lms-application-dinesh
-npx next dev -p 3001
+npm run dev -- --port 3001
 ```
 
 Then open http://localhost:3001. For the quickest look, choose **Try the free demo**, pick **Healthcare**, and open **How AI agents work** in the Library.
@@ -286,16 +286,16 @@ APPROVE=1 node scripts/seed-ai.mjs
 
 | Part | Location |
 |---|---|
-| Learner pages | `app/(learner)/`, `components/learner/` |
-| Module player | `components/module/` |
-| Content Studio | `app/studio/`, `components/studio/` |
-| Login and accounts | `app/login/`, `components/login/`, `lib/server/accounts.ts`, `proxy.ts` |
-| Server addresses (API) | `app/api/` |
-| Server rules and saving | `lib/server/library/`, `lib/server/store.ts` |
-| Shared rules and types | `lib/library/` |
-| Claude connection | `lib/server/ai/` |
-| Field versions: how they work | `lib/library/editions.ts`, `lib/library/sectors.ts`, `components/module/adapt.tsx` |
+| Learner pages | `apps/web/app/(learner)/`, `apps/web/components/learner/` |
+| Module player | `apps/web/components/module/` |
+| Content Studio | `apps/web/app/studio/`, `apps/web/components/studio/` |
+| Login and accounts | `apps/web/app/login/`, `apps/web/components/login/`, `apps/web/lib/server/accounts.ts`, `apps/web/proxy.ts` |
+| Server addresses (API) | `apps/web/app/api/` |
+| Server rules and saving | `apps/web/lib/server/library/`, `apps/web/lib/server/store.ts` |
+| Shared rules and types | `packages/shared/` |
+| Claude connection | `apps/web/lib/server/ai/` |
+| Field versions: how they work | `packages/shared/src/editions.ts`, `packages/shared/src/sectors.ts`, `apps/web/components/module/adapt.tsx` |
 | Module content | `scripts/content/ai/`, `scripts/seed-ai.mjs` |
 | Field versions: content | `scripts/content/ai/editions/` |
-| Audio files | `public/media/` |
-| Styles | `app/styles/`, `app/globals.css` |
+| Audio files | `apps/web/public/media/` |
+| Styles | `apps/web/app/styles/`, `apps/web/app/globals.css` |

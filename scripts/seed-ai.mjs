@@ -20,7 +20,7 @@ import { checkDoc, checkEdition, editionsFor } from './content/check.mjs'
 import { narrate, narrateEdition } from './narrate.mjs'
 import { adminLogin } from './admin-login.mjs'
 
-const { mergeEdition } = await import('../lib/library/editions.ts')
+const { mergeEdition } = await import('@knowlab/shared/editions')
 
 const BASE = process.argv[2] || 'http://localhost:3001'
 const { EMAIL, PASSWORD } = adminLogin(BASE)

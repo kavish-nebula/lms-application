@@ -6,8 +6,8 @@ import '../../ts.mjs'
 import { resolve } from 'node:path'
 import { bindEdition } from '../../content/helpers.mjs'
 import { editionsFor } from '../../content/check.mjs'
-const { mergeEdition } = await import('../../../lib/library/editions.ts')
-const { SECTOR_LABEL } = await import('../../../lib/library/sectors.ts')
+const { mergeEdition } = await import('@knowlab/shared/editions')
+const { SECTOR_LABEL } = await import('@knowlab/shared/sectors')
 
 /** The tools for one module's decks, such as wordsFor('prompt-engineering'). */
 export async function wordsFor(name) {

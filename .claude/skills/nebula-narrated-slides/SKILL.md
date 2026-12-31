@@ -96,14 +96,14 @@ export default {
 B=.claude/skills/nebula-narrated-slides/scripts/build.mjs
 node $B my.deck.mjs --out <page.html> --single --silent   # pictures first; times are guessed, nothing is recorded
 node $B my.deck.mjs --out <page.html> --single            # with the voice, in one file that works anywhere
-node scripts/slides/build.mjs <module>                    # the course's own pages, in public/slides
+node scripts/slides/build.mjs <module>                    # the course's own pages, in apps/web/public/slides
 ```
 
 **Always the course's own narrator.** Every deck speaks with the voice of the slides already in the app: `VOICES.narrator` (`af_heart`) at speed 0.96, set in `scripts/narrate.mjs`. The user asked for this. The builder has no voice option on purpose: do not add one, do not record with another tool, and do not use the browser's built-in speech. A learner should hear one teacher through the whole course.
 
-Get the scenes right with `--silent`, then record once. Recording is the slow step and needs the local voice kit that `scripts/narrate.mjs` uses. The builder says for each slide whether its recording was reused or is new; new ones appear in `public/media/narration/`. A "new" you did not expect means a word was changed by accident.
+Get the scenes right with `--silent`, then record once. Recording is the slow step and needs the local voice kit that `scripts/narrate.mjs` uses. The builder says for each slide whether its recording was reused or is new; new ones appear in `apps/web/public/media/narration/`. A "new" you did not expect means a word was changed by accident.
 
-A lesson's deck goes in `scripts/slides/decks/<module>/<page>.mjs`. Pages for review go outside `public/`, always with `--single`: a linked page cannot reach its fonts from there.
+A lesson's deck goes in `scripts/slides/decks/<module>/<page>.mjs`. Pages for review go outside `apps/web/public/`, always with `--single`: a linked page cannot reach its fonts from there.
 
 ### 5. Look at it
 
@@ -135,7 +135,7 @@ These were real faults in the slides this skill grew out of, or in building it:
 
 ## Putting a deck into the course
 
-Save the deck as `scripts/slides/decks/<module>/<page>.mjs`, named after the page it replaces (`hook`, `lesson-1`, ..., or `lesson-1-health` for a field version), and run `node scripts/slides/build.mjs <module>`. The page keeps its address, so the course shows the new design at once. The build stops if the deck does not use exactly the lesson's recordings, in order, because that is how the app finds a lesson's slides (`lib/library/slides.json`). Pages without such a file keep the older design. Work on a branch, not on `main`.
+Save the deck as `scripts/slides/decks/<module>/<page>.mjs`, named after the page it replaces (`hook`, `lesson-1`, ..., or `lesson-1-health` for a field version), and run `node scripts/slides/build.mjs <module>`. The page keeps its address, so the course shows the new design at once. The build stops if the deck does not use exactly the lesson's recordings, in order, because that is how the app finds a lesson's slides (`apps/web/lib/library/slides.json`). Pages without such a file keep the older design. Work on a branch, not on `main`.
 
 All five modules in `scripts/slides/decks/` are made this way (start with `prompt-engineering/`): a hook that ends on the learner's decision (`end`, `close`) and its lessons. A new module starts with a two-line `words.mjs` like theirs.
 

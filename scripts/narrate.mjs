@@ -5,7 +5,7 @@
 //   import { narrate } from './narrate.mjs'
 //   await narrate(doc, 'prompt-engineering')
 //
-// Files go to public/media/narration and public/media/overview, named by a hash of the
+// Files go to apps/web/public/media/narration and public/media/overview, named by a hash of the
 // voice and the text, so unchanged lines are never recorded twice.
 
 import { createHash } from 'node:crypto'
@@ -18,9 +18,9 @@ const ROOT = resolve(import.meta.dirname, '..')
 const KIT = process.env.LESSON_KIT ?? join(homedir(), 'lesson-video-kit')
 const PY = process.env.PYTHON ?? 'python'
 const WORK = join(tmpdir(), 'nkl-narration')
-const OUT_N = join(ROOT, 'public', 'media', 'narration')
-const OUT_O = join(ROOT, 'public', 'media', 'overview')
-const MUSIC = join(ROOT, 'public', 'media', 'focus.mp3')
+const OUT_N = join(ROOT, 'apps', 'web', 'public', 'media', 'narration')
+const OUT_O = join(ROOT, 'apps', 'web', 'public', 'media', 'overview')
+const MUSIC = join(ROOT, 'apps', 'web', 'public', 'media', 'focus.mp3')
 
 export const VOICES = { narrator: 'af_heart', A: 'af_bella', B: 'am_michael' }
 const SPEED = 0.96
