@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
 import pg from 'pg'
-import { MODULE } from '../../tests/contract/course'
+import { capstoneRecord, MODULE } from '../../tests/contract/course'
 
 /* Signing in as people do it, in a real browser. Every rule is tested in apps/api/test/sign-in.test.ts. */
 
@@ -65,8 +67,24 @@ test('a new person signs up, answers the first questions and opens a lesson, and
   await page.getByRole('button', { name: 'Skip the pre-check' }).click()
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 
-  // signed out: the lessons are closed, also to a copy of the address and to a cookie of the old demo
+  // all of it is in the database, and nothing in the web app's files
   const { learnerId } = await (await page.request.get(at('/api/auth'))).json()
+  const db = new pg.Client({ connectionString: process.env.E2E_DATABASE })
+  await db.connect()
+  expect((await db.query('select field from learner_profiles where learner_id = $1', [learnerId])).rows).toEqual([{ field: 'finance' }])
+  expect((await db.query('select module_id, sector from module_progress where learner_id = $1', [learnerId])).rows).toEqual([{ module_id: MODULE.agents, sector: 'finance' }])
+
+  // a goal, chosen on the page
+  await page.goto(at('/path'))
+  await page.getByRole('button', { name: /choose|start/i }).filter({ visible: true }).first().click()
+  await expect.poll(async () => (await db.query('select capstone_id from learning_paths where learner_id = $1 and active', [learnerId])).rows).toEqual([{ capstone_id: capstoneRecord.id }])
+  await page.reload()
+  await expect(page.getByText(capstoneRecord.live.doc.title).filter({ visible: true }).first()).toBeVisible()
+  await page.screenshot({ path: info.outputPath('path.png') })
+  await db.end()
+  expect(existsSync(join(process.env.E2E_DATA_DIR!, 'learners', `${learnerId}.json`))).toBe(false)
+
+  // signed out: the lessons are closed, also to a copy of the address and to a cookie of the old demo
   await page.request.delete(at('/api/auth'), { headers: { origin: at('') } })
   await page.context().addCookies([{ name: 'nkl_lid', value: learnerId, url: at('') }, { name: 'nkl_demo', value: '1', url: at('') }])
   expect(await profile(page)).toEqual({ profile: null })

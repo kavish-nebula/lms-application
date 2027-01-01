@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { inject } from 'vitest'
+import { importContent } from '../../packages/db/src/import.ts'
 import { MODULE } from './course'
 import type { Person } from './people'
 
@@ -37,7 +38,11 @@ export async function edit(p: Person, id: string, change: (draft: any) => void) 
 export async function publish(author: Person, reviewer: Person, id: string) {
   await must(act(author, id, { type: 'submit' }))
   const { module } = await read(reviewer, id)
-  return must(act(reviewer, id, { type: 'publish', base: module.updatedAt }))
+  const done = await must(act(reviewer, id, { type: 'publish', base: module.updatedAt }))
+  // learners read the database, and what the Studio publishes gets there with this (npm run db:import)
+  const backend = inject('backend')
+  if (backend) await importContent(backend.owner, inject('dataDir'))
+  return done
 }
 
 /** A published module of our own: a new one, or the next version of `id`. */

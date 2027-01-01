@@ -309,6 +309,7 @@ components:
         correct: { type: boolean }
         revealed: { type: boolean }
         hintsUsed: { type: integer }
+        byBrowser: { const: true, description: Only on a code task. The checks ran in the learner's browser, which reported the result }
     QuizAttempt:
       type: object
       required: [at, variant, score, total, passed, items]
@@ -1095,6 +1096,7 @@ paths:
                     oneOf:
                       - { $ref: '#/components/schemas/LearnerProfile' }
                       - { type: 'null' }
+                  name: { type: string, description: The name on the account, on the backend only. The first questions then do not ask for it }
         '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
         '500': { $ref: '#/components/responses/Error' }
     put:
@@ -1205,6 +1207,7 @@ paths:
                 required: [modules]
                 properties:
                   modules: { type: array, items: { $ref: '#/components/schemas/CatalogModule' } }
+        '401': { $ref: '#/components/responses/Error', description: On the backend only. Content is for people with an account or a demo }
         '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
         '500': { $ref: '#/components/responses/Error' }
   /api/path:
@@ -1276,6 +1279,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/PathPayload' }
+        '403': { $ref: '#/components/responses/Error', description: On the backend only. The Origin header names another site }
         '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
         '500': { $ref: '#/components/responses/Error' }
   /api/module/{moduleId}:
@@ -1313,7 +1317,7 @@ paths:
       x-access: learner
       x-status: built
       x-source: app/api/module/[moduleId]/route.ts
-      description: Clears the work in the module. Keeps the record that it was finished or tested out of, the pre-check try, the known lessons and the own-work text. No body, no same-origin check, and the prerequisite lock is not checked.
+      description: Clears the work in the module. Keeps the record that it was finished or tested out of, the pre-check try, the known lessons and the own-work text. No body, no same-origin check. Refused while the module is locked.
       security: [{ sessionCookie: [] }, { demoCookie: [] }]
       parameters: [{ $ref: '#/components/parameters/moduleId' }]
       responses:
@@ -1323,7 +1327,9 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ModulePayload' }
         '401': { $ref: '#/components/responses/Error', description: No identity and no demo cookie }
+        '403': { $ref: '#/components/responses/Error', description: On the backend only. The Origin header names another site }
         '404': { $ref: '#/components/responses/Error', description: 'No such published module, or it is archived and this learner never started it' }
+        '409': { $ref: '#/components/responses/Error', description: A module it needs is not finished yet }
         '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
         '500': { $ref: '#/components/responses/Error' }
   /api/module/{moduleId}/event:
@@ -1384,7 +1390,7 @@ paths:
         deadline). Any AI failure, including the rate limit, falls back to the checked answers, so
         this route does not return 429, 502 or 503 for AI reasons. The question is never stored or
         logged; only that a question was asked. A question that seems to hold an email address or a
-        long number is refused. The prerequisite lock is not checked. Same-origin check applies.
+        long number is refused. Refused while the module is locked. Same-origin check applies.
         Body limit 16,000 bytes.
       security: [{ sessionCookie: [] }, { demoCookie: [] }]
       parameters: [{ $ref: '#/components/parameters/moduleId' }]
@@ -1408,6 +1414,7 @@ paths:
         '401': { $ref: '#/components/responses/Error', description: No identity and no demo cookie }
         '403': { $ref: '#/components/responses/Error', description: The Origin header names another site }
         '404': { $ref: '#/components/responses/Error', description: 'No such module, or the module has no checked questions' }
+        '409': { $ref: '#/components/responses/Error', description: A module it needs is not finished yet }
         '413': { $ref: '#/components/responses/Error', description: 'Body over 16,000 bytes' }
         '415': { $ref: '#/components/responses/Error', description: Content-Type is not application/json }
         '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
@@ -1491,6 +1498,7 @@ paths:
                   - { type: object, required: [result], properties: { result: { $ref: '#/components/schemas/ItemResult' } } }
                   - { $ref: '#/components/schemas/ReviewPayload' }
         '400': { $ref: '#/components/responses/Error', description: 'Body is not valid JSON, unknown "type", a field of an answer is not a string, or the option is not one of the question''s options' }
+        '401': { $ref: '#/components/responses/Error', description: On the backend only. No account and no demo }
         '403': { $ref: '#/components/responses/Error', description: The Origin header names another site }
         '404': { $ref: '#/components/responses/Error', description: The question is not in the module's review pool }
         '409': { $ref: '#/components/responses/Error', description: 'No identity ("There is nothing to review yet."), or that review is not open' }
@@ -1520,6 +1528,7 @@ paths:
                 properties:
                   cards: { type: array, items: { $ref: '#/components/schemas/CapstoneCard' } }
                   current: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/Error', description: On the backend only. Content is for people with an account or a demo }
         '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
         '500': { $ref: '#/components/responses/Error' }
   /api/capstone/{id}:
@@ -1540,6 +1549,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/CapstonePayload' }
         '404': { $ref: '#/components/responses/Error', description: 'No such published project, or it is archived and not this learner''s' }
+        '401': { $ref: '#/components/responses/Error', description: On the backend only. Content is for people with an account or a demo }
         '503': { $ref: '#/components/responses/Error', description: The account store could not be read }
         '500': { $ref: '#/components/responses/Error' }
     post:

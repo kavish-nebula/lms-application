@@ -74,7 +74,7 @@ The project owner sees measurements before choosing a paid database size.
 - **003-R01**: The tables MUST match the design in the baseline schema, and a check MUST report any difference.
 - **003-R02**: Changes to tables MUST be repeatable scripts kept with the code.
 - **003-R03**: The import MUST keep identifiers, compare counts and content afterwards, and change nothing in the source. (FR-108)
-- **003-R04**: Accounts, learners, hand-ins and events MUST NOT be imported. (FR-108)
+- **003-R04**: The course import MUST NOT bring accounts, learners, hand-ins or events. Learners' progress has a command of its own (005-R08). (FR-108)
 - **003-R05**: Published versions MUST be impossible to change or delete with the backend's own database access. (FR-068)
 - **003-R06**: Saving code MUST go through repositories with tests for two saves at the same moment. (FR-066)
 - **003-R07**: Lists and counts MUST NOT load whole content documents.

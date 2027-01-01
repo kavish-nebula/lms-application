@@ -1,6 +1,7 @@
 import 'server-only'
 import { DOC_SECTIONS, LEVELS, type DocSection, type Level, type HistoryEntry, type Issue, type ModuleDoc, type ModuleRecord, type ModuleSummary, type ModuleVersion } from '@knowlab/shared/types'
 import { checkModule, emptyDoc, errorsOf } from '@knowlab/shared/rules'
+import type { LiveModule } from '@knowlab/shared/learning/ports'
 import { ApiError } from '@/lib/server/errors'
 import { Collection, newId, readVersion, writeVersion } from './files'
 import { cleanLine, cleanModuleDoc, cleanText } from '@knowlab/shared/clean'
@@ -295,12 +296,7 @@ export const issuesOf = (rec: ModuleRecord): Issue[] => checkModule(rec.draft)
 
 /* ───────── What learners see: the live version ───────── */
 
-export interface LiveModule {
-  id: string
-  version: number
-  doc: ModuleDoc
-  archived: boolean
-}
+export type { LiveModule }
 
 // versions are frozen, so they are cached for the life of the process (keyed by id and version)
 const g = globalThis as unknown as { __nklLive?: Map<string, ModuleVersion> }

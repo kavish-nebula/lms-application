@@ -39,7 +39,7 @@ export class AuthController {
   async who(@Req() req: Request) {
     const s = await this.sessions.current(req)
     const p = s?.person
-    // learnerId: the web app keeps lessons and progress until feature 005, and needs to know whose they are
+    // learnerId: the web app keeps hand-ins until feature 006, and needs to know whose they are
     // the shared admin code is gone; the field stays until the old backend does
     return { user: p ? { name: p.name, email: p.email, role: shownRole(s.kind, p.roles) } : null, demo: s?.kind === 'demo', devAdminCode: null, learnerId: s?.learnerId ?? null }
   }

@@ -1,5 +1,22 @@
 import type { Needs } from './needs.ts'
 
+export type RoleKind = 'pro' | 'lead' | 'student'
+
+export interface Role {
+  id: string
+  label: string
+  kind: RoleKind
+  tools: string[]
+}
+
+export interface Field {
+  id: string
+  label: string
+  icon: string
+  roles: Role[]
+  tools: string[]
+}
+
 export interface Chip {
   label: string
   topic: boolean

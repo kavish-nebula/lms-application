@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { Tx } from '@knowlab/db/client'
-import { learners, sessions, userRoles, users } from '@knowlab/db/schema'
+import { learnerProfiles, learners, sessions, userRoles, users } from '@knowlab/db/schema'
 import type { Session } from '../core/sessions.ts'
 
 /* Finding or creating the person, and starting their session. Always inside the transaction that checked who they are, so a
@@ -33,6 +33,9 @@ export async function startSession(tx: Tx, user: User, isNew: boolean, before: S
   if (isNew && before?.kind === 'demo' && before.learnerId) {
     const [taken] = await tx.update(learners).set({ userId: user.id, demoExpiresAt: null }).where(and(eq(learners.id, before.learnerId), isNull(learners.userId))).returning({ id: learners.id })
     learnerId = taken?.id
+    // the account is asked the first questions again, with the demo's answers filled in. The name is the account's, and its
+    // own answer decides which field it sees, not one picked in a module during the demo
+    if (taken) await tx.update(learnerProfiles).set({ displayName: '', onboardingStep: -1, chosenSector: null }).where(eq(learnerProfiles.learnerId, taken.id))
     // the demo's own session, and any copy of it, must not open the account's progress
     if (taken) await tx.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.learnerId, taken.id), eq(sessions.kind, 'demo'), isNull(sessions.revokedAt)))
   }

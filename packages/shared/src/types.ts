@@ -624,6 +624,8 @@ export interface ItemState {
   correct: boolean
   revealed: boolean
   hintsUsed: number
+  /** a code task: the checks ran in the learner's browser, and it reported the result */
+  byBrowser?: true
 }
 
 export interface QuizAttempt {
@@ -1011,6 +1013,8 @@ export interface Submission {
   updatedAt: string
   attempts: SubmissionAttempt[]
   reviews: SubmissionReview[]
+  /** the modules of the path that were finished at the last hand-in, for the certificate. Never sent to a page */
+  finished?: string[]
 }
 
 /** A row in the Studio's submissions list. */

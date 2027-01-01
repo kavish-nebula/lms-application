@@ -1,39 +1,19 @@
 import 'server-only'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
-import type { LearnerProfile } from '@knowlab/shared/learner-types'
+import type { LearnerState } from '@knowlab/shared/learning/ports'
 import type { CourseProgress } from '@/lib/course/types'
-import type { LearnerModule, LearnerPath, PlayerPrefs, ReviewState, SectorId } from '@knowlab/shared/types'
 
 /* ───────── Learner storage ─────────
    One record per learner: their onboarding profile and their progress in each
-   course. The interface is all the app depends on; the JSON-file
-   implementation below is the prototype backend and can be swapped for a
-   database (Postgres, SQLite, a KV store) without touching the routes. */
+   course. Used without the new sign-in; with it, learners are in the backend's
+   database, and these files keep only Studio previews and hand-in lists. */
 
-export interface LearnerRecord {
-  id: string
+export interface LearnerRecord extends LearnerState {
   createdAt: string
   updatedAt: string
-  profile: LearnerProfile | null
-  /** answered in the demo of the new sign-in: an account that takes this over is asked the first questions again */
-  demo?: true
   /** six-stage course player progress; absent on records made before it existed */
   courses?: Record<string, CourseProgress>
-  /** module library progress, by module id */
-  modules?: Record<string, LearnerModule>
-  /** Studio preview sandboxes, by module id (never counted as learning) */
-  previews?: Record<string, LearnerModule>
-  /** player switches the learner changed by hand (the rest follow their learning-style cards) */
-  prefs?: Partial<PlayerPrefs>
-  /** the field they chose to see examples from; absent means their onboarding field decides */
-  sector?: SectorId
-  /** the field an admin last looked at in a Studio preview */
-  previewSector?: SectorId
-  /** the chosen goal project and the modules that lead to it */
-  path?: LearnerPath | null
-  /** spaced reviews done, by module id */
-  reviews?: Record<string, ReviewState>
   /** ids of capstone submissions and certificates that belong to this learner */
   submissions?: string[]
   certificates?: string[]

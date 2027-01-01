@@ -317,7 +317,7 @@ export const learnerProfiles = pgTable('learner_profiles', {
   role: text('role').notNull().default(''),
   roleOther: text('role_other').notNull().default(''),
   goalText: text('goal_text').notNull().default(''),
-  topics: json<{ label: string; topic: string }[]>('topics').notNull().default([]),
+  topics: json<{ label: string; topic: boolean }[]>('topics').notNull().default([]),
   hoursPerWeek: smallint('hours_per_week'),
   weeks: smallint('weeks'),
   /** the first questions: question id → chosen option ids */

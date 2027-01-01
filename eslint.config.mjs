@@ -11,7 +11,7 @@ const eslintConfig = defineConfig([
   { settings: { next: { rootDir: "apps/web/" } } },
   only(
     ["packages/shared/src/**/*.ts"],
-    [{ regex: "^(?!\\./)", message: "The shared package uses nothing outside itself: no network, database, files or other workspaces." }],
+    [{ regex: "^(?!\\.{1,2}/)|\\.\\./\\.\\.", message: "The shared package uses nothing outside itself: no network, database, files or other workspaces." }],
   ),
   only(
     ["apps/web/**/*.{ts,tsx}"],

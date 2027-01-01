@@ -1,6 +1,7 @@
 import { learnerId } from '@/lib/server/learner'
 import { choosePath, leavePath, pathFor } from '@/lib/server/library/paths'
-import { errorResponse, jsonBody, noStore } from '@/lib/server/http'
+import { backendUrl } from '@/lib/server/backend'
+import { assertSameOrigin, errorResponse, jsonBody, noStore } from '@/lib/server/http'
 
 /** The learner's path: their goal project, the modules that lead to it, and what is open. */
 export async function GET() {
@@ -21,8 +22,10 @@ export async function POST(req: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(req: Request) {
   try {
+    // the backend checks this on every change, but here this app asks it, not the browser
+    if (backendUrl()) assertSameOrigin(req)
     const lid = await learnerId()
     return Response.json(lid ? await leavePath(lid) : await pathFor(null), { headers: noStore })
   } catch (e) {

@@ -12,7 +12,7 @@ Sign-in brought 8 tables. This feature adds the other 31, then moves the course 
 |---|---|---|---|
 | 1. Tables | Five migrations with 31 tables, their links, limits and access rules, and their description in `packages/db/src/schema.ts` | The result equals `schema.sql`, and every access rule is tried as each kind of person | **Built** |
 | 2. Course content | `npm run db:import` with a comparison report | Importing twice gives the same result, with no differences | **Built** |
-| 3. Reading and saving | One repository for each group of tables, with revision checks | Two saves at once: one is refused, nothing is lost | Next |
+| 3. Reading and saving | One repository for each group of tables, with revision checks | Two saves at once: one is refused, nothing is lost | Content for learners, and learners: with feature 005, where a second save waits and both count. Drafts and hand-ins: with feature 006 |
 | 4. Speed | Made-up data for 10,000 learners | Main queries take under 50 ms | |
 
 ## Part 1: the 31 tables

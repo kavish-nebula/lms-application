@@ -1,26 +1,15 @@
 import 'server-only'
 import { createHash } from 'node:crypto'
-import type { AskReply, ModuleDoc } from '@knowlab/shared/types'
-import { ASK_SURE, rankAsk } from '@knowlab/shared/ask'
-import { looksPrivate } from '@knowlab/shared/private'
-import { SECTOR_LABEL, type SectorId } from '@knowlab/shared/sectors'
+import type { AskModel } from '@knowlab/shared/learning/ports'
+import { SECTOR_LABEL } from '@knowlab/shared/sectors'
+import type { ModuleDoc } from '@knowlab/shared/types'
 import { aiStatus, cacheKey, generate } from '@/lib/server/ai'
-import { ApiError } from '@/lib/server/errors'
-import { logEvent } from './log'
-import { cleanText } from '@knowlab/shared/clean'
-import { placeIn, sourceForLearner } from './player'
+import { learning } from './learning'
 
-/* ───────── Ask Orbi about this module ─────────
-   Without an AI key it answers from questions and answers people have written
-   and checked, and says plainly when it has none. With a key, Claude answers
-   from this module's own text and nothing else, and the reply says a model
-   wrote it. If the model fails, the checked answers still work. Only people
-   with an account reach the model: its limits count per person, and anyone
-   without one could start over as somebody new.
-
-   What a learner asks is never stored or logged, only that they asked and
-   whether there was an answer. A question that seems to hold someone's details
-   is refused before anything reads it. */
+/* ───────── Orbi's answers from a model ─────────
+   Claude answers from this module's own text and nothing else, and the reply says a model wrote it. If it fails, the
+   answers people have checked still work (shared/learning/ask). Only people with an account reach the model: its limits
+   count per person, and anyone without one could start over as somebody new. */
 
 const SYSTEM = `You are Orbi, a tutor inside one learning module. You answer a learner's question using only the module text you are given.
 
@@ -49,11 +38,11 @@ const moduleText = (d: ModuleDoc) =>
     `Questions already answered:\n${d.adapt.ask.map((a) => `Q: ${a.q}\nA: ${a.a}`).join('\n')}`,
   ].join('\n\n')
 
-async function fromModel(lid: string, moduleId: string, version: number, doc: ModuleDoc, sector: SectorId, question: string): Promise<AskReply | null> {
+const fromModel: AskModel = async ({ learner, moduleId, version, doc, sector, question }) => {
   try {
     const text = moduleText(doc)
     const { text: raw, source } = await generate({
-      learner: lid,
+      learner,
       // the key covers the text it answers from, so an edited edition never serves an old answer
       key: cacheKey(['ask', moduleId, version, sector, createHash('sha256').update(text).digest('hex'), question.toLowerCase()]),
       system: SYSTEM,
@@ -83,39 +72,5 @@ async function fromModel(lid: string, moduleId: string, version: number, doc: Mo
   }
 }
 
-export async function askModule(lid: string, moduleId: string, raw: unknown, { preview = false, ai = false } = {}): Promise<AskReply> {
-  const question = cleanText(raw, 300)
-  if (question.length < 3) throw new ApiError('Type a question first.')
-  const priv = looksPrivate(question)
-  if (priv) throw new ApiError(`Your question seems to hold ${priv}. Ask it again without any personal details.`)
-  const src = await sourceForLearner(lid, moduleId, preview)
-  const { doc } = src
-  const asks = doc.adapt.ask
-  if (!asks.length) throw new ApiError('This module has no question panel.', 404)
-
-  const ranked = rankAsk(question, asks)
-  const best = ranked[0]
-  const sure = !!best && best.score >= ASK_SURE
-  const others = (skip?: string) =>
-    [...ranked.map((r) => r.ask), ...asks]
-      .filter((a, i, xs) => a.key !== skip && xs.findIndex((x) => x.key === a.key) === i)
-      .slice(0, 3)
-      .map((a) => a.q)
-
-  // word for word one of the checked questions (a suggestion was tapped): the checked answer is the best there is
-  const exact = asks.find((a) => a.q.toLowerCase() === question.toLowerCase())
-  let reply: AskReply | null = null
-  if (!exact && ai && aiStatus().ready) reply = await fromModel(lid, moduleId, src.version, doc, src.sector, question)
-  if (reply) reply.suggestions = others()
-  else if (exact || sure) {
-    const a = exact ?? best.ask
-    reply = { kind: 'checked', text: a.a, question: exact ? undefined : a.q, see: placeIn(doc, a.see), suggestions: others(a.key) }
-  } else
-    reply = {
-      kind: 'none',
-      text: best ? 'I don’t have an answer for that. These are the closest questions I can answer.' : 'I don’t have an answer for that, and I’d rather say so than guess. Here are some I can answer.',
-      suggestions: others(),
-    }
-  if (!preview) logEvent({ actor: lid, verb: 'asked', object: { type: 'module', id: moduleId }, result: { success: reply.kind !== 'none' }, context: { moduleId, version: src.version, edition: src.sector } })
-  return reply
-}
+/** A question about a module. `ai`: this person may be answered by the model. */
+export const askModule = (lid: string, moduleId: string, question: unknown, { preview = false, ai = false } = {}) => learning.askModule(lid, moduleId, question, { preview, model: ai && aiStatus().ready ? fromModel : undefined })

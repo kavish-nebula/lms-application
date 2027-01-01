@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common'
 import { DrizzleQueryError } from 'drizzle-orm'
+import { ApiError } from '@knowlab/shared/learning/error'
 import type { NextFunction, Request, Response } from 'express'
 
 /** What went wrong, for the log. A failed query carries the values it was sent, which can be somebody's email: those stay out. */
@@ -21,7 +22,9 @@ export function bodyError(e: { status?: number }, _req: Request, res: Response, 
 export class ErrorFilter implements ExceptionFilter {
   private readonly log = new Logger('error')
 
-  catch(e: unknown, host: ArgumentsHost) {
+  catch(thrown: unknown, host: ArgumentsHost) {
+    // the learning rules know nothing of NestJS, and refuse in their own way
+    const e = thrown instanceof ApiError ? new HttpException(thrown.message, thrown.status) : thrown
     const res = host.switchToHttp().getResponse<Response>()
     const status = e instanceof HttpException ? e.getStatus() : 500
     if (status >= 500 && status !== 503) this.log.error(`${String(res.getHeader('x-request-id'))} ${describeError(e)}`)

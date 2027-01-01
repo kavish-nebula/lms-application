@@ -5,6 +5,7 @@ import { createServer, type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { fakeResend } from '../../apps/api/test/stand-ins'
+import { importContent } from '../../packages/db/src/import'
 import { startDatabase } from '../../tests/database'
 
 const root = path.resolve(import.meta.dirname, '../..')
@@ -18,6 +19,8 @@ const freePort = () =>
 
 export default async function setup() {
   const [db, resend, web, api] = await Promise.all([startDatabase(), fakeResend(), freePort(), freePort()])
+  // lessons are read from the database, hand-ins and the Studio from the files below
+  await importContent(db.env.DATABASE_OWNER_URL, path.join(root, 'deploy/content'))
   const site = `http://localhost:${web}`
   // the published course and nobody's progress
   const LEARNER_STORE_DIR = mkdtempSync(path.join(tmpdir(), 'knowlab-sign-in-'))
@@ -58,5 +61,6 @@ export default async function setup() {
   process.env.E2E_BASE_URL = site
   process.env.E2E_MAIL_URL = resend.url
   process.env.E2E_DATABASE = db.admin
+  process.env.E2E_DATA_DIR = LEARNER_STORE_DIR
   return stop
 }

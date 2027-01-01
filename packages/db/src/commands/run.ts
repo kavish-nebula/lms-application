@@ -1,11 +1,12 @@
 import path from 'node:path'
+import { copyProgress, describeCopy } from '../copy-progress.ts'
 import { loadSettingsFile } from '../env.ts'
 import { checkContent, describe, importContent } from '../import.ts'
 import { migrate } from '../migrate.ts'
 import { createFirstAdmin, createTestPeople, TEST_PEOPLE } from '../people.ts'
 import { setup } from './setup.ts'
 
-/* npm run db:setup, db:migrate, db:import, db:test-people and admin:create */
+/* npm run db:setup, db:migrate, db:import, db:copy-progress, db:test-people and admin:create */
 
 loadSettingsFile()
 const owner = () => process.env.DATABASE_OWNER_URL || Promise.reject(new Error('DATABASE_OWNER_URL is not set. On a new computer, run  npm run db:setup  first.'))
@@ -27,6 +28,15 @@ const commands: Record<string, () => Promise<void>> = {
     console.log(describe(report))
     if (!only) console.log(report.written ? `\nDone: ${report.written} records added or updated.` : '\nThe database had it all already. Nothing was changed.')
     if (report.differences.length) process.exitCode = 1
+  },
+  async 'copy-progress'() {
+    const folder = process.argv.slice(3).find((a) => !a.startsWith('--'))
+    if (!folder) throw new Error('Give the folder with the saved learners:  npm run db:copy-progress -- .data\nTo see what it would do, add  --check')
+    if (!process.env.CODE_SECRET) throw new Error('CODE_SECRET is not set. It has to be the one the backend uses.')
+    const check = process.argv.includes('--check')
+    const from = path.resolve(process.env.INIT_CWD ?? '.', folder)
+    console.log(describeCopy(await copyProgress(await owner(), from, process.env.CODE_SECRET, { check }), check))
+    if (check) console.log('\nThis was only a check. Nothing was changed.')
   },
   async 'test-people'() {
     await createTestPeople(await owner())

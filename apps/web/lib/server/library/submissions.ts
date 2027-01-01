@@ -41,6 +41,11 @@ export async function workFor(lid: string, capstoneId: string, parts: Submission
   return out
 }
 
+/** A hand-in as pages get it: the learner id, and what the certificate is made from, stay on the server. */
+export function forLearner({ finished: _, ...sub }: Submission): Submission {
+  return { ...sub, learnerId: '' }
+}
+
 const MAX_UNREVIEWED = 10
 
 /** Hand-ins are limited between reviews, not in total: each time a reviewer asks for changes, the learner can hand in again. */
@@ -51,7 +56,7 @@ export function checkAttemptsLeft(sub: Submission) {
 
 /** Add an attempt to a learner's work on one part (creating the record on the first hand-in). */
 export async function addAttempt(
-  who: { lid: string; name: string },
+  who: { lid: string; name: string; finished: string[] },
   cap: { id: string; version: number; title: string },
   part: { key: SubmissionPart; title: string },
   attempt: SubmissionAttempt,
@@ -62,7 +67,7 @@ export async function addAttempt(
   if (first) return first
   async function firstAttempt(): Promise<Submission | null> {
     const t = now()
-    const sub: Submission = { id, learnerId: who.lid, learnerName: who.name, capstoneId: cap.id, capstoneVersion: cap.version, capstoneTitle: cap.title, part: part.key, partTitle: part.title, status: 'submitted', createdAt: t, updatedAt: t, attempts: [attempt], reviews: [] }
+    const sub: Submission = { id, learnerId: who.lid, learnerName: who.name, capstoneId: cap.id, capstoneVersion: cap.version, capstoneTitle: cap.title, part: part.key, partTitle: part.title, status: 'submitted', createdAt: t, updatedAt: t, attempts: [attempt], reviews: [], finished: who.finished }
     try {
       await submissions.create(sub)
     } catch {
@@ -80,6 +85,7 @@ export async function addAttempt(
     sub.attempts.push(attempt)
     sub.status = 'submitted'
     sub.learnerName = who.name
+    sub.finished = who.finished
     sub.capstoneVersion = cap.version
     sub.capstoneTitle = cap.title
     sub.partTitle = part.title
@@ -110,8 +116,7 @@ export async function submissionDetail(id: string): Promise<SubmissionDetail> {
   const final = sub.part === 'final'
   const ms = cap?.doc.milestones.find((m) => m.key === sub.part)
   return {
-    // the learner id is their sign-in for now, so it never leaves the server
-    submission: { ...sub, learnerId: '' },
+    submission: forLearner(sub),
     task: final ? (cap?.doc.brief ?? '') : (ms?.detail ?? ''),
     deliverables: final ? (cap?.doc.deliverables ?? []) : [],
     rubric: final ? (cap?.doc.rubric ?? []) : [],
@@ -166,12 +171,13 @@ export async function repairCertificate(sub: Submission | null) {
 async function issueCertificate(sub: Submission, by: string) {
   const id = certificateId(sub.learnerId, sub.capstoneId)
   if (await certificates.get(id)) return
-  const rec = await learners.get(sub.learnerId)
   // what the project needs is read from the project itself, so the list is right even if the learner has since changed goal
   const cap = await liveCapstone(sub.capstoneId)
   const live = (await liveModules()).filter((m) => !m.archived)
   const plan = buildPath(cap?.doc.milestones ?? [], live.map((m) => ({ id: m.id, prerequisites: m.doc.labels.prerequisites })))
-  const mods = plan.moduleIds.filter((m) => finishedOrKnown(rec?.modules?.[m])).map((id) => live.find((m) => m.id === id)!)
+  // hand-ins made before 2027 do not say which modules were finished
+  const modules = sub.finished ? null : (await learners.get(sub.learnerId))?.modules
+  const mods = plan.moduleIds.filter((m) => sub.finished?.includes(m) ?? finishedOrKnown(modules?.[m])).map((id) => live.find((m) => m.id === id)!)
   const made = await certificates.create({
     id,
     learnerName: sub.learnerName,

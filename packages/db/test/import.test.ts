@@ -10,6 +10,8 @@ import { ownDatabase } from './session.ts'
 
 const REAL = path.resolve(import.meta.dirname, '../../../deploy/content')
 const PROMPTS = 'mod-38cf269810', PROJECT = 'cap-d9fd995e48'
+// the newest version, whichever it is when the lessons change
+const LIVE: number = JSON.parse(readFileSync(path.join(REAL, `modules/${PROMPTS}.json`), 'utf8')).live
 type Json = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const folders: string[] = []
@@ -29,9 +31,9 @@ function course() {
 /** The next version of the prompt module, as the Studio would publish it. */
 function publishNext(c: ReturnType<typeof course>) {
   c.change(`modules/${PROMPTS}`, (m) => {
-    m.live = 9
+    m.live = LIVE + 1
     m.draft.summary = 'New words.'
-    c.write(`versions/${PROMPTS}/9`, { moduleId: PROMPTS, version: 9, publishedAt: '2026-12-31T00:00:00.000Z', publishedBy: 'Asha', doc: m.draft })
+    c.write(`versions/${PROMPTS}/${LIVE + 1}`, { moduleId: PROMPTS, version: LIVE + 1, publishedAt: '2026-12-31T00:00:00.000Z', publishedBy: 'Asha', doc: m.draft })
   })
 }
 
@@ -53,11 +55,11 @@ test('brings the whole course across, with the same ids and identical content', 
   const r = await importContent(db.owner, REAL)
   expect(r.differences).toEqual([])
   expect(r.counts).toMatchObject({ Modules: [5, 5], 'Published module versions': [5, 5], 'Field versions': [15, 15], 'Goal projects': [1, 1] })
-  const source = JSON.parse(readFileSync(path.join(REAL, `versions/${PROMPTS}/8.json`), 'utf8'))
+  const source = JSON.parse(readFileSync(path.join(REAL, `versions/${PROMPTS}/${LIVE}.json`), 'utf8'))
   const [row] = (await db.admin.query(`select content, title, published_at from module_versions where module_id = $1`, [PROMPTS])).rows
   expect(row.content).toEqual(source.doc)
   expect(row.published_at.toISOString()).toBe(source.publishedAt)
-  expect((await db.admin.query(`select live_version, topic, level, minutes from modules where id = $1`, [PROMPTS])).rows[0]).toEqual({ live_version: 8, topic: source.doc.labels.topic, level: source.doc.labels.level, minutes: source.doc.labels.minutes })
+  expect((await db.admin.query(`select live_version, topic, level, minutes from modules where id = $1`, [PROMPTS])).rows[0]).toEqual({ live_version: LIVE, topic: source.doc.labels.topic, level: source.doc.labels.level, minutes: source.doc.labels.minutes })
   // a field version is shown only while its shape is that of the live module
   expect((await db.admin.query(`select from editions e join edition_versions v on v.edition_id = e.id and v.version = e.live_version join modules m on m.id = e.module_id
     join module_versions w on w.module_id = m.id and w.version = m.live_version where v.core_shape = w.shape`)).rowCount).toBe(15)
@@ -99,8 +101,8 @@ test('finds the course in the data folder that holds it', async () => {
 const BROKEN: [string, string, (c: ReturnType<typeof course>) => void][] = [
   ['is not JSON', `modules/${PROMPTS}.json`, (c) => writeFileSync(c.file(`modules/${PROMPTS}`), '{"id": "mod')],
   ['names another item', `modules/${PROMPTS}.json`, (c) => c.change(`modules/${PROMPTS}`, (m) => (m.id = 'mod-other'))],
-  ['has no content', `versions/${PROMPTS}/8.json`, (c) => c.change(`versions/${PROMPTS}/8`, (v) => delete v.doc)],
-  ['is missing', `versions/${PROMPTS}/8.json`, (c) => rmSync(c.file(`versions/${PROMPTS}/8`))],
+  ['has no content', `versions/${PROMPTS}/${LIVE}.json`, (c) => c.change(`versions/${PROMPTS}/${LIVE}`, (v) => delete v.doc)],
+  ['is missing', `versions/${PROMPTS}/${LIVE}.json`, (c) => rmSync(c.file(`versions/${PROMPTS}/${LIVE}`))],
   ['holds text the database cannot keep', PROMPTS, (c) => c.change(`modules/${PROMPTS}`, (m) => (m.draft.summary = 'a\u0000b'))],
   // the last thing written: everything before it must go too
   ['has a status that does not exist', PROJECT, (c) => c.change(`capstones/${PROJECT}`, (p) => (p.status = 'lost'))],
@@ -118,9 +120,9 @@ test('the comparison names what differs, down to one character, and writes nothi
   await importContent(db.owner, REAL)
   const before = await everything()
   const c = course()
-  c.change(`versions/${PROMPTS}/8`, (v) => (v.doc.hook.scenario += '.'))
+  c.change(`versions/${PROMPTS}/${LIVE}`, (v) => (v.doc.hook.scenario += '.'))
   const r = await checkContent(db.owner, c.dir)
-  expect(r.differences).toEqual([expect.stringMatching(new RegExp(`${PROMPTS} version 8: content.hook.scenario`))])
+  expect(r.differences).toEqual([expect.stringMatching(new RegExp(`${PROMPTS} version ${LIVE}: content.hook.scenario`))])
   expect(await everything()).toEqual(before)
 })
 
@@ -137,8 +139,8 @@ test('a published version is never overwritten', async () => {
   await importContent(db.owner, REAL)
   const before = await everything()
   const c = course()
-  c.change(`versions/${PROMPTS}/8`, (v) => (v.doc.title = 'Other'))
-  await expect(importContent(db.owner, c.dir)).rejects.toThrow(`${PROMPTS} version 8 is already published with other content`)
+  c.change(`versions/${PROMPTS}/${LIVE}`, (v) => (v.doc.title = 'Other'))
+  await expect(importContent(db.owner, c.dir)).rejects.toThrow(`${PROMPTS} version ${LIVE} is already published with other content`)
   expect(await everything()).toEqual(before)
 })
 
@@ -147,16 +149,16 @@ test('newer content is added beside the old', async () => {
   const c = course()
   publishNext(c)
   c.change(`editions/${PROMPTS}-it`, (e) => {
-    e.live.core = 9
+    e.live.core = LIVE + 1
     e.live.at = '2026-12-31T00:00:00.000Z'
     e.doc.summary = e.live.doc.summary = 'For IT.'
   })
   expect(await importContent(db.owner, c.dir)).toMatchObject({ differences: [] })
-  expect((await db.admin.query(`select version from module_versions where module_id = $1 order by 1`, [PROMPTS])).rows.map((r) => r.version)).toEqual([8, 9])
-  expect((await db.admin.query(`select live_version from modules where id = $1`, [PROMPTS])).rows[0].live_version).toBe(9)
+  expect((await db.admin.query(`select version from module_versions where module_id = $1 order by 1`, [PROMPTS])).rows.map((r) => r.version)).toEqual([LIVE, LIVE + 1])
+  expect((await db.admin.query(`select live_version from modules where id = $1`, [PROMPTS])).rows[0].live_version).toBe(LIVE + 1)
   expect((await db.admin.query(`select e.live_version, v.version, v.core_version from editions e join edition_versions v on v.edition_id = e.id where e.id = $1 order by 2`, [`${PROMPTS}-it`])).rows).toEqual([
-    { live_version: 2, version: 1, core_version: 8 },
-    { live_version: 2, version: 2, core_version: 9 },
+    { live_version: 2, version: 1, core_version: LIVE },
+    { live_version: 2, version: 2, core_version: LIVE + 1 },
   ])
   // the older course does not take it back
   await expect(importContent(db.owner, REAL)).rejects.toThrow(`${PROMPTS} is older`)
@@ -193,9 +195,9 @@ test('drafts and what people did are kept, and a review has to be asked for agai
 
 test('content this copy of the app does not know is stored whole, and named', async () => {
   const c = course()
-  for (const f of [`modules/${PROMPTS}`, `versions/${PROMPTS}/8`]) c.change(f, (x) => ((x.draft ?? x.doc).hook.newPart = 'Words from a newer app'))
+  for (const f of [`modules/${PROMPTS}`, `versions/${PROMPTS}/${LIVE}`]) c.change(f, (x) => ((x.draft ?? x.doc).hook.newPart = 'Words from a newer app'))
   const r = await importContent(db.owner, c.dir)
   expect(r.differences).toEqual([])
-  expect(r.notes.join()).toContain(`${PROMPTS} version 8`)
+  expect(r.notes.join()).toContain(`${PROMPTS} version ${LIVE}`)
   expect((await db.admin.query(`select content->'hook'->>'newPart' p from module_versions where module_id = $1`, [PROMPTS])).rows[0].p).toBe('Words from a newer app')
 })

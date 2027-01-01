@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import type { NextConfig } from "next";
+import { moved } from "./moved.ts";
 
 const root = path.resolve(__dirname, "../..");
 
@@ -9,10 +10,8 @@ const root = path.resolve(__dirname, "../..");
 const settings = path.join(root, ".env.local");
 if (existsSync(settings)) process.loadEnvFile(settings);
 // Empty: this app answers /api itself. Set: signing in and accounts go to the new
-// backend at this address. Each feature that moves there adds its addresses to `moved`.
+// backend at this address. Each feature that moves there adds its addresses to moved.ts.
 const backend = process.env.BACKEND_URL?.replace(/\/$/, "");
-
-const moved = ["auth", "account", "health"];
 
 process.env.LEARNER_STORE_DIR ||= path.join(root, ".data");
 

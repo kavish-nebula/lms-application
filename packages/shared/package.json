@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Types and rules used by both the web app and the backend. No network, database or file access.",
   "exports": {
+    "./learning": "./src/learning/index.ts",
     "./*": "./src/*.ts"
   },
   "scripts": {

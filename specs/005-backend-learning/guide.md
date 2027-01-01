@@ -25,7 +25,7 @@ Each step is small enough to test on its own, and leaves the app working.
 
 ## Code that moves or changes
 
-`lib/server/library/player.ts`, `paths.ts`, `review.ts`, `ask.ts` and `log.ts` move into `apps/api/src/`. Change the storage calls, keep the rules.
+`lib/server/library/player.ts`, `paths.ts`, `review.ts`, `recommend.ts` and `ask.ts` move into `packages/shared/src/learning/`. Change the storage calls, keep the rules. The backend and the web app each hand them their own storage ([plan.md](./plan.md)).
 
 **Tables used:** `learner_profiles`, `learning_paths`, `path_modules`, `module_progress`, `quiz_attempts`, `review_progress`, `learning_events`.
 

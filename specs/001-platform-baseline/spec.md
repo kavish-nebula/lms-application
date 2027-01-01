@@ -585,7 +585,7 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 - **FR-105**: Every change MUST pass automatic checks before release, and a release MUST be reversible.
 - **FR-106**: Data MUST be backed up daily with recovery to any moment in the last 7 days.
 - **FR-107**: Errors MUST be recorded where the operator can see them, without personal details.
-- **FR-108**: Existing modules, versions, field versions and goal projects MUST be moved with the same identifiers and identical content. Test accounts and test activity MUST NOT be moved.
+- **FR-108**: Existing modules, versions, field versions and goal projects MUST be moved with the same identifiers and identical content. Test accounts and test activity MUST NOT be moved. Progress of learners who have an account on the new platform MUST be copied once (decided 2027-01-01).
 - **FR-109**: The platform MUST keep working, with limits, when the AI model or the email service is unavailable.
 - **FR-110**: Every screen MUST work on a phone, in light and dark, by keyboard and with a screen reader, and MUST show a plain message for errors and for waiting.
 

@@ -186,7 +186,6 @@ export async function askAgain(lid: string, name: string) {
   if (!(await learners.get(lid))?.profile) return
   await learners.update(lid, (r) => {
     if (r.profile) r.profile = { ...r.profile, name, max: -1 }
-    delete r.demo
     // their own answer decides which field they see, not one picked in a module during the demo
     delete r.sector
   })

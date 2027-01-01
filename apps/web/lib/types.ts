@@ -1,24 +1,7 @@
-import type { Chip } from '@knowlab/shared/learner-types'
+import type { Chip, Field, Role, RoleKind } from '@knowlab/shared/learner-types'
 import type { Needs } from '@knowlab/shared/needs'
 
-export type { Chip }
-
-export type RoleKind = 'pro' | 'lead' | 'student'
-
-export interface Role {
-  id: string
-  label: string
-  kind: RoleKind
-  tools: string[]
-}
-
-export interface Field {
-  id: string
-  label: string
-  icon: string
-  roles: Role[]
-  tools: string[]
-}
+export type { Chip, Field, Role, RoleKind }
 
 /** The whole onboarding flow lives in one state object. */
 export interface OnboardingState {

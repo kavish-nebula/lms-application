@@ -184,8 +184,14 @@ describe('modules that need another one first, and new versions', () => {
     const p = await learner()
     const seen = await open(p, second)
     expect(seen.lock.missing.map((m: { id: string }) => m.id)).toEqual([first])
-    // target-changes.md: a locked module is still sent in full today
-    expect(seen.module.concept.videos.length).toBeGreaterThan(0)
+    // what it is about, and none of its lessons or questions
+    expect(seen.module.title.text).toBeTruthy()
+    expect(seen.module.stages.length).toBeGreaterThan(0)
+    expect(seen.module.concept.videos).toEqual([])
+    expect(seen.module.precheck).toBeNull()
+    expect(JSON.stringify(seen)).not.toContain(doc.hook.scenario.slice(0, 40))
+    expect((await p.call('DELETE', '/api/module/{moduleId}', { params: { moduleId: second } })).status).toBe(409)
+    expect((await p.call('POST', '/api/module/{moduleId}/ask', { params: { moduleId: second }, body: { question: 'What is this about?' } })).status).toBe(409)
     expect((await send(p, second, { type: 'complete', stage: 'hook' })).status).toBe(409)
     await testOut(p, first, publishedDoc(id))
     expect((await open(p, second)).lock).toBeNull()

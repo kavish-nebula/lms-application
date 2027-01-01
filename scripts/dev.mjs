@@ -2,7 +2,7 @@
    The backend is always 1000 above the web app, so two copies can run side by side.
      npm run dev                 all three
      npm run dev -- --port 3001  the web app on another port
-     npm run dev -- --backend    sign in on the new backend (needs `npm run db:setup` once)
+     npm run dev -- --backend    sign in on the new backend and learn there (needs `npm run db:setup` and `npm run db:import -- deploy/content` once)
    Stop with Ctrl+C. */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
@@ -21,7 +21,8 @@ for (const s of services) {
   if (built.status) process.exit(built.status)
 }
 
-// the lessons still come from the data folder (until feature 005): an empty one gets the published course
+// learners' lessons come from the database, but the Studio and its previews still use the data folder (until feature 006):
+// an empty one gets the published course
 if (values.backend) {
   const settings = path.join(root, '.env.local')
   const data = process.env.LEARNER_STORE_DIR || (existsSync(settings) && parseEnv(readFileSync(settings, 'utf8')).LEARNER_STORE_DIR) || path.join(root, '.data')

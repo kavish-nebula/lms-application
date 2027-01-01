@@ -1,10 +1,9 @@
 import 'server-only'
-import { SECTORS, SECTOR_LABEL, isSector, sectorOf, type SectorId } from '@knowlab/shared/sectors'
+import { SECTORS, SECTOR_LABEL, isSector, type SectorId } from '@knowlab/shared/sectors'
 import { coversOf, editionIssues, mergeEdition, moduleShape, sideBySide } from '@knowlab/shared/editions'
 import { errorsOf } from '@knowlab/shared/rules'
 import type { EditionDoc, EditionRecord, EditionRow, EditionSummary, ModuleDoc } from '@knowlab/shared/types'
 import { ApiError } from '@/lib/server/errors'
-import type { LearnerRecord } from '@/lib/server/store'
 import { Collection } from './files'
 import { cleanEditionDoc } from '@knowlab/shared/clean'
 import { comparable, getModule, liveModule, mustBeSomeoneElse, type LiveModule } from './modules'
@@ -67,20 +66,6 @@ export function servedEditions(core: LiveModule): Promise<Served> {
 export async function draftEditions(moduleId: string, core: ModuleDoc): Promise<Served> {
   const shape = moduleShape(core)
   return new Map((await all(moduleId)).map((e) => [e.sector, mergeEdition(core, e.doc)] as const).filter(([, doc]) => moduleShape(doc) === shape))
-}
-
-/** The fields to try for this learner, in order: the one they chose, then the one they gave at the start. */
-function wanted(rec: LearnerRecord | null | undefined): SectorId[] {
-  if (rec?.sector === 'general') return []
-  return [rec?.sector, sectorOf(rec?.profile)].filter((s): s is SectorId => !!s)
-}
-
-/** A live module as this learner gets it, and the field it is set in. */
-export async function editionFor(m: LiveModule, rec: LearnerRecord | null | undefined): Promise<{ m: LiveModule; sector: SectorId }> {
-  const tries = wanted(rec)
-  const served = tries.length ? await servedEditions(m) : null
-  const sector = tries.find((s) => served!.has(s))
-  return sector ? { m: { ...m, doc: served!.get(sector)! }, sector } : { m, sector: 'general' }
 }
 
 /* ───────── For the Studio ───────── */

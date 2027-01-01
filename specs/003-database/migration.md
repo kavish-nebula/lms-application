@@ -135,7 +135,21 @@ The first brings the course in; the second only compares. The folder is `.data/l
 
 **Media files** (narration and slides) move with feature 008, when there is a store for them. A row now would point to a file that is not there. Until then the web app serves them as today.
 
-**Not moved:** accounts, learners, hand-ins, certificates and events. They are test data.
+**Not moved:** accounts, learners, hand-ins, certificates and events. They are test data, except what follows.
+
+### Progress of people who are on the new platform already
+
+Decided by the project owner on 2027-01-01 (005-R08). With the sign-in of feature 004, lessons and progress were still saved in files for a while. This brings them across, once:
+
+```powershell
+npm run db:copy-progress -- <data folder> --check
+npm run db:copy-progress -- <data folder>
+```
+
+- Make a backup, and import the course first: progress in a version the database does not have is named and left out.
+- It copies first answers, settings, goal project, progress, reviews and events, in one transaction, and compares them afterwards.
+- It copies for learners whose number the database knows, and for an old account with the same email as one on the new platform that has no record of its own.
+- A learner who has anything in the database already is left alone, so running it again changes nothing. The files are never changed.
 
 ## 7. Where each piece of today's data goes
 
