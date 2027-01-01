@@ -112,10 +112,13 @@ export function startProfileSync(): () => void {
     if (stopped) return
     listening = true
     last = saved ? JSON.stringify(profileOf(store.get())) : ''
-    unsub = store.subscribe(() => {
+    const soon = () => {
       clearTimeout(timer)
       timer = setTimeout(save, 600)
-    })
+    }
+    unsub = store.subscribe(soon)
+    // what they answered before this would otherwise wait for a next change, which may never come
+    if (!saved) soon()
   }
 
   const load = () => {

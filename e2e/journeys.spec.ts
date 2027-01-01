@@ -284,3 +284,23 @@ test('a changed task looks changed in the next preview', async ({ page }) => {
   await expect(page.locator('fieldset.cx-item textarea').filter({ visible: true }).first()).toHaveValue('Better words')
   expect(await page.evaluate(() => 'samePage' in window)).toBe(true)
 })
+
+test('answers given before the page has loaded the old ones are saved too', async ({ page }) => {
+  let answer = () => {}
+  const answered = new Promise<void>((done) => (answer = done))
+  await page.route('**/api/learner', async (route) => {
+    if (route.request().method() === 'GET') await answered
+    await route.continue()
+  })
+  await page.goto(at('/login'))
+  await page.getByRole('button', { name: /demo/i }).click()
+  await page.locator('#startBtn').click()
+  await page.locator('#nameInput').fill('Quick')
+  await page.locator('#skipAll').click()
+  await expect(page.getByRole('heading', { name: /Quick/ })).toBeVisible()
+  // the move to the dashboard ends with a change of its own after 0.7 seconds (go in lib/actions.ts), which would save them
+  await page.waitForTimeout(1000)
+  answer()
+  // they change nothing after this, so nothing else may be needed for the save
+  await expect.poll(async () => (await (await page.request.get(at('/api/learner'))).json()).profile?.name).toBe('Quick')
+})
