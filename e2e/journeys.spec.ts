@@ -210,3 +210,77 @@ test('staff open the Studio and preview a module', async ({ page }) => {
   await page.goto(at(`/studio/modules/${MODULE.mcp}/preview`))
   await expect(page.getByRole('heading', { name: 'Problem hook', level: 2 })).toBeVisible()
 })
+
+/** Opens the guided practice from the module's menu. */
+async function toPractice(page: Page) {
+  // the page before this one stays in the document, hidden
+  await expect(page.getByRole('heading', { name: 'Problem hook', level: 2 }).or(page.getByRole('heading', { name: 'Guided practice', level: 2 })).filter({ visible: true })).toBeVisible()
+  const menu = page.getByRole('button', { name: 'Open the module menu' })
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('button', { name: /Guided practice/ }).filter({ visible: true }).first().click()
+}
+
+test('"Practise again" gives every task a clean start', async ({ page }) => {
+  const doc = publishedDoc(MODULE.agents)
+  const task = (kind: string) => doc.practice.find((x: { kind: string }) => x.kind === kind)
+  await page.goto(at('/login'))
+  await signUp(page, 'Farah Example')
+  await page.goto(at(`/module/${MODULE.agents}`))
+  await page.getByRole('button', { name: 'Skip the pre-check' }).click()
+  await toPractice(page)
+
+  const guide = page.locator('fieldset.gd')
+  const write = page.locator('fieldset.cx-item:not(.gd)').first()
+  const doGuide = async () => {
+    await guide.getByRole('button', { name: /I can’t use it here/ }).click()
+    await guide.getByRole('button', { name: 'I’ve done them all' }).click()
+    await guide.locator('input[name=answer]').fill(task('do').guide.accept[0])
+    await guide.getByRole('button', { name: 'Check answer' }).click()
+    await expect(guide.getByText('Correct.', { exact: true })).toBeVisible()
+  }
+  await doGuide()
+  await write.locator('textarea').first().fill(task('write').solution)
+  await write.getByRole('button', { name: /^Check/ }).click()
+  await expect(write).toHaveClass(/finished/)
+
+  await page.getByRole('button', { name: 'Practise again' }).click()
+  await expect(write).not.toHaveClass(/finished/)
+  await expect(write.locator('textarea').first()).toHaveValue(task('write').starter ?? '')
+  await expect(write.locator('.cx-fb')).toHaveCount(0)
+  await expect(guide.locator('input[name=answer]')).toHaveCount(0)
+  // and the same right answer counts again
+  await doGuide()
+})
+
+test('a changed task looks changed in the next preview', async ({ page }) => {
+  await page.goto(at('/studio'))
+  await signUp(page, 'Goran Example', process.env.E2E_ADMIN_CODE)
+  const call = (method: string, url: string, body?: object) =>
+    page.evaluate(async ([m, u, b]) => {
+      const r = await fetch(u!, { method: m!, headers: { 'content-type': 'application/json' }, body: b })
+      if (!r.ok) throw new Error(`${u}: ${r.status}`)
+      return r.json()
+    }, [method, url, body && JSON.stringify(body)])
+  const { id } = await call('POST', `/api/studio/modules/${MODULE.agents}/action`, { type: 'duplicate' })
+  const setStarter = async (starter: string) => {
+    const { module } = await call('GET', `/api/studio/modules/${id}`)
+    module.draft.practice.find((x: { kind: string }) => x.kind === 'write').starter = starter
+    await call('PUT', `/api/studio/modules/${id}`, { draft: module.draft, base: module.updatedAt })
+  }
+  await setStarter('The first words')
+  await page.goto(at(`/studio/modules/${id}`))
+  // the page is never reloaded from here on: that alone would clear it
+  await page.evaluate(() => void Object.assign(window, { samePage: true }))
+  const preview = page.locator('button:has(.sx-hide-m)', { hasText: 'Preview' }).filter({ visible: true })
+  await preview.click()
+  await toPractice(page)
+  await expect(page.locator('fieldset.cx-item textarea').filter({ visible: true }).first()).toHaveValue('The first words')
+
+  await page.goBack()
+  await expect(preview).toBeVisible()
+  await setStarter('Better words')
+  await preview.click()
+  await toPractice(page)
+  await expect(page.locator('fieldset.cx-item textarea').filter({ visible: true }).first()).toHaveValue('Better words')
+  expect(await page.evaluate(() => 'samePage' in window)).toBe(true)
+})

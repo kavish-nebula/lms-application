@@ -25,6 +25,7 @@ Sign-in brought 8 tables. This feature adds the other 31, then moves the course 
 | `0006_projects` | `files`, `submissions`, `submission_attempts`, `submission_reviews`, `certificates` | 006 |
 | `0007_reports_and_jobs` | `learning_events`, `event_totals`, `report_cache`, `jobs`, `notifications` | 006 and later |
 | `0008_close_gaps` | None: stricter rules, listed in [rls-policy.md](./rls-policy.md) part 7 | All |
+| `0009_close_more_gaps` | None: stricter rules, part 8 of the same file | All |
 
 **Decisions**
 - The SQL is copied from the design by a script, not typed again. A test compares the two.

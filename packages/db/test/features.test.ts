@@ -48,8 +48,8 @@ beforeAll(async () => {
     insert into sessions (id, kind, user_id, expires_at, revoked_at) values ('${id(299)}', 'learner', '${id(LEARNER)}', now() + interval '1 day', now());
 
     begin;
-    insert into modules (id, title, status, live_version, draft) values ('mod-live', 'New title', 'published', 1, '{"secret": true}');
-    insert into module_versions (module_id, version, content, shape, title) values ('mod-live', 1, '{}', 'shape', 'Live title');
+    insert into modules (id, title, topic, level, status, live_version, draft) values ('mod-live', 'New title', 'New topic', 'advanced', 'published', 1, '{"secret": true}');
+    insert into module_versions (module_id, version, content, shape, title) values ('mod-live', 1, '{"labels": {"topic": "Live topic", "level": "beginner"}}', 'shape', 'Live title');
     insert into editions (id, module_id, sector, status, live_version, draft) values ('mod-live-it', 'mod-live', 'it', 'live', 1, '{}');
     insert into edition_versions (edition_id, version, content, core_version, core_shape) values ('mod-live-it', 1, '{}', 1, 'shape');
     insert into capstones (id, title, status, live_version, draft) values ('cap-live', 'Project', 'published', 1, '{}');
@@ -169,6 +169,7 @@ describe('content', () => {
     ['a learner sees no drafts', 'api', s(LEARNER), 0, 'select from modules'],
     ['a learner lists published modules', 'api', s(LEARNER), 1, 'select from published_modules'],
     ['the list gives the published title, not the draft’s', 'api', s(LEARNER), 1, `select from published_modules where title = 'Live title'`],
+    ['and the published topic and level', 'api', s(LEARNER), 1, `select from published_modules where topic = 'Live topic' and level = 'beginner'`],
     ['a demo visitor lists them too', 'api', s(DEMO), 1, 'select from published_modules'],
     ['a learner lists live field versions', 'api', s(LEARNER), 1, 'select from live_editions'],
     ['a learner lists published projects', 'api', s(LEARNER), 1, 'select from published_capstones'],
@@ -190,7 +191,8 @@ describe('content', () => {
     ['but not one they helped write', 'api', s(SECOND_REVIEWER), 'refused', approve(SECOND_REVIEWER)],
     ['a reviewer publishes a project', 'api', s(REVIEWER), 1, project(REVIEWER)],
     ['but not one they sent', 'api', s(SECOND_REVIEWER), 'refused', project(SECOND_REVIEWER)],
-    ['a module cannot be live in a version that does not exist', 'api', s(REVIEWER), 'broken rule', `update modules set live_version = 9 where id = 'mod-live'`],
+    ['a module cannot be live in a version that does not exist', 'api', s(REVIEWER), 'refused', `update modules set live_version = 9 where id = 'mod-live'`],
+    ['not even for the owner', 'owner', NOBODY, 'broken rule', `update modules set live_version = 9 where id = 'mod-live'`],
     ['an admin cannot change a published version', 'api', s(ADMIN), 'refused', `update module_versions set content = '{}'`],
     ['an admin cannot delete one', 'api', s(ADMIN), 'refused', 'delete from module_versions'],
     ['the worker cannot change one', 'worker', NOBODY, 'refused', `update edition_versions set content = '{}'`],
@@ -219,6 +221,14 @@ describe('content', () => {
     ['a field version is switched off', 'api', s(AUTHOR), 1, `update editions set status = 'off' where id = 'mod-live-it'`],
     ['a module is archived and brought back', 'api', s(AUTHOR), 1, `update modules set status = 'archived', archived_at = now() where id = 'mod-live'; update modules set status = 'published', archived_at = null where id = 'mod-live'`],
     ['the worker cannot wipe the writers either', 'worker', NOBODY, 'refused', `update modules set contributors = '{}' where id = 'mod-review'`],
+    ['a writer cannot empty the list by naming a version before it exists', 'api', s(SECOND_REVIEWER), 'refused', `update modules set live_version = 1, contributors = '{}' where id = 'mod-review'; ${publish('mod-review', SECOND_REVIEWER)}`],
+    ['the same for a field version', 'api', s(SECOND_REVIEWER), 'refused', `update editions set live_version = 1, contributors = '{}' where id = 'mod-live-health'; ${approve(SECOND_REVIEWER)}`],
+    ['a draft changed during review is sent again before it can be published', 'api', s(AUTHOR), 'refused', `update modules set submitted_revision = revision where id = 'mod-moved-on'`],
+    ['a draft is taken back and sent again', 'api', s(AUTHOR), 1, `update modules set status = 'draft' where id = 'mod-moved-on'; update modules set status = 'in_review', submitted_by = '${id(AUTHOR)}', submitted_revision = revision where id = 'mod-moved-on'`],
+    ['a published item does not stay in review', 'api', s(REVIEWER), 'refused', `${publish('mod-review', REVIEWER)}; update modules set live_version = 1 where id = 'mod-review'`],
+    ['a reviewer cannot say a scan was clean', 'api', s(REVIEWER), 'refused', `update media_assets set scan_status = 'clean' where id = '${id(333)}'`],
+    ['or that an upload was imported', 'api', s(REVIEWER), 'refused', `update media_assets set origin = 'imported' where id = '${id(333)}'`],
+    ['or swap the file behind approved media', 'api', s(REVIEWER), 'refused', `update media_assets set storage_key = 'other' where id = '${id(331)}'`],
     ['a comment is settled in one’s own name', 'api', s(AUTHOR), 1, `update review_comments set resolved_at = now(), resolved_by = '${id(AUTHOR)}'`],
     ['and not in another', 'api', s(AUTHOR), 'refused', `update review_comments set resolved_at = now(), resolved_by = '${id(REVIEWER)}'`],
   ])
@@ -263,7 +273,9 @@ describe('projects', () => {
   const handIn = (person: number, status = 'submitted') => `insert into submissions (id, learner_id, capstone_id, capstone_version, part, status, learner_name, capstone_title, part_title) values ('${id(999)}', '${learner(person)}', 'cap-live', 1, 'two', '${status}', 'N', 'P', 'T')`
   const attach = (submission: number, fileOf: number) => `insert into submission_attempts (id, submission_id, number, kind, file_id, capstone_version) values ('${id(999)}', '${id(submission)}', 2, 'file', '${id(430 + fileOf)}', 1)`
   const review = (person: number, by: number, status = 'meets', feedback = '') => `insert into submission_reviews (id, attempt_id, reviewer_id, status, feedback) values ('${id(999)}', '${id(460 + person)}', '${id(by)}', '${status}', '${feedback}')`
-  const mark = (person: number) => `update submissions set status = 'meets' where id = '${id(440 + person)}'`
+  const mark = (person: number, status = 'meets') => `update submissions set status = '${status}' where id = '${id(440 + person)}'`
+  // the rest of a statement is done by somebody else
+  const by = (person: number) => `select set_config('app.session_id', '${id(s(person))}', true)`
   const certify = (person: number) => `insert into certificates (id, submission_id, learner_id, capstone_id, learner_name, project_title, modules, skills, reviewed_by_name) values ('cert-${'b'.repeat(20)}', '${id(440 + person)}', '${learner(person)}', 'cap-live', 'N', 'P', '[]', '[]', 'R')`
   check([
     ['a learner sees only their own files', 'api', s(LEARNER), 1, 'select from files'],
@@ -288,7 +300,7 @@ describe('projects', () => {
     ['a reviewer cannot decide on their own work', 'api', s(REVIEWER), 'refused', review(REVIEWER, REVIEWER)],
     ['or mark it', 'api', s(REVIEWER), 'refused', mark(REVIEWER)],
     ['an author cannot decide', 'api', s(AUTHOR), 'refused', review(LEARNER, AUTHOR)],
-    ['a reviewer accepts and certifies together', 'api', s(REVIEWER), 1, `${mark(LEARNER)}; ${certify(LEARNER)}`],
+    ['a reviewer accepts and certifies together', 'api', s(REVIEWER), 1, `${review(LEARNER, REVIEWER)}; ${mark(LEARNER)}; ${certify(LEARNER)}`],
     ['no certificate before the project is accepted', 'api', s(REVIEWER), 'refused', certify(LEARNER)],
     ['a learner cannot make a certificate', 'api', s(LEARNER), 'refused', certify(LEARNER)],
     ['an admin withdraws a certificate', 'api', s(ADMIN), 1, `update certificates set revoked_at = now(), revoked_by = '${id(ADMIN)}', revoke_reason = 'Issued by mistake'`],
@@ -299,6 +311,18 @@ describe('projects', () => {
     ['accepted work is not opened again', 'api', s(OTHER), 0, `update submissions set status = 'submitted' where id = '${id(440 + OTHER)}'`],
     ['and gets no more attempts', 'api', s(OTHER), 'refused', attach(440 + OTHER, OTHER)],
     ['work is handed in again after a decision', 'api', s(LEARNER), 1, `update submissions set status = 'submitted', updated_at = now() where id = '${id(440 + LEARNER)}'; ${attach(440 + LEARNER, LEARNER)}`],
+    ['a reviewer cannot give their own hand-in to someone else, accepted', 'api', s(REVIEWER), 'refused', `update submissions set learner_id = '${learner(DEMO)}', status = 'meets' where id = '${id(440 + REVIEWER)}'`],
+    ['a hand-in cannot move to another part', 'api', s(LEARNER), 'refused', `update submissions set part = 'two', status = 'submitted' where id = '${id(440 + LEARNER)}'`],
+    ['a reviewer only accepts or asks for changes', 'api', s(REVIEWER), 'refused', `update submissions set status = 'void' where id = '${id(440 + LEARNER)}'`],
+    ['a file is not decided on before its scan', 'api', s(LEARNER), 'refused', `${file(LEARNER)}; ${attach(440 + LEARNER, 569)}; ${by(REVIEWER)}; ${review(539, REVIEWER)}`],
+    ['a learner cannot end the scan', 'api', s(LEARNER), 'refused', `${handIn(LEARNER, 'scanning')}; update submissions set status = 'submitted' where id = '${id(999)}'`],
+    ['the worker does', 'worker', NOBODY, 1, `update submissions set status = 'scanning' where id = '${id(440 + LEARNER)}'; update submissions set status = 'submitted' where id = '${id(440 + LEARNER)}'`],
+    ['a reviewer asks for changes', 'api', s(REVIEWER), 1, `${review(LEARNER, REVIEWER, 'needs_changes', 'Say more about this')}; ${mark(LEARNER, 'needs_changes')}`],
+    ['a decided hand-in stays as it is', 'api', s(SECOND_REVIEWER), 0, mark(OTHER, 'needs_changes')],
+    ['nothing is accepted without a decision', 'api', s(REVIEWER), 'refused', mark(LEARNER)],
+    ['or against it', 'api', s(REVIEWER), 'refused', `${review(LEARNER, REVIEWER, 'needs_changes', 'Say more about this')}; ${mark(LEARNER)}`],
+    ['or by a decision on an earlier attempt', 'api', s(REVIEWER), 'refused', `${review(LEARNER, REVIEWER)}; ${by(LEARNER)}; ${attach(440 + LEARNER, LEARNER)}; ${by(REVIEWER)}; ${mark(LEARNER)}`],
+    ['a reviewer cannot change the name on a hand-in', 'api', s(REVIEWER), 'refused', `${review(LEARNER, REVIEWER)}; update submissions set status = 'meets', learner_name = 'X' where id = '${id(440 + LEARNER)}'`],
     ['an attempt names the project version of its hand-in', 'api', s(LEARNER), 'refused', attach(440 + LEARNER, LEARNER).replace(/, 1\)$/, ', 9)')],
     ['anyone can check one by its number', 'api', NOBODY, 1, `select * from app.public_certificate('cert-${'a'.repeat(20)}')`],
     ['a wrong number finds nothing', 'api', NOBODY, 0, `select * from app.public_certificate('cert-${'c'.repeat(20)}')`],

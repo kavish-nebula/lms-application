@@ -1,6 +1,6 @@
 # Database migrations
 
-**Status**: all eight migrations are written. They give exactly the tables in [schema.sql](../001-platform-baseline/schema.sql). `npm run test:db` checks this. The import in section 6 is built too.
+**Status**: all nine migrations are written. They give exactly the tables in [schema.sql](../001-platform-baseline/schema.sql). `npm run test:db` checks this. The import in section 6 is built too.
 
 A migration is a small SQL file that takes the database from one version to the next. This document covers setting up an empty database, changing it safely later, and moving today's course content in.
 
@@ -16,6 +16,7 @@ A migration is a small SQL file that takes the database from one version to the 
 | `0006_projects` | 5 tables: files, hand-ins, attempts, decisions, certificates | 003 |
 | `0007_reports_and_jobs` | 5 tables: events, totals, reports, jobs, notices | 003 |
 | `0008_close_gaps` | No tables: stricter rules for publishing, hand-ins, certificates, comments and signed-out devices | 003 |
+| `0009_close_more_gaps` | No tables: stricter rules for going live, approving media, scanning and marking hand-ins, and the approved topic and level in the module list | 003 |
 
 ```mermaid
 flowchart LR
@@ -26,7 +27,8 @@ flowchart LR
   m5 --> m6["0006<br/>Projects"]
   m6 --> m7["0007<br/>Reports, jobs"]
   m7 --> m8["0008<br/>Close gaps"]
-  m8 --> content["Import the<br/>course content"]
+  m8 --> m9["0009<br/>Close more gaps"]
+  m9 --> content["Import the<br/>course content"]
 ```
 
 Each file holds its tables, its indexes **and** its access rules, from the matching part of [rls-policy.md](./rls-policy.md). So no table ever exists without its protection.

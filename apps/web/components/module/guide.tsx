@@ -113,11 +113,13 @@ export function Guide({ d, it, n }: { d: ModulePayload; it: PublicItem; n: numbe
   const id = useId()
   const box = useRef<HTMLDivElement>(null)
   const change = (x: Partial<Draft>) => setW((o) => ({ ...o, ...x }))
+  // stays with this draft when "Practise again" clears the task, so load() can tell that it is the old run's
+  if (finished && !w.finished) setW({ ...w, finished })
   useEffect(() => {
     try {
-      sessionStorage.setItem(store, JSON.stringify({ ...w, finished }))
+      sessionStorage.setItem(store, JSON.stringify(w))
     } catch {}
-  }, [store, w, finished])
+  }, [store, w])
 
   const own = w.way === 'own'
   const all = w.did.length === g.steps.length

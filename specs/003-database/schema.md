@@ -1,6 +1,6 @@
 # Database schema
 
-**Status**: built in migrations `0001` to `0008` | **Exact SQL**: [schema.sql](../001-platform-baseline/schema.sql)
+**Status**: built in migrations `0001` to `0009` | **Exact SQL**: [schema.sql](../001-platform-baseline/schema.sql)
 
 Every table and column of the platform. Why it looks like this is in [data-modeling.md](./data-modeling.md), who may see each row is in [rls-policy.md](./rls-policy.md), and how it is created is in [migration.md](./migration.md).
 
