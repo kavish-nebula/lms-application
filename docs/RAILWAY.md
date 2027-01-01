@@ -4,6 +4,8 @@ The app keeps accounts, progress and the module library as files, so it needs on
 
 Deployed on 2026-12-28 as the project **nebula-knowlab**, service **knowlab**: https://knowlab-production.up.railway.app
 
+The plan for adding the backend and PostgreSQL is in [RAILWAY-BACKEND.md](./RAILWAY-BACKEND.md). It has not been carried out.
+
 ## Your part
 
 1. Create an account at https://railway.com. Connecting GitHub there gives the full trial; no card is needed.

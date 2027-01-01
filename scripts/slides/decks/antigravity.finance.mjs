@@ -11,7 +11,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'The approval page shows an error',
-        say: "You look after the expense claims page for your finance team. The rule at this company is simple: a claim over one thousand needs two approvers. Now the approval page is showing an error. So you gave the job to a coding agent, an AI that writes and changes software.",
+        say: 'You look after the expense claims page for your finance team. Your company has a rule: a claim over one thousand needs two approvers. Now the approval page is showing an error. So you gave the job to a coding agent, an AI that writes and changes software by itself.',
         nodes: [1, 2, 3],
         notes: [1, 2, 3],
         figure: {
@@ -25,7 +25,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Twenty minutes later: “Done, all tests pass.”',
-        say: "You asked it to stop the error on the approval page. Twenty minutes later, the agent replies. Done, all tests pass. It has changed nine files. The tests are small automatic checks on the code, and they really do pass.",
+        say: 'You wrote only one line: stop the error on the approval page. Twenty minutes later, the agent replies. Done, all tests pass. It has changed nine files. The tests are small automatic checks on the code, and it is true that they pass.',
         notes: [0, 2, 3],
         figure: {
           kind: 'window',
@@ -38,7 +38,7 @@ const deck = {
       {
         kick: "The problem",
         title: "Every test passes. Nobody has seen the page.",
-        say: "But a test on the code is not the same as a page that works. Every test passes, and the error has gone. Nobody has tried a claim over one thousand yet, neither you nor the agent. And claims are waiting, because month end is tomorrow.",
+        say: 'But the tests check only the code, not the page that people see. Every test passes, and the error is gone. Nobody has tried a claim over one thousand yet, not you and not the agent. And claims are waiting, because month end is tomorrow.',
         notes: [1, 2, 3],
         figure: 'module',
       },

@@ -14,11 +14,11 @@ export default await inField('finance', general, {
       env: ['LEDGER_DB_URL', 'LEDGER_RO_URL'],
       cards: [
         ['users', 'Shared by the team', 'in the project folder', 'teal', 0],
-        ['check', 'No password in it', 'anyone may read this file', 'green', 1],
-        ['lock', 'Filled in for you', 'from your own computer', 'sand', 2],
+        ['check', 'No password in it', 'many people can read this file', 'green', 1],
+        ['lock', 'A placeholder', 'your own computer fills it in', 'sand', 2],
         ['eye', 'Each person approves', 'before a server is used', 'plum', 4],
       ],
-      point: ['The way into the ledger <b>stays out of the folder</b>', 3],
+      point: ['The ledger password <b>is never in the shared folder</b>', 3],
     },
   },
   3: {
@@ -28,7 +28,7 @@ export default await inField('finance', general, {
       when: { token: 1, you: 2, grant: 0.8 },
       cards: [
         ['users', 'One prepares, another approves', 'each under their own name', 'green', 3],
-        ['code', 'Start it with /mcp', 'tokens are kept and refreshed for you', 'slate', 4],
+        ['code', 'Start it with /mcp', 'Claude Code keeps the tokens for you', 'slate', 4],
       ],
     },
   },
@@ -42,13 +42,13 @@ export default await inField('finance', general, {
     data: {
       name: 'void_invoices',
       about: 'Tidy up old invoices',
-      extra: 'Found out when a supplier is still waiting',
+      extra: 'You find out when a supplier waits',
     },
   },
   6: {
     data: {
-      bad: ['A server found on a list', 'The shared ledger admin', 'Every tool approved for good'],
-      good: ['A ledger account that can only read', 'A token with narrow access', 'Permission rules in your host'],
+      bad: ['A server found on a list', 'One shared ledger admin', 'Every tool allowed for ever'],
+      good: ['A read-only ledger account', 'A token that opens little', 'Permission rules in the app'],
       point: ['Like a payment limit <b>in the bank’s own system</b>', 4],
     },
   },

@@ -1,5 +1,5 @@
 import 'server-only'
-import type { AIProvider, CompletionRequest } from '../types'
+import { AIRequestError, type AIProvider, type CompletionRequest } from '../types'
 
 const REASONING_TOKENS = Math.max(0, Number(process.env.AI_REASONING_TOKENS ?? 1200) || 0)
 
@@ -10,6 +10,8 @@ const REASONING_TOKENS = Math.max(0, Number(process.env.AI_REASONING_TOKENS ?? 1
  */
 export class OpenAICompatibleProvider implements AIProvider {
   readonly local: boolean
+  /** OpenAI itself, whose reasoning models refuse the older `max_tokens` and a custom temperature */
+  private openai: boolean
 
   constructor(
     readonly id: string,
@@ -18,9 +20,10 @@ export class OpenAICompatibleProvider implements AIProvider {
     private apiKey?: string,
   ) {
     this.local = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)(:|\/|$)/.test(baseUrl)
+    this.openai = /^https:\/\/([a-z]+\.)?api\.openai\.com(\/|$)/.test(baseUrl)
   }
 
-  async complete({ system, prompt, maxTokens, signal }: CompletionRequest): Promise<string> {
+  async complete({ system, prompt, maxTokens, signal, effort }: CompletionRequest): Promise<string> {
     const res = await fetch(`${this.baseUrl.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
       signal,
@@ -32,8 +35,9 @@ export class OpenAICompatibleProvider implements AIProvider {
         model: this.model,
         // thinking models (Gemma 4, Qwen 3, DeepSeek R1…) spend tokens reasoning before
         // they answer; leave room for that. The reply itself is length-checked by the caller.
-        max_tokens: maxTokens + REASONING_TOKENS,
-        temperature: 0.4,
+        ...(this.openai
+          ? { max_completion_tokens: Math.max(4000, maxTokens * 4), reasoning_effort: effort ?? 'low' }
+          : { max_tokens: maxTokens + REASONING_TOKENS, temperature: 0.4 }),
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: prompt },
@@ -41,7 +45,8 @@ export class OpenAICompatibleProvider implements AIProvider {
       }),
     })
     if (!res.ok) throw new Error(`${this.id} returned ${res.status}`)
-    const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> }
+    const data = (await res.json()) as { choices?: Array<{ finish_reason?: string; message?: { content?: string } }> }
+    if (data.choices?.[0]?.finish_reason === 'length') throw new AIRequestError('The draft was cut off before it finished. Try again, or ask for less in one go.')
     return data.choices?.[0]?.message?.content ?? ''
   }
 }

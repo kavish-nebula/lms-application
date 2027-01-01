@@ -3,12 +3,11 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Empty, LoadError, Loading, PageHead, oops } from '@/components/shell/ui'
+import { Empty, LoadError, Loading, PageHead, oops, toast } from '@/components/shell/ui'
 import { I, P, Svg, T, pop } from '@/components/module/kit'
 import { Options } from '@/components/module/stages'
 import { api, day } from '@/lib/library/http'
 import { useLoad } from '@/lib/library/use-load'
-import { orbi } from '@/lib/orbi'
 import type { ItemResult, ReviewPayload, ReviewSession } from '@knowlab/shared/types'
 import { NAV_CHANGED } from './LearnerShell'
 
@@ -179,7 +178,7 @@ function Runner({ s, onClose }: { s: ReviewSession; onClose: (next?: ReviewPaylo
     setBusy(true)
     try {
       setFinished(await api<ReviewPayload>('/api/review', { method: 'POST', body: { type: 'done', moduleId: s.moduleId, day: s.day } }))
-      orbi.say('Review done. That’s how it sticks.', 'happy', true)
+      toast('Review done. That’s how it sticks.')
       dispatchEvent(new Event(NAV_CHANGED))
     } catch (e) {
       oops(e)

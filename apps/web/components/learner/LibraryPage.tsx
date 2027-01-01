@@ -48,9 +48,7 @@ export default function LibraryPage() {
 
   return (
     <>
-      <PageHead kicker="Browse" title="Library">
-        Every module, each one about a single skill. Take any of them on its own, or follow your path and get them in the right order.
-      </PageHead>
+      <PageHead title="Library">Every module teaches one skill. Take them in any order.</PageHead>
 
       {error ? <LoadError text={error} retry={reload} /> : null}
       {!list && !error ? <Loading /> : null}
@@ -104,7 +102,7 @@ export default function LibraryPage() {
           </div>
 
           {shown.length ? (
-            <div className="ax-grid">
+            <div className="ax-grid lx-shelf">
               {shown.map((m) => (
                 <ModuleCard key={m.id} m={m} />
               ))}
@@ -130,21 +128,10 @@ export function ModuleCard({ m }: { m: CatalogModule }) {
       </div>
       <h3>{m.title}</h3>
       {m.summary ? <p>{m.summary}</p> : null}
-      <div className="ax-meta">
-        <span>{LEVEL_LABEL[m.level]}</span>
-        <span>
-          <Svg d={I.clock} /> {m.minutes} min
-        </span>
-        {m.setIn ? (
-          <span className="lx-setin">
-            <Svg d={I.users} /> {m.setIn} examples
-          </span>
-        ) : null}
-      </div>
       <div className="ax-card-foot">
         {m.standing === 'in_progress' ? <Bar value={m.progress.done} max={m.progress.total} /> : null}
         <div>
-          <span>{m.standing === 'in_progress' ? `${m.progress.done} of ${m.progress.total} stages` : m.teaches.slice(0, 2).join(' · ')}</span>
+          <span>{m.standing === 'in_progress' ? `${m.progress.done} of ${m.progress.total} stages` : `${LEVEL_LABEL[m.level]} · ${m.minutes} min${m.setIn ? ` · ${m.setIn} examples` : ''}`}</span>
           <b>
             {s.cta} <Svg d={P.arrowR} />
           </b>

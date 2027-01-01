@@ -12,7 +12,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Monday morning, ten past nine',
-        say: `It is Monday morning, ten past nine, a week after your latest release. Your head of engineering wants to know the top three problems your users have. The answers are somewhere in last week's bug reports, all two hundred and fourteen of them. On Thursday there is a planning meeting, and one of those problems will get two engineers for the next quarter.`,
+        say: "It is Monday morning, ten past nine, a week after your last release. Your head of engineering wants to know the top three problems that your users have. The answers are in last week's bug reports, and there are two hundred and fourteen of them. On Thursday there is a planning meeting, and two engineers will get one of those problems to work on next quarter.",
         nodes: [1, 2, 3],
         notes: [1, 2, 3],
         figure: {
@@ -26,7 +26,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'You ask the AI, in four words',
-        say: 'So you export the bug reports from the tracker. You paste all of them into the AI chat your company has approved. Then you type four words: summarise these bug reports. And you press enter.',
+        say: 'So you export the bug reports from the tracker. You paste all of them into the AI chat that your company has approved. Then you type four words: summarise these bug reports. And you press enter.',
         notes: [2, 1],
         figure: {
           kind: 'window',
@@ -39,7 +39,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Ten seconds later, five neat bullet points',
-        say: 'Ten seconds later, you have five neat bullet points. Users are frustrated with performance. Some users report issues with exports. A memory leak is affecting many users. It sounds confident, and it reads well. You are ready to send it.',
+        say: 'Ten seconds later, the AI gives you five short points. Users are frustrated with performance. Some users report issues with exports. A memory leak is affecting many users. The summary sounds sure, and it is easy to read. You are ready to send it to your head of engineering.',
         notes: [1, 2, 3],
         figure: {
           kind: 'window',
@@ -52,7 +52,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'Then you check, and nobody mentioned memory',
-        say: 'But first, you check. You search the export for the word memory. Not one report mentions it. The AI made that line up. And the rest could describe almost any product. You nearly sent this, and two engineers nearly spent a quarter hunting a leak that nobody had seen.',
+        say: 'But first, you check. You search the export for the word memory. Not one report mentions it. The AI made up that line. And the other lines could be about almost any product. If you send it now, two engineers may spend a quarter looking for a memory leak that nobody has seen.',
         notes: [2, 3],
         figure: 'module',
       },

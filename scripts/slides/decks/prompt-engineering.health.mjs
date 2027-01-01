@@ -12,7 +12,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Monday morning, ten past nine',
-        say: `It is Monday morning, ten past nine, in the outpatient department where you work. The head of nursing wants to know the top three problems staff are raising. The answers are somewhere in last week's comments from the end-of-shift form, all two hundred and fourteen of them. On Thursday there is a planning meeting, and one of those problems will get the money to be fixed.`,
+        say: "It is Monday morning, ten past nine, in the outpatient department where you work. The head of nursing wants to know the top three problems that staff have. The answers are in last week's comments from the end-of-shift form, and there are two hundred and fourteen of them. On Thursday there is a planning meeting, and the head of nursing will choose one of those problems to pay to fix.",
         nodes: [1, 2, 3],
         notes: [1, 2, 3],
         figure: {
@@ -26,7 +26,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'You ask the AI, in four words',
-        say: 'So you copy the comments out of the form, and you take out the names. You paste all of them into the AI chat your hospital has approved. Then you type four words: summarise these staff comments. And you press enter.',
+        say: 'So you copy the comments from the form, and you take out the names. You paste all of them into the AI chat that your hospital has approved. Then you type four words: summarise these staff comments. And you press enter.',
         notes: [2, 1],
         figure: {
           kind: 'window',
@@ -39,7 +39,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Ten seconds later, five neat bullet points',
-        say: 'Ten seconds later, you have five neat bullet points. Staff are frustrated with communication. Some teams report issues with rooms. Several staff say equipment checks are being missed. It sounds confident, and it reads well. You are ready to send it.',
+        say: 'Ten seconds later, the AI gives you five short points. Staff are frustrated with communication. Some teams report issues with rooms. Several staff say equipment checks are being missed. The summary sounds sure, and it is easy to read. You are ready to send it to the head of nursing.',
         notes: [1, 2, 3],
         figure: {
           kind: 'window',
@@ -52,7 +52,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'Then you check, and nobody mentioned equipment',
-        say: 'But first, you check. You search the comments for the word equipment. Not one of them mentions it. The AI made that line up. And the rest could describe almost any hospital. Had you sent it, colleagues would have been asked by lunchtime about something nobody had said.',
+        say: 'But first, you check. You search the comments for the word equipment. Not one comment mentions it. The AI made up that line. And the other lines could be about almost any hospital. If you send it now, colleagues will have to answer questions about something that nobody said.',
         notes: [2, 3],
         figure: 'module',
       },

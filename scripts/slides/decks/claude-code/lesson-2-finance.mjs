@@ -16,7 +16,7 @@ export default await inField('finance', general, {
       lit: [3, 4],
       notes: [
         ['search', 'No test compares a total', 'read a plan like a reviewer', 'rust', 4],
-        ['eye', 'The cheapest place to notice', 'add: the file must match the page', 'teal', 5],
+        ['eye', 'Find it in the plan', 'add: the file must match the page', 'teal', 5],
       ],
     },
   },
@@ -36,8 +36,8 @@ export default await inField('finance', general, {
       when: [1, 2, 3, 4],
       cards: [
         ['users', 'Handover notes', 'for a new accountant', 'teal', 0],
-        ['cross', 'Not a tour', 'only what would trip them up', 'rust', 0.55],
-        ['clock', 'Keep it short', 'every line costs attention', 'plum', 5],
+        ['cross', 'Not everything', 'only what they cannot guess', 'rust', 0.55],
+        ['clock', 'Keep it short', 'Claude reads it for every job', 'plum', 5],
       ],
     },
   },
@@ -47,7 +47,7 @@ export default await inField('finance', general, {
       ask: '> add a Download CSV button',
       did: ['~ Write server/lib/toCsv.ts', '~ Write server/routes/export.ts', '~ Edit web/src/pages/Invoices.tsx'],
       done: 'Done. The button is there.',
-      note: ['It looks tidy', 'would you sign it for that?'],
+      note: ['It looks tidy', 'would you sign it only for that?'],
     },
   },
   5: {
@@ -59,15 +59,15 @@ export default await inField('finance', general, {
       ],
       askAt: [0, 1, 1.5],
       when: [2.3, 3.1, 3.35, 3.65],
-      test: 'two totals, one figure',
-      fix: ['It reads the difference and fixes it, before telling you', 4],
+      test: 'two totals, the same',
+      fix: ['Claude finds the reason and fixes it first', 4],
       more: null,
     },
   },
   7: {
     data: {
       to: 'Rewind to: "group the invoices by customer"',
-      try: 'group by customer, for one',
+      try: 'try it, go back if nobody can find anything',
     },
   },
 })

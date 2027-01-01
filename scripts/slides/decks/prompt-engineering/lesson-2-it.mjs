@@ -2,8 +2,8 @@ import { inField } from './words.mjs'
 import general from './lesson-2.mjs'
 
 export default await inField('it', general, {
-  1: { data: { pasted: 'and 214 pasted bug reports', result: 'true of any product', matters: 'Crash, or typo?' } },
-  2: { data: { who: 'An engineer, first morning', ask: 'summarise these bug reports', questions: ['Who is the summary for?', 'Do I count duplicates?', 'What if there are no steps?'] } },
+  1: { data: { pasted: 'and 214 pasted bug reports', result: 'could be any product', matters: 'Crash, or typo?' } },
+  2: { data: { who: 'An engineer, first morning', ask: 'summarise these bug reports', questions: ['Who is the summary for?', 'Should I count duplicates?', 'What if there are no steps?'] } },
   3: { data: { title: 'Your request', brief: [
     'Our head of engineering will put two engineers on one problem.',
     'Write for the head of engineering, who reads this on a phone.',
@@ -13,10 +13,10 @@ export default await inField('it', general, {
   ] } },
   4: { data: { ask: 'summarise these bug reports', purpose: ['For our head of engineering, who', 'will put two engineers on one', 'problem next quarter.'] } },
   5: { data: {
-    first: ['Hurts users most', 'gets the two engineers'],
+    first: ['Hurts users most', 'this one gets two engineers'],
     bare: [['“Return JSON.”', 2], ['In a code block?', 2.5], ['And if the list is empty?', 2.75]],
-    reasoned: [['A <b>script</b> parses the reply', 3.05], ['So return <b>only the JSON</b>', 3.28], ['It covers <b>empty results</b> too', 3.55], ['A friendly greeting first? <b>No</b>', 3.78]],
-    point: 3.9,
+    reasoned: [['A <b>script</b> parses the reply', 3.05], ['So return <b>only the JSON</b>', 3.35], ['An <b>empty list</b> is JSON too', 4.15], ['A friendly greeting first? <b>No</b>', 4.45]],
+    point: 4.05,
   } },
   6: { data: {
     file: 'weekly-bugs.txt',
@@ -24,6 +24,6 @@ export default await inField('it', general, {
     goal: ['Goal: our head of engineering will put two engineers on', 'one problem next quarter. Help them choose well.'],
     reader: ['Write for the head of engineering, who reads this on a', 'phone between meetings, so keep it under 150 words.'],
     format: ['Give the three most common problems, ranked by how many', 'reports mention each. For each one, give the count and', 'one sentence on what users experience.'],
-    sourceIs: 'Source, release, dates', guard: 'a guard against an invented bug',
+    sourceIs: 'Source, release, dates', guard: 'a way to stop made-up bugs',
   } },
 })

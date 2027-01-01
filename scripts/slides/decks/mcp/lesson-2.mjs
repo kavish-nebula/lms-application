@@ -10,8 +10,8 @@ export default lesson(2, {
       scene(A, d) {
         const svg = A.svgLayer(A.stage)
         A.card({ x: 140, y: 430, w: 400, h: 330, center: true, icon: 'folder', title: d.server, text: 'one program', tone: 'slate', at: 0 })
-        A.label('Who is in control', { x: 1360, y: 850, at: 4 })
-        ;[['bolt', 'an action to take', 'teal', 'The model'], ['doc', 'reference material', 'sand', 'The app, or you'], ['star', 'a ready-made template', 'plum', 'You']].forEach(([icon, text, tone, who], i) => {
+        A.label('Who decides?', { x: 1360, y: 850, at: 4 })
+        ;[['bolt', 'an action to take', 'teal', 'The AI'], ['doc', 'something to read', 'sand', 'You, or the app'], ['star', 'a ready-made request', 'plum', 'You']].forEach(([icon, text, tone, who], i) => {
           const y = 325 + i * 175, line = A.link(svg, 540, 595, 660, y + 80), from = A.t(1 + i)
           A.on((T) => line.draw(A.prog(T, from - 0.2, 0.6)))
           A.card({ x: 660, y, w: 660, h: 158, icon, title: d.offers[i], text, tone, at: 1 + i })
@@ -20,11 +20,11 @@ export default lesson(2, {
       },
     },
     {
-      chapter: 'A tool’s manual', hue: 'sand', head: ['Read it', 'as the model does'],
+      chapter: 'The description', hue: 'sand', head: ['Read it', 'as the AI does'],
       data: {
         lines: ['{ "name": "search_orders",', '  "description": "Search orders by keyword.', '     Find a product, a supplier, a problem.', '     Read-only. At most 25, newest first.",', '  "inputSchema": {', '     "query":  words to search for  (required)', '     "status": open, delivered or any', '     "since":  due on or after this date },', '  "annotations": { "readOnlyHint": true } }'],
-        first: ['doc', 'Labels and values', 'left, and right', 'slate', 0],
-        about: ['eye', 'The description', 'what, when, and its limits', 'teal', 2],
+        first: ['doc', 'Labels and values', 'label left, value right', 'slate', 0],
+        about: ['eye', 'The description', 'what, when, and the limits', 'teal', 2],
         input: ['gear', 'The input schema', 'what the tool accepts', 'sand', 3],
         lit: [[1, 3], [4, 7]],
       },
@@ -35,7 +35,7 @@ export default lesson(2, {
           if (inside(d.lit[1])) return { text, lit: inside(d.lit[0]) ? 2 : d.input[4], litTone: 'sand' }
           return inside(d.lit[0]) ? { text, lit: 2, litTone: 'teal' } : d.first[4] === 1 && i === 0 ? { text, lit: 1, litTone: 'slate' } : { text }
         }) })
-        ;[d.first, d.about, d.input, ['shield', '“It changes nothing”', 'a hint, not a promise', 'plum', 4]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 1160, y: 325 + i * 134, w: 620, h: 128, icon, title, text, tone, fill: i === 3, at }))
+        ;[d.first, d.about, d.input, ['shield', '“It changes nothing”', 'only a hint, maybe not true', 'plum', 4]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 1160, y: 325 + i * 134, w: 620, h: 128, icon, title, text, tone, fill: i === 3, at }))
       },
     },
     {
@@ -45,13 +45,13 @@ export default lesson(2, {
         const w = d.when
         A.flow({ y: 325, h: 235, nodes: [
           { icon: 'search', title: 'Discover', text: 'what is there?', tone: 'slate', at: 0 }, { icon: 'doc', title: 'List', text: 'every tool', tone: 'sand', at: 0.12 },
-          { icon: 'spark', title: 'Pick', text: 'by the model', tone: 'teal', at: 0.24 }, { icon: 'send', title: 'Call', text: 'with arguments', tone: 'plum', fill: true, at: 0.36 }, { icon: 'chat', title: 'Result', text: 'comes back', tone: 'green', at: 0.48 },
+          { icon: 'spark', title: 'Pick', text: 'the AI chooses', tone: 'teal', at: 0.24 }, { icon: 'send', title: 'Call', text: 'with arguments', tone: 'plum', fill: true, at: 0.36 }, { icon: 'chat', title: 'Result', text: 'comes back', tone: 'green', at: 0.48 },
         ] })
         A.doc({ x: 140, y: 590, w: 990, h: 300, title: 'The call, as a message', icon: 'code', mono: true, dense: true, at: 0.5, lines: [
           { text: '{ "id": 7,', lit: 0.8, litTone: 'slate' }, { text: '  "method": "tools/call",', lit: 0.6, litTone: 'plum' }, { text: `  "params": { "name": "${d.tool}",`, lit: 0.7, litTone: 'teal' }, { text: `     "arguments": { ${d.args} } } }`, lit: w.args, litTone: 'sand' },
         ] })
-        A.card({ x: 1160, y: 590, w: 620, h: 140, icon: 'users', title: 'No opening handshake', text: 'since the July 2026 rules', tone: 'teal', at: w.hello })
-        A.card({ x: 1160, y: 750, w: 620, h: 140, icon: 'comment', title: '“What do you support?”', text: 'a client can simply ask', tone: 'plum', at: w.ask })
+        A.card({ x: 1160, y: 590, w: 620, h: 140, icon: 'users', title: 'No greeting needed', text: 'the app starts with a request', tone: 'teal', at: w.hello })
+        A.card({ x: 1160, y: 750, w: 620, h: 140, icon: 'comment', title: '“What do you support?”', text: 'the app can simply ask', tone: 'plum', at: w.ask })
       },
     },
     {
@@ -65,25 +65,25 @@ export default lesson(2, {
       },
     },
     {
-      chapter: 'The answer', hue: 'sage', head: ['An error that', 'helps the model'],
+      chapter: 'The answer', hue: 'sage', head: ['An error that', 'helps the AI'],
       data: { lines: ['  "text": "No order ‘last Tuesday’.', '     Ids look like ORD-4471.', '     To find orders by date,', '     use search_orders with since.",'], next: ['What went wrong,', 'and what to try instead'] },
       scene(A, d) {
         A.doc({ x: 140, y: 325, w: 990, h: 470, title: 'The result', icon: 'code', mono: true, at: 0, lines: [
           { text: '{ "result":' }, ...d.lines.map((text, i) => ({ text, lit: [1, 1.35, 1.65, 1.65][i], litTone: ['rust', 'teal', 'green', 'green'][i] })), { text: '  "isError": true }', tone: 'rust' },
         ] })
-        ;[['bell', 'It names the problem', 'no guessing needed', 'rust', 1], ['doc', 'It shows the format', 'with a real example', 'teal', 1.35], ['arrow', 'It points to help', 'the tool to use instead', 'green', 1.65]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 1160, y: 325 + i * 160, w: 620, h: 150, icon, title, text, tone, at }))
+        ;[['bell', 'It names the problem', 'the AI does not have to guess', 'rust', 1], ['doc', 'It shows a real id', 'as an example', 'teal', 1.35], ['arrow', 'It names the right tool', 'to use instead', 'green', 1.65]].forEach(([icon, title, text, tone, at], i) => A.card({ x: 1160, y: 325 + i * 160, w: 620, h: 150, icon, title, text, tone, at }))
         A.pill('The next call is usually right', { x: 140, y: 826, icon: 'check', tone: 'green', at: 2 })
         A.badge(`${d.next[0]} <b>${d.next[1]}</b>`, { x: 1270, y: 857, at: 3 })
       },
     },
     {
-      chapter: 'The route', hue: 'plum', head: ['On your computer,', 'or on the web'],
+      chapter: 'How messages travel', hue: 'plum', head: ['On your computer,', 'or on the web'],
       data: { maker: 'Often run by the tool’s maker' },
       scene(A, d) {
-        A.card({ x: 140, y: 325, w: 1640, h: 130, icon: 'send', title: 'The messages are the same either way', text: 'only the delivery route changes', tone: 'slate', at: 0 })
+        A.card({ x: 140, y: 325, w: 1640, h: 130, icon: 'send', title: 'The messages are the same in both cases', text: 'only the way they travel is different', tone: 'slate', at: 0 })
         A.versus({ y: 480, h: 375,
-          left: { title: 'Local: stdio', icon: 'folder', tone: 'teal', at: 1, points: [{ text: 'A program your host starts', icon: 'play', at: 1.15 }, { text: 'Talks through input and output', icon: 'chat', at: 1.4 }, { text: 'Keeps its logs apart', icon: 'doc', at: 1.75 }, { text: 'Runs with <b>your</b> permissions', icon: 'bell', at: 1.88 }] },
-          right: { title: 'Remote: over the web', icon: 'globe', tone: 'plum', at: 2, points: [{ text: 'A service at one address', icon: 'link', at: 2.15 }, { text: d.maker, icon: 'users', at: 2.4 }, { text: 'You sign in to it', icon: 'lock', at: 2.75 }, { text: 'You <b>trust</b> whoever runs it', icon: 'bell', at: 2.88 }] } })
+          left: { title: 'Local: stdio', icon: 'folder', tone: 'teal', at: 1, points: [{ text: 'A program your AI app starts', icon: 'play', at: 1.15 }, { text: 'They talk to each other directly', icon: 'chat', at: 1.4 }, { text: 'Not open to the network', icon: 'doc', at: 1.75 }, { text: 'Can do <b>whatever you can do</b>', icon: 'bell', at: 1.88 }] },
+          right: { title: 'Remote: over the web', icon: 'globe', tone: 'plum', at: 2, points: [{ text: 'A service at one web address', icon: 'link', at: 2.15 }, { text: d.maker, icon: 'users', at: 2.4 }, { text: 'You sign in to it', icon: 'lock', at: 2.75 }, { text: 'You must <b>trust</b> who runs it', icon: 'bell', at: 2.88 }] } })
       },
     },
     {
@@ -102,9 +102,9 @@ export default lesson(2, {
         const x = 1163 + d.pick * 302, click = A.t(w.form) + 1.3
         A.html(d.options[d.pick], { x, y: 478, w: 282, h: 74, at: { sec: click + 0.95 }, how: 'pop', over: true, style: { background: 'var(--teal)', color: 'var(--surface)', borderRadius: '16px', textAlign: 'center', lineHeight: '74px', fontSize: '29px', fontWeight: '600' } })
         A.cursor({ path: [{ at: w.form, x: 1600, y: 700 }, { at: { sec: click }, x: x + 190, y: 535, click: true }] })
-        A.card({ x: 1130, y: 635, w: 650, h: 150, icon: 'clock', title: 'Roots and sampling', text: 'on their way out: do not use them', tone: 'slate', at: w.old })
+        A.card({ x: 1130, y: 635, w: 650, h: 150, icon: 'clock', title: 'Roots and sampling', text: 'old: not for new servers', tone: 'slate', at: w.old })
         if (d.why) A.pill(d.why, { x: 1130, y: 826, icon: 'bell', tone: 'rust', at: 1.5 })
-        A.badge('One more thing, <b>from the person</b>', { x: 610, y: 857, at: 0.5 })
+        A.badge('One more fact, <b>from the person</b>', { x: 610, y: 857, at: 0.5 })
       },
     },
   ],

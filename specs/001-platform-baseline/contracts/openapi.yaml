@@ -13,7 +13,7 @@ info:
     signed-in person or demo visitor), account (a signed-in person, not a demo visitor), manager, author, reviewer, admin, staff (any staff role).
     They answer 401 when nobody is signed in and 403 when the person lacks the role. Admins may do
     everything authors and reviewers may, except approve their own work. Staff access also needs a
-    staff session whose second step is done, not only the role.
+    staff session, which starts at sign-in, not only the role.
 
     Access levels (the `x-access` field on every operation):
     - anyone: no cookie is needed. Some of these still read the session cookie to shape the answer.
@@ -434,6 +434,16 @@ components:
           properties:
             quiz: { $ref: '#/components/schemas/QuizResult' }
             precheck: { $ref: '#/components/schemas/QuizResult' }
+            probe:
+              type: object
+              description: The pre-check question just answered. Only whether it was right, because the pre-check can still skip the module
+              additionalProperties: false
+              required: [correct]
+              properties: { correct: { type: boolean } }
+            explained:
+              type: object
+              description: Every pre-check question explained, by step id. Sent only with the last answer
+              additionalProperties: { $ref: '#/components/schemas/ItemResult' }
     ModuleEvent:
       description: |
         One thing the learner did (ModuleEvent, lib/library/types.ts:772; parsed by parseEvent in
@@ -452,7 +462,7 @@ components:
         - { title: practice-again, description: Clear the practice answers once practice is finished, type: object, required: [type], properties: { type: { const: practice-again } } }
         - { title: scenario, description: Make the one decision in the scenario lab, type: object, required: [type, optionId], properties: { type: { const: scenario }, optionId: { type: string, maxLength: 200 } } }
         - { title: quiz, description: 'Submit the whole quiz. answers maps question step id to option id; at most 50 entries, option ids at most 40 characters (longer ones are dropped)', type: object, required: [type, answers], properties: { type: { const: quiz }, answers: { type: object, additionalProperties: { type: string, maxLength: 40 } } } }
-        - { title: precheck, description: Submit the one pre-check try. Same answers shape as quiz, type: object, required: [type, answers], properties: { type: { const: precheck }, answers: { type: object, additionalProperties: { type: string, maxLength: 40 } } } }
+        - { title: precheck, description: 'Answer one pre-check question. Each can be answered once, and the last one ends the pre-check. value has the shape of solve (choice and spot: the one id picked); an empty value means "I do not know yet" and counts as a miss', type: object, required: [type, itemId, value], properties: { type: { const: precheck }, itemId: { type: string, maxLength: 200 }, value: { type: array, maxItems: 20, items: { type: string, maxLength: 120 } } } }
         - { title: dismiss-restart, description: Hide the notice that a new version restarted the module, type: object, required: [type], properties: { type: { const: dismiss-restart } } }
         - { title: own, description: Save the own-work text. Empty text removes it. Needs 6 words and no email or long number, type: object, required: [type, text], properties: { type: { const: own }, text: { type: string, maxLength: 4000 } } }
         - { title: edition, description: Choose the field whose version to see. Saved on the learner and used for every module, type: object, required: [type, sector], properties: { type: { const: edition }, sector: { type: string, enum: [general, health, finance, it, mfg, mkt, edu, pub] } } }
@@ -759,6 +769,7 @@ components:
       properties:
         at: { type: string, format: date-time }
         by: { type: string }
+        key: { type: string, description: The account behind the name, scrambled. Only on entries a rule depends on }
         action: { type: string, enum: [created, edited, submitted, changes_requested, approved, published, archived, restored, ai_draft] }
         note: { type: string }
     Issue:
@@ -1345,7 +1356,7 @@ paths:
               quiz: { value: { type: quiz, answers: { mod-1a2b3c4d5e.quiz.q1: 0a1b2c3d4e } } }
       responses:
         '200':
-          description: The module state after the event. "quiz" or "precheck" is present when one was just graded
+          description: The module state after the event. "quiz" or "precheck" is present when one was just graded, "probe" after each pre-check answer
           content:
             application/json:
               schema: { $ref: '#/components/schemas/EventResult' }
@@ -2449,8 +2460,6 @@ paths:
                     type: string
                     enum:
                       - name
-                      - second-step
-                      - set-up-second-step
                       - done
                   to:
                     type: string
@@ -2514,8 +2523,6 @@ paths:
                     type: string
                     enum:
                       - name
-                      - second-step
-                      - set-up-second-step
                       - done
                   to:
                     type: string
@@ -2606,177 +2613,6 @@ paths:
                 $ref: '#/components/schemas/ErrorBody'
         '403':
           description: Signed in, but not allowed to do this, or the request came from another site
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-  /api/auth/second-step:
-    post:
-      operationId: confirmSecondStep
-      summary: Confirm the authenticator code or a recovery code
-      tags:
-        - Auth
-      x-access: staff
-      x-status: new
-      x-feature: '007'
-      description: Needs a session whose email step is done. No other staff route works until this passes.
-      security:
-        - sessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code:
-                  type: string
-                  minLength: 6
-                  maxLength: 20
-              required:
-                - code
-      responses:
-        '200':
-          description: Done
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  next:
-                    type: string
-                    enum:
-                      - name
-                      - second-step
-                      - set-up-second-step
-                      - done
-                  to:
-                    type: string
-                    description: Where to go when done
-                required:
-                  - next
-        '400':
-          description: A field is missing or not allowed; the answer names it
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '403':
-          description: Signed in, but not allowed to do this, or the request came from another site
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '429':
-          description: Too many tries; the answer says when to try again
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-  /api/auth/second-step/setup:
-    post:
-      operationId: setUpSecondStep
-      summary: Get the secret to add to an authenticator app
-      tags:
-        - Auth
-      x-access: staff
-      x-status: new
-      x-feature: '007'
-      description: Refused when a second step is already confirmed.
-      security:
-        - sessionCookie: []
-      responses:
-        '200':
-          description: Done
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  otpauthUrl:
-                    type: string
-                  secret:
-                    type: string
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '403':
-          description: Signed in, but not allowed to do this, or the request came from another site
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '409':
-          description: It clashes with the current state
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-  /api/auth/second-step/setup/confirm:
-    post:
-      operationId: confirmSecondStepSetup
-      summary: Confirm the first authenticator code and get recovery codes
-      tags:
-        - Auth
-      x-access: staff
-      x-status: new
-      x-feature: '007'
-      description: Recovery codes are shown once and stored only as hashes.
-      security:
-        - sessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code:
-                  type: string
-                  pattern: ^[0-9]{6}$
-              required:
-                - code
-      responses:
-        '200':
-          description: Done
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  recoveryCodes:
-                    type: array
-                    items:
-                      type: string
-        '400':
-          description: A field is missing or not allowed; the answer names it
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '403':
-          description: Signed in, but not allowed to do this, or the request came from another site
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '429':
-          description: Too many tries; the answer says when to try again
           content:
             application/json:
               schema:
@@ -3434,8 +3270,6 @@ paths:
                     type: string
                     enum:
                       - name
-                      - second-step
-                      - set-up-second-step
                       - done
                   to:
                     type: string

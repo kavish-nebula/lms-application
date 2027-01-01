@@ -18,7 +18,7 @@ export default await inField('finance', general, {
   4: {
     data: {
       jobs: ['Claims table', 'Cost centre file', 'Export file'],
-      away: ['You get on with the close', 'three jobs keep moving'],
+      away: ['You work on the close', 'three agents keep working'],
     },
   },
   5: {
@@ -26,7 +26,7 @@ export default await inField('finance', general, {
       terms: [
         ['Three people, one sheet', 0],
         ['Git: every version', 1],
-        ['Branch: separate work', 2],
+        ['Branch: own version', 2],
         ['Worktree: own copy', 3],
       ],
       jobs: ['tidies the claims table', 'renames the cost centre file', 'updates the spreadsheet export'],

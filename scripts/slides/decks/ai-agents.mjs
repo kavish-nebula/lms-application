@@ -8,7 +8,7 @@ const deck = {
       {
         kick: "The situation",
         title: "One messy file, and five minutes",
-        say: "Sam's complaints file has two hundred and fourteen rows, and the dates are written in many different ways. They need to be tidied before the weekly count. So Sam opens an AI agent. An agent does not only answer questions. It can open the file and change it by itself. And Sam has a meeting in five minutes.",
+        say: "Sam's complaints file has two hundred and fourteen rows, and the dates are written in many different ways. Sam wants all the dates in one form before the weekly count. So Sam opens an AI agent. An agent does not only answer questions. It can open the file and change it by itself. And Sam has a meeting in five minutes.",
         nodes: [0, 2, 5],
         notes: [0, 4, 5],
         figure: {
@@ -22,7 +22,7 @@ const deck = {
       {
         kick: "The problem",
         title: "It will do whatever Sam’s words allow",
-        say: "But an agent does whatever its instructions allow. It needs to read the file. It could also change any row, delete rows, or save over the original. And Sam will be in a meeting, so nobody is watching. If it changes the wrong thing, the weekly count will be wrong, and Sam may not notice.",
+        say: 'But the agent can do anything that Sam does not forbid. It needs to read the file. It could also change any row, delete rows, or save over the original. And Sam will be in a meeting, so nobody is watching. If it changes the wrong thing, the weekly count will be wrong, and Sam may not notice.',
         notes: [1, 2.6, 3],
         figure: 'module',
       },
@@ -55,7 +55,7 @@ const deck = {
     ],
     [
       { title: 'Say what is wanted, and how to prove it', notes: [1, 2] },
-      { title: 'Ask for evidence, not a claim', notes: [1, 3] },
+      { title: 'Ask for proof, not a claim', notes: [1, 3] },
       { title: 'Keep a person on what you cannot undo', notes: [1, 3] },
       { title: 'What does the agent see on this page?', notes: [1, 2], question: 3 },
       { title: 'No filter stops every hidden instruction', notes: [0, 3.3, 3.7] },

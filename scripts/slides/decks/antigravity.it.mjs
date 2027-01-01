@@ -11,7 +11,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'The checkout needs fixing on phones',
-        say: "You lead a four-person web team at Parcelwise, a parcel delivery firm. One of your pages is the checkout, where customers pay. It is not working on phones. So you gave the job to a coding agent, an AI that writes and changes software.",
+        say: 'You lead a four-person web team at Parcelwise, a parcel delivery firm. One of your pages is the checkout, where customers pay. It is not working on phones. So you gave the job to a coding agent, an AI that writes and changes software by itself.',
         nodes: [1, 2, 3],
         notes: [1, 2, 3],
         figure: {
@@ -25,7 +25,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Twenty minutes later: “Done, all tests pass.”',
-        say: "You asked it to fix the checkout page on mobile. Twenty minutes later, the agent replies. Done, all tests pass. It has changed fourteen files. The tests really do pass.",
+        say: 'You wrote only one line: fix the checkout page on mobile. Twenty minutes later, the agent replies. Done, all tests pass. It has changed fourteen files. It is true that the tests pass.',
         notes: [0, 2, 3],
         figure: {
           kind: 'window',
@@ -38,7 +38,7 @@ const deck = {
       {
         kick: "The problem",
         title: "Every test passes. Nobody has seen the page.",
-        say: "But a unit test is not the same as a page that works. Every test passes. Nobody has opened the checkout on a phone yet, neither you nor the agent. And the release goes out this afternoon.",
+        say: 'But the unit tests check only the logic, not the page that customers see. Every test passes. Nobody has opened the checkout on a phone yet, not you and not the agent. And the release goes out this afternoon.',
         notes: [1, 2, 3],
         figure: 'module',
       },
@@ -46,7 +46,7 @@ const deck = {
   },
   lessons: {
     '1.1': { nodes: [1, 2, 3, 4], notes: [3, 4] },
-    '1.2': { notes: [3, 4, 4.6] },
+    '1.2': { notes: [3, 4, 5] },
     '1.3': { notes: [1, 3, 4] },
     '1.5': { notes: [0, 2] },
     '2.2': { focus: [[1, 3, 4, 'Is this the goal you gave?'], [3, 15, 17, 'A check you could repeat yourself'], [5, 9, 9, 'Not asked for: changes a shared response'], [6, 13, 13, 'Not asked for: a new package']] },

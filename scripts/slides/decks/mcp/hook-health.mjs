@@ -17,7 +17,7 @@ export default await inField('health', general, {
     },
   },
   2: {
-    head: ['Everything goes', 'through your hands'],
+    head: ['You copy it all', 'by hand'],
     chapter: 'The situation',
     hue: 'slate',
     scene: byHand,
@@ -27,7 +27,7 @@ export default await inField('health', general, {
     },
   },
   3: {
-    head: ['A colleague offers', 'a shortcut'],
+    head: ['A colleague offers', 'a quick way'],
     chapter: 'The offer',
     hue: 'sand',
     scene: shortcut,
@@ -43,7 +43,7 @@ export default await inField('health', general, {
     scene: opens,
     data: {
       key: 'The admin login',
-      point: 'One misunderstanding <b>could reach all of it</b>',
+      point: 'One mistake <b>could reach all of it</b>',
       doors: [
         ['check', 'Read the stock list', 'all that you need', 1],
         ['calendar', 'The rota', 'nothing to do with supplies', 2],

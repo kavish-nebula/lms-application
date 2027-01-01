@@ -16,13 +16,13 @@ export default await inField('health', general, {
   },
   4: {
     data: {
-      jobs: ['Larger buttons', 'The shifts file', 'Calendar add-on'],
-      away: ['You are on the ward', 'three jobs keep moving'],
+      jobs: ['Larger buttons', 'The shifts file', 'Calendar package'],
+      away: ['You are on the ward', 'three agents keep working'],
     },
   },
   5: {
     data: {
-      jobs: ['makes the buttons larger', 'renames the shifts file', 'updates the calendar add-on'],
+      jobs: ['makes the buttons larger', 'renames the shifts file', 'updates the calendar package'],
     },
   },
 })

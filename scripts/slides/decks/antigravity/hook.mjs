@@ -6,11 +6,11 @@ export default hook({
   icon: 'robot',
   slides: [
     {
-      chapter: 'The situation', hue: 'teal', head: ['One small wish', 'for the tool'],
+      chapter: 'The situation', hue: 'teal', head: ['One more button', 'for the tool'],
       data: {
         page: screen('Weekly complaints', ['Missed visits', 'Wifi drops', 'Phone waits', ['Choose a week?', 'box'], 'Everything else']),
         broken: null,
-        cards: [['eye', 'The director reads the tool', 'on a phone', 'teal', 0], ['calendar', 'One more wish', 'a button to choose the week', 'sand', 1]],
+        cards: [['eye', 'The director opens the tool', 'on a phone', 'teal', 0], ['calendar', 'A new request', 'a button to choose the week', 'sand', 1]],
         agent: ['Sam gives the job to a coding agent', 2],
       },
       scene(A, d) {
@@ -30,12 +30,12 @@ export default hook({
         chat.say('ai', 'Done. All tests pass.', { at: 2, cps: 24 })
         A.pill('Twenty minutes later', { x: 140, y: 795, icon: 'clock', tone: 'slate', at: 1 })
         if (d.files) A.card({ x: 1180, y: 330, w: 600, h: 200, icon: 'folder', title: d.files, text: 'in one go', tone: 'rust', at: 3 })
-        const c = A.card({ x: 1180, y: d.files ? 560 : 330, w: 600, h: d.files ? 200 : 430, center: !d.files, icon: 'check', title: 'The tests do pass', text: d.files ? 'automatic checks on the code' : 'they are small automatic checks on the code', tone: 'green', at: d.tests })
+        const c = A.card({ x: 1180, y: d.files ? 560 : 330, w: 600, h: d.files ? 200 : 430, center: !d.files, icon: 'check', title: 'The tests do pass', text: d.files ? 'small checks on the code' : 'they are small automatic checks on the code', tone: 'green', at: d.tests })
         A.mark(c, { at: d.tests + 0.35 })
       },
     },
     {
-      chapter: 'The problem', hue: 'rust', head: ['A test is not', 'a working page'],
+      chapter: 'The problem', hue: 'rust', head: ['Tests can pass', 'on a broken page'],
       data: { page: ['eye', 'The page on a phone', 'nobody has looked at it yet'], soon: ['clock', 'The director’s meeting is in one hour', 'and the tool will be on the screen'] },
       scene(A, d) {
         const code = A.card({ x: 140, y: 330, w: 760, h: 330, center: true, icon: 'code', title: 'The code', text: 'every test passes', tone: 'green', at: 0 })

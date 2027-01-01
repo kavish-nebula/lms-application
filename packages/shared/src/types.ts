@@ -63,6 +63,8 @@ export interface OptionDoc {
      do     work through a real task in the tool the module is about, and bring back what it showed */
 export const ITEM_KINDS = ['choice', 'order', 'gap', 'spot', 'code', 'sort', 'write', 'try', 'do'] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
+/** What a pre-check can ask: kinds that are marked straight away and have one answer to show. */
+export const PROBE_KINDS = ['choice', 'spot', 'order', 'gap', 'sort'] as const
 export const ITEM_KIND_LABEL: Record<ItemKind, string> = { choice: 'Multiple choice', order: 'Put in order', gap: 'Fill the gap', spot: 'Spot the line', code: 'Code playground', sort: 'Sort into groups', write: 'Write and check', try: 'Try it for real', do: 'Do it in the tool' }
 
 /** One piece of a prompt: a short label ("Reader") and the words it adds. */
@@ -388,6 +390,8 @@ export interface EditionRecord {
   updatedAt: string
   /** who last changed the words (someone else approves them) */
   writtenBy: string
+  /** the account behind that name. Without one, nobody can approve new words */
+  writtenKey?: string
   status: EditionStatus
   doc: EditionDoc
   /** what learners get: the approved words, and the shape of the core they were approved against */
@@ -450,6 +454,8 @@ export interface ReviewComment {
 export interface HistoryEntry {
   at: string
   by: string
+  /** the account behind the name, where a rule depends on who it was: names can be changed */
+  key?: string
   action: 'created' | 'edited' | 'submitted' | 'changes_requested' | 'approved' | 'published' | 'archived' | 'restored' | 'ai_draft'
   note?: string
 }
@@ -596,8 +602,8 @@ export interface PublicModule {
   practice: { stepId: string; items: PublicItem[] }
   scenario: { stepId: string; title: Slot; context: Slot; decision: Slot; figure: FigureDoc | null; options: PublicOption[] } | null
   quiz: { stepId: string; passPct: number; questions: PublicItem[]; variant: number; variants: number }
-  /** test-out questions; empty when the module has none or the learner has used their one try */
-  precheck: { stepId: string; passPct: number; questions: PublicItem[] } | null
+  /** test-out questions; null when the module has none or the learner has used their one try. `answered`: what they have answered so far, right or wrong */
+  precheck: { stepId: string; passPct: number; questions: PublicItem[]; answered: Record<string, boolean> } | null
   /** the pre-check can tell which lessons a learner already knows (two or more questions about each) */
   plan: boolean
   cheatSheet: string[]
@@ -654,6 +660,8 @@ export interface LearnerModule {
   completedVersion: number | null
   /** the one pre-check try, when taken */
   precheck: QuizAttempt | null
+  /** a pre-check in the middle: question key → whether it was right */
+  probe?: Record<string, boolean>
   /** set when a new version restarted this module; cleared when the learner dismisses the notice */
   restartedFrom: number | null
   /** lessons (by key) the pre-check showed they already know */
@@ -682,6 +690,8 @@ export interface PlayerPrefs {
   captions: boolean
   /** keep each lesson's transcript open */
   transcript: boolean
+  /** open the next screen by itself once a part is finished */
+  autoNext: boolean
 }
 
 export const PREF_LABEL: Record<keyof PlayerPrefs, [string, string]> = {
@@ -690,7 +700,8 @@ export const PREF_LABEL: Record<keyof PlayerPrefs, [string, string]> = {
   cheatSheet: ['Cheat sheets', 'Bring the one-page summary forward when you pass a quiz.'],
   spacedReview: ['Spaced review', 'Short reviews 1, 3 and 7 days after you finish a module.'],
   captions: ['Captions', 'Turn captions on when a lesson video starts.'],
-  transcript: ['Transcripts open', 'Keep the transcript open under each lesson.'],
+  transcript: ['Read instead of watch', 'Open each lesson as text first.'],
+  autoNext: ['Move on by itself', 'Open the next screen when you finish one.'],
 }
 
 /* ───────── Player API shapes ───────── */
@@ -707,6 +718,8 @@ export interface ItemResult {
   see?: SeeRef
   correct: boolean
   feedback: Slot
+  /** pre-check, after a miss: why the right answer is right */
+  why?: Slot
   /** only once revealed or correct */
   answerId?: string
   /** only once finished. order: the line ids in order. gap: the words. code and write: the model answer. sort: "cardId:group" pairs */
@@ -783,14 +796,20 @@ export type ModuleEvent =
   | { type: 'practice-again' }
   | { type: 'scenario'; optionId: string }
   | { type: 'quiz'; answers: Record<string, string> }
-  | { type: 'precheck'; answers: Record<string, string> }
+  /** one pre-check question; an empty value means "I don't know yet" */
+  | { type: 'precheck'; itemId: string; value: string[] }
   | { type: 'dismiss-restart' }
   | { type: 'own'; text: string }
   | { type: 'edition'; sector: SectorId }
 
 export interface EventResult extends ModulePayload {
   quiz?: QuizResult
+  /** the pre-check question just answered: only whether it was right, because the pre-check can still skip the module */
+  probe?: { correct: boolean }
+  /** the whole pre-check, with its last answer */
   precheck?: QuizResult
+  /** with it, every question explained, by step id */
+  explained?: Record<string, ItemResult>
 }
 
 /** A reply in the Ask panel. */

@@ -19,8 +19,8 @@ export default await inField('health', general, {
   3: {
     data: {
       undo: ['A suggested slot can be changed', 2],
-      final: ['A text cannot be called back', 3],
-      ask: ['Allow: text 13 patients about their slots?', 3.5],
+      final: ['A sent text cannot be taken back', 3],
+      ask: ['Allow: text 13 patients about their slots?', 4.5],
     },
   },
   4: {
@@ -43,7 +43,7 @@ export default await inField('health', general, {
         'Row 88   removed: patient not reached',
         'Patients before: 187, after: 186',
       ],
-      skip: 'Skipping it is how <b>a patient gets missed</b>',
+      skip: 'If you do not read them, <b>a patient gets missed</b>',
     },
   },
 })

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { answers, editionDoc, learnAll, MODULE, open, pick, publishedDoc, send, solution, takeQuiz, testOut } from './course'
+import { editionDoc, learnAll, MODULE, open, pick, probeValue, publishedDoc, send, solution, takePrecheck, takeQuiz, testOut } from './course'
 import { admin, demoVisitor, learner } from './people'
 import { newModule } from './studio'
 
@@ -31,7 +31,8 @@ describe('GET /api/module/{moduleId}', () => {
   })
   test('two learners get different option ids', async () => {
     const [a, b] = await Promise.all([open(demoVisitor(), id), open(demoVisitor(), id)])
-    const ids = (m: typeof a) => m.module.precheck.questions[0].options.map((o: { id: string }) => o.id).sort()
+    const ids = (m: typeof a) => m.module.precheck.questions.flatMap((q: { options: { id: string }[] }) => q.options.map((o) => o.id)).sort()
+    expect(ids(a).length).toBeGreaterThan(0)
     expect(ids(a)).not.toEqual(ids(b))
   })
 })
@@ -102,24 +103,39 @@ describe('POST /api/module/{moduleId}/event', () => {
     expect(again.body.progress.done.practice).toBeTruthy()
   })
 
-  test('the pre-check is taken once, and says only how it went', async () => {
+  test('the pre-check is taken once, one question at a time, and explains itself only at the end', async () => {
     const p = await learner()
-    const r = await testOut(p, id)
+    const { module } = await open(p, id)
+    const first = module.precheck.questions[0].stepId
+    const replies = await takePrecheck(p, id)
+    // what was right could be used to pass, so it stays hidden until the last question
+    for (const r of replies.slice(0, -1)) {
+      expect(r.body.probe).toEqual({ correct: true })
+      expect(r.body.precheck).toBeUndefined()
+      expect(r.body.explained).toBeUndefined()
+    }
+    const r = replies.at(-1)!
+    expect(Object.keys(r.body.explained)).toHaveLength(doc.precheck.length)
     expect(r.body.precheck).toMatchObject({ passed: true, items: {} })
     expect(r.body.state).toMatchObject({ testedOut: true, precheckTaken: true, completedAt: null })
     expect(r.body.module.precheck).toBeNull()
-    expect((await send(p, id, { type: 'precheck', answers: {} })).status).toBe(400)
+    expect((await send(p, id, { type: 'precheck', itemId: first, value: [] })).status).toBe(400)
+  })
+
+  test('a pre-check question is answered once, and the rest is kept for later', async () => {
+    const p = await learner()
+    const { module } = await open(p, id)
+    const itemId = module.precheck.questions[0].stepId
+    expect((await send(p, id, { type: 'precheck', itemId, value: [] })).body.probe).toEqual({ correct: false })
+    expect((await send(p, id, { type: 'precheck', itemId, value: [] })).status).toBe(400)
+    expect((await send(p, id, { type: 'precheck', itemId: 'no-such-question', value: [] })).status).toBe(404)
+    expect((await open(p, id)).module.precheck.answered).toEqual({ [itemId]: false })
   })
 
   test('lessons known from the pre-check become recaps', async () => {
     const p = await learner()
-    const { module } = await open(p, id)
     const about = doc.concept.videos[0].key
-    const mixed = Object.fromEntries(module.precheck.questions.map((q: { stepId: string; options: { id: string; text: string }[] }) => {
-      const it = doc.precheck.find((x: { key: string }) => q.stepId.endsWith(`.${x.key}`))
-      return [q.stepId, pick(q, it, it.see.split('.')[0] === about)]
-    }))
-    const r = await send(p, id, { type: 'precheck', answers: mixed })
+    const r = (await takePrecheck(p, id, (it) => it.see.split('.')[0] === about)).at(-1)!
     expect(r.body.precheck.passed).toBe(false)
     expect(r.body.module.concept.videos.map((v: { known: boolean }) => v.known)).toEqual([true, false, false])
   })
@@ -195,5 +211,8 @@ test('answers for another learner do not fit', async () => {
   const [a, b] = [await learner(), await learner()]
   const { module } = await open(a, id)
   await open(b, id)
-  expect((await send(b, id, { type: 'precheck', answers: answers(module.precheck.questions, doc.precheck) })).status).toBe(400)
+  for (const q of module.precheck.questions) {
+    const item = doc.precheck.find((it: { key: string }) => q.stepId.endsWith(`.${it.key}`))
+    expect((await send(b, id, { type: 'precheck', itemId: q.stepId, value: probeValue(q, item) })).status).toBe(400)
+  }
 })

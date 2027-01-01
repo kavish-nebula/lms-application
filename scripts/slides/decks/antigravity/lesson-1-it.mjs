@@ -6,14 +6,12 @@ export default await inField('it', general, {
     data: {
       code: null,
       at: [1, 2, 3, 4],
-      agent: 'reads files, runs tests, even opens a browser',
+      agent: 'reads files, runs tests, can open a browser',
     },
   },
   2: {
     data: {
-      cli: 4.45,
-      core: 4.75,
-      ide: 'and extensions for the editor you use',
+      ide: 'and extensions for other editors',
     },
   },
   3: {
@@ -27,7 +25,7 @@ export default await inField('it', general, {
       reads: ['~ Reading app/returns/page.tsx'],
       when: { open: 0, project: 0.3, brief: 1, parts: 1.45, reads: 3, pause: 4 },
       project: 'which repositories and files',
-      parts: 'the check that means done',
+      parts: 'the check for the result',
     },
   },
   4: {

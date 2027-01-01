@@ -7,17 +7,17 @@ export default await inField('health', general, {
       job: '> nobody on the Thursday late',
       did: '~ Edit published/week-32.json',
       rule: '# never edit rota/published/',
-      none: 'people have planned their week around it',
+      none: 'people have planned their week with it',
     },
   },
   2: {
     head: ['A sign,', 'or a lock'],
     data: {
-      soft: ['A sign: Claude decides', 'Your prompt, CLAUDE.md, skills', 'Style, wording, preferences', 'comment'],
+      soft: ['A sign: Claude decides', 'Your prompt, CLAUDE.md, skills', 'Style and preferences', 'comment'],
       hard: [
-        'A lock: always enforced',
+        'A lock: works every time',
         'Deny rules, ask rules, hooks',
-        'Published rotas, leave notes, failed checks',
+        'Published rotas, leave notes',
         'lock',
       ],
       show: [0.1, 0.55],
@@ -37,7 +37,7 @@ export default await inField('health', general, {
       system: ['A wiki', 'with the staff handbook'],
       notes: [
         ['check', 'A good first one', 'the clinic’s handbook', 'green', 2],
-        ['shield', 'Only servers you trust', 'what they fetch can carry orders', 'rust', 3],
+        ['shield', 'Only servers you trust', 'text can hide instructions', 'rust', 3],
         ['lock', 'No patient data', 'unless it is approved for exactly that', 'plum', 4],
       ],
     },

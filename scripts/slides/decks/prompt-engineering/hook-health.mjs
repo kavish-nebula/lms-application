@@ -7,7 +7,7 @@ export default await inField('health', general, {
   3: { data: {
     app: 'AI chat, approved by your hospital', ask: 'summarise these staff comments', send: 'Send it now',
     lines: ['Staff are frustrated with communication.', 'Some teams report issues with rooms.', 'Several staff say equipment checks are being missed.'],
-    doubts: ['Communication about what?', 'Which rooms?', 'A safety worry. Serious.'],
+    doubts: ['Communication about what?', 'Which rooms?', 'This one sounds serious'],
   } },
   4: { head: ['But nobody', 'mentioned equipment'], data: {
     lines: ['Staff are frustrated with communication.', 'Some teams report issues with rooms.', 'Several staff say equipment checks are being missed.'],

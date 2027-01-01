@@ -3,7 +3,7 @@ import { criteriaMet } from './match.ts'
 import { figureIssues } from './figure.ts'
 import { judge } from './guide.ts'
 import { paneIssues } from './screen.ts'
-import { STAGES, type CapstoneDoc, type FigureDoc, type DocSection, type Issue, type ItemDoc, type LearnerModule, type ModuleDoc, type ModuleProgress, type PlayerPrefs, type StageId } from './types.ts'
+import { PROBE_KINDS, STAGES, type CapstoneDoc, type FigureDoc, type DocSection, type Issue, type ItemDoc, type LearnerModule, type ModuleDoc, type ModuleProgress, type PlayerPrefs, type StageId } from './types.ts'
 
 /* ───────── Module rules shared by the server, the player and the Studio ─────────
    Pure functions only: no storage, no network. */
@@ -86,7 +86,7 @@ export function newKey(prefix: string, used: Iterable<string>): string {
    How much they have used AI sets the starting point. Learners from before the
    seven questions keep what their learning-style cards switched on or off. */
 
-export const DEFAULT_PREFS: PlayerPrefs = { offerPrecheck: true, tryFirst: false, cheatSheet: true, spacedReview: true, captions: true, transcript: false }
+export const DEFAULT_PREFS: PlayerPrefs = { offerPrecheck: true, tryFirst: false, cheatSheet: true, spacedReview: true, captions: true, transcript: false, autoNext: true }
 
 export function prefsFromAnswers(styles: Record<string, 0 | 1 | null> | undefined, needs: Needs | undefined): PlayerPrefs {
   const s = styles ?? {}
@@ -99,6 +99,7 @@ export function prefsFromAnswers(styles: Record<string, 0 | 1 | null> | undefine
     spacedReview: s.spaced !== 0,
     captions: true,
     transcript: false,
+    autoNext: true,
   }
 }
 
@@ -167,7 +168,7 @@ function checkItem(out: Issue[], section: DocSection, label: string, it: ItemDoc
   const right = it.options.filter((o) => o.correct)
   if (right.length !== 1) err(right.length ? 'has more than one correct answer.' : 'has no correct answer marked.')
   if (it.options.some((o) => o.text.trim() && !o.rationale.trim())) err('every option needs feedback that says why it is right or wrong.')
-  if (filled.length === 2) warn('two options make guessing easy. Three or four work better.')
+  if (filled.length === 2 && it.options[0].text !== 'True') warn('two options make guessing easy. Three or four work better.')
   if (opts.hints && !it.hints.some((h) => h.trim())) warn('has no hint. One or two hints keep learners moving.')
   if (opts.review && !it.review.trim()) warn('does not say what to review when it is missed.')
 }
@@ -294,7 +295,10 @@ export function checkModule(doc: ModuleDoc): Issue[] {
   if (sets.length === 1 && sets[0].length) warn('quiz', 'There is one question set. A second set gives learners fresh questions on a retry.')
 
   // pre-check (optional)
-  doc.precheck.forEach((it, i) => checkItem(out, 'precheck', `Pre-check question ${i + 1}`, it, { hints: false, review: false }))
+  doc.precheck.forEach((it, i) => {
+    checkItem(out, 'precheck', `Pre-check question ${i + 1}`, it, { hints: false, review: false })
+    if (!(PROBE_KINDS as readonly string[]).includes(it.kind ?? 'choice')) err('precheck', `Pre-check question ${i + 1} is a kind of task the pre-check cannot ask. Use multiple choice, order, blanks, spot the line or sort.`)
+  })
   if (doc.precheck.length && doc.precheck.length < 3) warn('precheck', 'With fewer than three questions, a lucky guess can skip the module.')
 
   // links back into the lessons

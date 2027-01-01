@@ -33,7 +33,6 @@ export default function LearnerShell({ children }: { children: React.ReactNode }
   ]
   return (
     <AppShell brand="Nebula KnowLab" home={{ href: '/', label: 'Nebula KnowLab' }} groups={groups}
-      mascot
       foot={
         who ? (
           <>
@@ -50,7 +49,8 @@ export default function LearnerShell({ children }: { children: React.ReactNode }
               <a href="/account" className="cx-link">
                 <Svg d={I.user} /> My account
               </a>
-            ) : who.role === 'admin' ? (
+            ) : null}
+            {who.role === 'admin' ? (
               <a href="/studio" className="cx-link">
                 <Svg d={I.external} /> Content Studio
               </a>

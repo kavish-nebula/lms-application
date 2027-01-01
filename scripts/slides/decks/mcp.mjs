@@ -8,7 +8,7 @@ const deck = {
       {
         kick: "The situation",
         title: "Every Monday, by hand",
-        say: "Sam's complaints tool works well. But the complaints are in another system, and the tool cannot reach it. So every Monday, Sam copies them across by hand. It takes an hour, and it is easy to miss a row.",
+        say: "Sam's complaints tool works well. But the complaints are in another system, and the tool cannot read them there. So every Monday, Sam copies them into the tool by hand. It takes an hour, and Sam can easily miss a row.",
         nodes: [1, 2, 3],
         notes: [1, 2, 3],
         figure: {
@@ -22,7 +22,7 @@ const deck = {
       {
         kick: "The situation",
         title: "Then a colleague offers a shortcut",
-        say: "Then a colleague offers a shortcut. Just use my admin password, so the AI can read the complaints itself. It would save an hour every week. That is very tempting.",
+        say: 'Then a colleague offers a quick way to do it. Just use my admin password, so the AI can read the complaints itself. It would save an hour every week. So Sam really wants to say yes.',
         notes: [1, 2],
         figure: {
           kind: 'window',
@@ -35,7 +35,7 @@ const deck = {
       {
         kick: "The problem",
         title: "That password opens everything",
-        say: "Here is the problem. Sam only needs the AI to read complaints. But the password also opens every customer's name, address and phone number. And it can change or delete any record. The AI would have all of that within reach.",
+        say: "But there is a problem. Sam only needs the AI to read complaints. But the password also opens every customer's name, address and phone number. And it can change or delete any record. With this password, the AI could see and do all of that.",
         notes: [1, 2, 3],
         figure: 'module',
       },

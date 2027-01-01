@@ -327,11 +327,17 @@ export default function AccountPage() {
               <h1>Hello, {me.name}</h1>
               <p className="ac-lead">
                 You are signed in, and there is nothing to fill in here.
-                {me.roles.length ? ' The Content Studio does not open with this sign-in yet.' : ''}
+                {me.roles.length && !me.roles.includes('admin') ? ' The Content Studio does not open for your role yet.' : ''}
               </p>
               <Link href="/" className="btn">
                 Go to my lessons
               </Link>
+              {/* a full page load: the Studio checks who they are first */}
+              {me.roles.includes('admin') ? (
+                <a href="/studio" className="btn ghost">
+                  Open the Content Studio
+                </a>
+              ) : null}
               <NameCard me={me} onSaved={(name) => setMe({ ...me, name })} />
               <EmailCard me={me} onChanged={(email) => setMe({ ...me, email })} />
               {/* a new email signs out the other devices: read the list again */}

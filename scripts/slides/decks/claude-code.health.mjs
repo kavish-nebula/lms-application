@@ -11,7 +11,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'From a night shift, straight into a late',
-        say: `It is Tuesday, and the clinic's shift-swap page is now yours. The colleague who built it has left. Yesterday, somebody swapped from a night straight into a late, and nobody noticed until they turned up exhausted. The nurse in charge wants the page to warn when a swap leaves too little rest, and the next rota goes out on Friday. You have never seen the code behind it.`,
+        say: "It is Tuesday, and the clinic's shift-swap page is now yours. The colleague who built it has left. Yesterday, somebody swapped from a night straight into a late, and nobody noticed until they came in exhausted. The nurse in charge wants a warning when a swap leaves too little rest, and the next rota is on Friday. You have never seen the code behind the page.",
         nodes: [0, 2, 3],
         notes: [1, 2, 3.5],
         figure: {
@@ -25,7 +25,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Two colleagues, two reactions',
-        say: 'One colleague says: use Claude Code, it will be done in ten minutes. Claude Code is an AI agent that works inside your project. It can read the files, change them and run commands. But another colleague winces, because of what happened last month.',
+        say: 'One colleague says: use Claude Code, it will be done in ten minutes. Claude Code is an AI agent that works inside your project. It can read the files, change them and run commands. But another colleague is worried, because they remember what happened last month.',
         notes: [0, 3],
         figure: {
           kind: 'compare',
@@ -38,7 +38,7 @@ const deck = {
       {
         kick: 'The problem',
         title: 'Last month: “finished”, and the night team was locked out',
-        say: "Last month, an agent said that a change to this page was finished, and that all its tests passed. It had never run them. The page would not open for the whole night team. It had also edited a rota that was already published, and two people came in on the wrong day. This time, your name is on the change.",
+        say: 'Last month, an agent said that a change to this page was finished, and that all its tests passed. But it had never run them. The page did not open for the whole night team. The agent had also edited a rota that was already published, and two people came in on the wrong day. This time, your name is on the change.',
         notes: [0, 1, 2, 3],
         figure: 'module',
       },

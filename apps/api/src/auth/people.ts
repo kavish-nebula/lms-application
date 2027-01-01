@@ -50,7 +50,7 @@ export async function startSession(tx: Tx, user: User, isNew: boolean, before: S
     .insert(sessions)
     .values({ id: crypto.randomUUID(), kind, userId: user.id, learnerId, device: deviceName(userAgent), expiresAt: DAYS[kind] })
     .returning({ id: sessions.id, expiresAt: sessions.expiresAt })
-  return { ...session, role: shownRole(roles.map((r) => r.role)) }
+  return { ...session, role: shownRole(kind, roles.map((r) => r.role)) }
 }
 
 export async function startDemo(tx: Tx, userAgent?: string) {
@@ -63,5 +63,8 @@ export async function startDemo(tx: Tx, userAgent?: string) {
   return session
 }
 
-/** The web app knows two sides: people with any staff role go to the Studio. It opens nothing by itself. */
-export const shownRole = (roles: string[]) => (roles.length ? 'admin' : 'learner')
+/**
+ * The web app knows two sides, and the Studio opens for an admin. It cannot tell an author from an admin yet, so authors and
+ * reviewers are learners here until feature 007. Somebody made an admin while signed in signs in again first: staff sessions are short.
+ */
+export const shownRole = (kind: Session['kind'], roles: string[]) => (kind === 'staff' && roles.includes('admin') ? 'admin' : 'learner')

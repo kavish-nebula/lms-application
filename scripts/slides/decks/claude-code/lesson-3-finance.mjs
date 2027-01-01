@@ -7,17 +7,17 @@ export default await inField('finance', general, {
       job: '> October is 250.00 too high',
       did: '~ Edit data/closed/october.json',
       rule: '# never edit data/closed/',
-      none: 'a closed month never changes quietly',
+      none: 'it must not change without anybody knowing',
     },
   },
   2: {
     head: ['A policy,', 'or a control'],
     data: {
-      soft: ['A policy: Claude decides', 'Your prompt, CLAUDE.md, skills', 'Style, patterns, preferences', 'doc'],
+      soft: ['A policy: Claude decides', 'Your prompt, CLAUDE.md, skills', 'Style and preferences', 'doc'],
       hard: [
-        'A control: always enforced',
+        'A control: works every time',
         'Deny rules, ask rules, hooks',
-        'Closed months, payment keys, failed checks',
+        'Closed months, payment keys',
         'lock',
       ],
       show: [0.2, 0.6],
@@ -37,8 +37,8 @@ export default await inField('finance', general, {
       system: ['A wiki', 'with the finance manual'],
       notes: [
         ['check', 'A good first one', 'your finance manual', 'green', 2],
-        ['lock', 'Nothing that pays', 'posting stays with a person', 'plum', 3],
-        ['shield', 'Only servers you trust', 'what they fetch can carry orders', 'rust', 4],
+        ['lock', 'Nothing that can pay', 'a person should do that step', 'plum', 3],
+        ['shield', 'Only servers you trust', 'text can hide instructions', 'rust', 4],
       ],
     },
   },

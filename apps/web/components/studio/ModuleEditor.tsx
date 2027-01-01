@@ -604,7 +604,7 @@ export default function ModuleEditor({ id }: { id: string }) {
                       <div>
                         <b>Start from a full draft</b>
                         <p>
-                          Give Claude the title and a few notes, and it writes every part: the hook, short lessons with pictures and narration, a worked example, hands-on practice and the quiz. You then read it, fix what needs fixing, and send it for
+                          Give the AI a title and a few notes, and it writes every part: the hook, short lessons with pictures and narration, a worked example, hands-on practice and the quiz. You then read it, fix what needs fixing, and send it for
                           review.
                         </p>
                         <div className="sx-welcome-act">

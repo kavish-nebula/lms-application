@@ -15,14 +15,14 @@ export default await inField('it', general, {
   3: {
     data: {
       what: ['No need to name files', 1],
-      asks: [['What does this project do?', 0.35], ['Where are deliveries sent?', 0.62], ['How are tests run?', 0.82]],
+      asks: [['What does this project do?', 0.35], ['Where are deliveries sent?', 0.62], ['How do the tests run?', 0.82]],
       look: [
         '~ Search "webhook" in web/ and server/',
         '~ Read server/webhooks/send.ts',
         '~ Read server/lib/queue.ts',
         'Deliveries go out once each. A failure',
         'is recorded, and never tried again.',
-        'npm test runs the whole suite.',
+        'npm test runs all the tests.',
       ],
       reads: 1.1,
       tests: 2.75,

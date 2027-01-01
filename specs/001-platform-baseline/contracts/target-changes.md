@@ -47,7 +47,7 @@ An admin may do all of these, with the same own-work limits.
 | `PUT /api/studio/modules/{id}/editions/{sector}` | No overwrite check | `revision` is required | 006 |
 | `GET`, `POST /api/studio/modules/{id}/editions/{sector}` | The version's own content is never returned, and there is no review step | Returns `doc`, `revision` and `aiPending`. Gains `submit`, `request-changes`, `comment`, `resolve` and `ai-checked` | 010 |
 | `POST /api/studio/capstones/{id}/action` | Publishes at once, with no second person | Gains `submit`, `request-changes` and comments. Publishing needs a second person | 010 |
-| `POST /api/studio/modules/{id}/action` (publish) and field version approval | The second-person check compares names, and `STUDIO_SELF_REVIEW` can switch it off | Compares account numbers. No switch in production | 006 |
+| `POST /api/studio/modules/{id}/action` (publish) and field version approval | The second-person check compares accounts and refuses when the account is not known (since 2027-01-01; names before that), and `STUDIO_SELF_REVIEW` can switch it off | No switch in production | 006 |
 | `POST /api/studio/modules/{id}/ai` | Waits up to 270 seconds and returns the draft | Returns a job number at once; `GET /api/studio/jobs/{jobId}` shows progress | 009 |
 | `GET /api/studio/insights` | Recounts 90 days each time, including demo visitors and staff | Kept for up to an hour, learners only | 006 |
 | `GET /api/certificate/{id}` | Public | Public, and says when a certificate was withdrawn | 011 |

@@ -7,19 +7,19 @@ export default await inField('it', general, {
       ask: 'Why is the invoice date test failing in our repo?',
       reply: ['I can’t see your repository, so I can only guess.', 'Common causes: a time zone, or a locale setting.'],
       unseen: 'your repository',
-      still: 'copying files, running checks',
+      still: 'copying files, doing every check',
     },
   },
   2: {
     data: {
-      tools: [['folder', 'Files', 'read and edit'], ['code', 'Shell', 'run commands'], ['globe', 'Web', 'search and fetch']],
+      tools: [['folder', 'Files', 'read and edit'], ['code', 'Shell', 'run commands'], ['globe', 'Web', 'search and open']],
     },
   },
   3: {
     data: {
       wants: 'run the test file',
       runs: 'as a shell command',
-      truth: ['See it in the Claude API', 'A request comes out, and your code sends the result.'],
+      truth: ['See it in the Claude API', 'The reply asks for a tool. Your code returns the result.'],
     },
   },
   4: {
@@ -33,7 +33,7 @@ export default await inField('it', general, {
   },
   5: {
     data: {
-      title: 'One bug, twice round the loop',
+      title: 'One bug, two rounds of the loop',
       trace: [
         'Run npm test -- invoice-date',
         'FAIL  expected 14/03/2027, got 03/14/2027',
@@ -43,7 +43,7 @@ export default await inField('it', general, {
         'Run npm test -- invoice-date',
         'PASS  the due date is 14/03/2027',
       ],
-      signals: [1.28, 1.48, 1.64, 1.88],
+      signals: [1.28, 1.44, 1.54, 1.86],
     },
   },
   6: {

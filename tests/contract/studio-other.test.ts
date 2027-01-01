@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, inject, test } from 'vitest'
 import { capstoneRecord, editionDoc, MODULE, open, publishedDoc, send } from './course'
 import { admin, learner, visitor, type Person } from './people'
-import { copyOf, edit, newModule, publish } from './studio'
+import { copyOf, edit, newModule, publish, rewrite } from './studio'
 
 let author: Person
 let reviewer: Person
@@ -44,6 +44,22 @@ describe('field versions', () => {
     // only the general version is left, so there is nothing to choose between
     expect((await open(p, id)).edition).toBeNull()
     expect((await decide(reviewer, id, { type: 'nonsense' })).status).toBe(400)
+  })
+  test.skipIf(!inject('dataDir'))('nobody approves one when its writer is unknown, until it is saved again', async () => {
+    const id = await newModule(author, reviewer)
+    await save(author, id)
+    const forget = () => rewrite(`editions/${id}-edu.json`, (rec) => void Object.assign(rec, { writtenBy: 'An earlier name', writtenKey: undefined }))
+    forget()
+    const base = async () => (await author.call('GET', route, { params: { id, sector: 'edu' } })).body.edition.updatedAt
+    for (const p of [author, reviewer]) expect((await decide(p, id, { type: 'approve', base: await base() })).status).toBe(409)
+    await save(author, id)
+    expect((await decide(author, id, { type: 'approve', base: await base() })).status).toBe(403)
+    expect((await decide(reviewer, id, { type: 'approve', base: await base() })).status).toBe(200)
+    // words that were approved once can be taken down and put back, as with the course that comes with the app
+    forget()
+    expect((await save(author, id)).body.edition.status).toBe('live')
+    await decide(reviewer, id, { type: 'take-down' })
+    expect((await decide(reviewer, id, { type: 'approve', base: await base() })).status).toBe(200)
   })
   test('it stops being served when the module changes shape', async () => {
     const id = await newModule(author, reviewer)

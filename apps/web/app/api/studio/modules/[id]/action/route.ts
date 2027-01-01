@@ -23,7 +23,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/studio/modu
       const uses = (await liveCapstones()).find((c) => c.doc.milestones.some((m) => m.moduleIds.includes(id)))
       if (uses) throw new ApiError(`The goal project “${uses.doc.title}” uses this module. Take it out of the project and publish the project first.`, 409)
     }
-    const rec = await actOnModule(admin.name, id, body as unknown as ModuleAction)
+    const rec = await actOnModule(admin.name, id, body as unknown as ModuleAction, admin.key)
     return Response.json({ module: rec, issues: issuesOf(rec) }, { headers: noStore })
   } catch (e) {
     return errorResponse(e)

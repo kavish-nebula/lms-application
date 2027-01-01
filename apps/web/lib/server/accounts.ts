@@ -82,8 +82,7 @@ export async function currentSession(): Promise<Session | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value
   if (backendUrl()) {
     const { user, learnerId } = await askWho(token)
-    // always a learner here, whatever their role: a code by email must not open the Studio (feature 007)
-    return user && learnerId ? { accountId: learnerId, learnerId, role: 'learner', name: user.name, email: user.email } : null
+    return user && learnerId ? { accountId: learnerId, learnerId, role: user.role === 'admin' ? 'admin' : 'learner', name: user.name, email: user.email } : null
   }
   const s = unseal(token)
   const a = s && (await accounts.get(s.accountId))

@@ -29,7 +29,7 @@ export default await inField('health', general, {
     head: ['“Finished,” it said', 'last month'],
     scene: lastMonth,
     data: {
-      broke: ['globe', 'The page would not open', 'for the whole night team'],
+      broke: ['globe', 'The page did not open', 'for the whole night team'],
       also: ['calendar', 'It edited a published rota', 'two people came in on the wrong day'],
       now: 'This time, <b>your name is on the change</b>',
     },
