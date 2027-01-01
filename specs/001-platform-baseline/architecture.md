@@ -122,7 +122,7 @@ Where today's code goes:
 ```mermaid
 flowchart LR
   subgraph access["Who you are"]
-    a1["Auth: codes, sessions,<br/>second step, demo"]
+    a1["Auth: codes, sessions,<br/>demo"]
     a2["Account: name, email, devices,<br/>download, delete"]
     a3["People: roles, invitations"]
     a4["Organisations: members, manager view"]
@@ -168,7 +168,7 @@ flowchart LR
   status -->|"suspended"| e401
   status --> role{"Has the role<br/>this route needs?"}
   role -->|"no"| e403
-  role -->|"staff route"| step{"Staff session with<br/>second step done?"}
+  role -->|"staff route"| step{"Staff session?"}
   step -->|"no"| e403
   step --> scope
   role --> scope{"Asking about another<br/>person's learning?"}
@@ -179,7 +179,7 @@ flowchart LR
   work --> out["Response, learning event,<br/>audit entry, jobs"]
 ```
 
-Roles are read from the database on every request, so a role change or suspension applies at the next click. A role alone does not open the Studio: the person must pass the second step, which replaces their session with a new 12-hour staff session.
+Roles are read from the database on every request, so a role change or suspension applies at the next click. Staff work needs a 12-hour staff session, which starts when somebody with a role signs in. Somebody who gets a role while signed in signs in again first.
 
 ## 6. On the server
 
@@ -281,11 +281,7 @@ sequenceDiagram
     opt New person
       A-->>W: Ask for a name
     end
-    opt Staff
-      A-->>W: Ask for the authenticator code
-      W->>A: POST /api/auth/second-step
-    end
-    A->>D: Save the session (staff get a new 12-hour session)
+    A->>D: Save the session (staff get a 12-hour session)
     A-->>W: Signed token in a secure cookie, and where to go next
   end
 ```

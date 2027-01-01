@@ -121,7 +121,7 @@ One signed-in device, or one demo visit.
 | `kind` | text | Yes |  | One of `learner`, `staff`, `demo` |
 | `user_id` | uuid |  |  | → [users](#users), deleted with it |
 | `learner_id` | uuid |  |  | → [learners](#learners), deleted with it |
-| `second_step_at` | timestamptz |  |  | When the authenticator code was confirmed |
+| `second_step_at` | timestamptz |  |  | Not used since 2027-01-01. When the authenticator code was confirmed |
 | `device` | text | Yes | `''` |  |
 | `created_at` | timestamptz | Yes | `now()` |  |
 | `last_seen_at` | timestamptz | Yes | `now()` |  |
@@ -230,7 +230,7 @@ Offers of a staff role or a membership. Work once, for 7 days.
 
 ### second_steps
 
-The authenticator secret of a staff member, encrypted.
+Not used: the second sign-in step was dropped on 2027-01-01. Made for the authenticator secret of a staff member, encrypted.
 
 | Column | Type | Required | Default | Notes |
 |---|---|---|---|---|

@@ -22,7 +22,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
     const admin = await requireAdmin()
     const { id, sector } = await ctx.params
     const body = ((await jsonBody(req, 400_000)) ?? {}) as { doc?: unknown }
-    return Response.json({ edition: await saveEdition(admin.name, id, sector, body.doc) }, { headers: noStore })
+    return Response.json({ edition: await saveEdition(admin.name, id, sector, body.doc, admin.key) }, { headers: noStore })
   } catch (e) {
     return errorResponse(e)
   }
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     const admin = await requireAdmin()
     const { id, sector } = await ctx.params
     const body = ((await jsonBody(req)) ?? {}) as { type?: unknown; base?: unknown }
-    return Response.json({ edition: await actOnEdition(admin.name, id, sector, body.type, body.base) }, { headers: noStore })
+    return Response.json({ edition: await actOnEdition(admin.name, id, sector, body.type, body.base, admin.key) }, { headers: noStore })
   } catch (e) {
     return errorResponse(e)
   }

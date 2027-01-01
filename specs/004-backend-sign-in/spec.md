@@ -142,7 +142,7 @@ Person, Session, Learner, Sign-in code. Described in the [data model](../003-dat
 
 - Real email needs a Resend account and a web address whose settings can be changed. Until then, Resend's test sender reaches only the account owner's own address.
 - Resend's free plan stops at 100 emails a day. That is enough for the team and a small pilot, not for launch.
-- Lessons and the first questions are not on the new backend yet. With the switch on, the web app still runs them from its own storage and asks the backend who the person is, on every request (owner decision, 2026-12-31). Feature 005 moves them. The Studio stays closed with the switch on, because of the next point. With the switch off, nothing changes.
-- A role opens nothing on the new backend in this feature. An emailed code is not strong enough for staff, so the second step (007) must be finished before staff work goes online.
+- Lessons and the first questions are not on the new backend yet. With the switch on, the web app still runs them from its own storage and asks the backend who the person is, on every request (owner decision, 2026-12-31). Feature 005 moves them. With the switch on, the Studio opens for admins only (007, story 2, built 2027-01-01). With the switch off, nothing changes.
+- Staff sign in with the emailed code, like everyone (owner decision, 2027-01-01). Whoever can read an admin’s inbox can open the Studio, so staff should protect their mailbox with two-step sign-in.
 - Downloading data and deleting an account arrive with feature 008, because they need background jobs.
 - Until feature 007 the only staff role in use is admin.

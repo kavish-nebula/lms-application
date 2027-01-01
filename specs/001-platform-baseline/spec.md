@@ -182,7 +182,7 @@ A reviewer opens the queue of hand-ins, reads the work beside the task and earli
 
 ### User Story 8 - Invite staff and set roles (Priority: P1)
 
-An admin invites a person by email as an author, reviewer or admin. The person accepts by signing in with that email. Admins can change roles or suspend someone. Staff confirm a second step with an authenticator app.
+An admin invites a person by email as an author, reviewer or admin. The person accepts by signing in with that email. Admins can change roles or suspend someone. Staff sign in with the emailed code, like everyone.
 
 **Why this priority**: It replaces the shared admin code, which can leak and does not say who used it, and it makes the author and reviewer roles real.
 
@@ -196,7 +196,7 @@ An admin invites a person by email as an author, reviewer or admin. The person a
 2. **Given** an invitation that was used or is older than 7 days, **When** it is opened, **Then** it is refused and the person is told to ask for a new one.
 3. **Given** each role, **When** that person tries each staff action, **Then** only the actions in the roles table (FR-070) succeed.
 4. **Given** a staff member is suspended or loses a role, **When** they next click anything, **Then** the change applies.
-5. **Given** a staff member signs in, **When** their email code is correct, **Then** they must also enter a code from their authenticator app, or a one-time recovery code.
+5. **Given** a staff member signs in, **When** their email code is correct, **Then** the Studio opens, with no further step, for 12 hours.
 6. **Given** a new installation, **When** the operator runs the one-time command, **Then** the first admin is created and no shared code exists anywhere.
 
 ---
@@ -458,7 +458,7 @@ Every screen works on a phone, in light and dark, with a keyboard and a screen r
 - **FR-005**: Removed on 2026-12-31 (owner decision): signing in with a Google account.
 - **FR-006**: A visitor MUST be able to try a demo without an account. Demo data MUST be deleted after 7 days. Creating an account MUST keep the demo's learning progress.
 - **FR-007**: Sessions MUST last 30 days for learners and 12 hours for staff. Signing out MUST end the session everywhere it was copied. "Sign out everywhere" MUST end all of a person's sessions.
-- **FR-008**: Staff MUST also confirm a code from an authenticator app, with one-time recovery codes.
+- **FR-008**: Removed on 2027-01-01 (owner decision): a second sign-in step for staff with an authenticator app.
 - **FR-009**: Sign-in codes and session values MUST be stored only in scrambled form and MUST never be written to logs.
 - **FR-010**: After sign-in, a person MUST land on the page they asked for, or on the first questions if those are not finished, or on the Studio if they are staff and asked for nothing else.
 

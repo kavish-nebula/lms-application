@@ -8,6 +8,7 @@ import { ApiError } from './errors'
 export const SESSION_COOKIE = 'nkl_session'
 
 export interface Who {
+  /** the role is "admin" for admins only: authors and reviewers are learners here until feature 007 */
   user: { name: string; email: string; role: string } | null
   demo: boolean
   /** the learner record this session may use, for an account and for the demo */

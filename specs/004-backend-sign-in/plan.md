@@ -168,9 +168,9 @@ Each step is small enough to be one pull request, with its own tests.
 
 - To try it: `npm run db:setup` once, then `npm run dev -- --backend`. Codes show in the terminal.
 - With the switch on, only `/api/auth`, `/api/account` and `/api/health` go to the backend (`apps/web/next.config.ts`). The questions and lessons stay in the web app and ask the backend whose record to open (`apps/web/lib/server/backend.ts`). Records are kept under the backend's own learner number, so 005 can import them as they are.
-- The Studio stays closed with the switch on: `apps/web/proxy.ts` leads it to `/account`, and its API treats everybody as a learner.
+- The Studio opens for an admin (007, story 2, built 2027-01-01). `/api/auth` calls only admins "admin", and `apps/web/proxy.ts` and the Studio API go by that.
 - The session check takes about 4 ms with 20,000 people.
-- Staff get 12-hour sessions, but a role opens nothing until the second step (007).
+- Staff get 12-hour sessions.
 
 ## Needed from the project owner
 

@@ -39,8 +39,8 @@ const modules = {
 const now = () => new Date().toISOString()
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
-function log(rec: ModuleRecord, by: string, action: HistoryEntry['action'], note?: string) {
-  rec.history.push({ at: now(), by, action, ...(note ? { note } : {}) })
+function log(rec: ModuleRecord, by: string, action: HistoryEntry['action'], note?: string, key?: string) {
+  rec.history.push({ at: now(), by, action, ...(key ? { key } : {}), ...(note ? { note } : {}) })
   if (rec.history.length > 200) rec.history.splice(0, rec.history.length - 200)
 }
 
@@ -177,7 +177,11 @@ const sectionOf = (v: unknown): DocSection => {
 /** Reviewing your own work defeats the review; allowed only on a developer machine or when switched on. */
 export const selfReviewAllowed = () => process.env.NODE_ENV !== 'production' || process.env.STUDIO_SELF_REVIEW === '1'
 
-export async function actOnModule(by: string, id: string, action: ModuleAction): Promise<ModuleRecord> {
+/** Whether this is the same person. Accounts are compared; what was written down before accounts were kept has only a name. */
+export const samePerson = (was: { by: string; key?: string }, now: { by: string; key?: string }) => (was.key && now.key ? was.key === now.key : was.by === now.by)
+
+/** `by` is the name that history shows, `key` the account behind it. */
+export async function actOnModule(by: string, id: string, action: ModuleAction, key?: string): Promise<ModuleRecord> {
   const { rec } = await change(id, async (rec) => {
     switch (action.type) {
       case 'submit': {
@@ -187,7 +191,7 @@ export async function actOnModule(by: string, id: string, action: ModuleAction):
         // the author reads their own AI drafts first; the reviewer should not be the first person to
         if (rec.aiPending.length) throw new ApiError('Check the AI-drafted sections yourself before sending this for review.', 409)
         rec.status = 'in_review'
-        log(rec, by, 'submitted', cleanText(action.note, 500) || undefined)
+        log(rec, by, 'submitted', cleanText(action.note, 500) || undefined, key)
         return
       }
       case 'request-changes': {
@@ -205,7 +209,7 @@ export async function actOnModule(by: string, id: string, action: ModuleAction):
         if (rec.aiPending.length) throw new ApiError('AI-drafted sections must be checked by a person before publishing.', 409)
         if (rec.comments.some((c) => !c.resolved)) throw new ApiError('Resolve the open review comments before publishing.', 409)
         const submitted = [...rec.history].reverse().find((h) => h.action === 'submitted')
-        if (submitted?.by === by && !selfReviewAllowed()) throw new ApiError('A module is published by someone other than the person who sent it for review.', 403)
+        if (submitted && samePerson(submitted, { by, key }) && !selfReviewAllowed()) throw new ApiError('A module is published by someone other than the person who sent it for review.', 403)
         const needs = await liveNeeds()
         if (rec.draft.labels.prerequisites.some((p) => reaches(p, id, needs))) throw new ApiError('This module needs a published module that itself needs this one, so neither would open. Remove one of the two under “Modules to finish first”.', 409)
         const version: ModuleVersion = { moduleId: rec.id, version: rec.live + 1, publishedAt: now(), publishedBy: by, doc: rec.draft }

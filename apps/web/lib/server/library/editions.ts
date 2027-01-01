@@ -7,7 +7,7 @@ import { ApiError } from '@/lib/server/errors'
 import type { LearnerRecord } from '@/lib/server/store'
 import { Collection } from './files'
 import { cleanEditionDoc } from '@knowlab/shared/clean'
-import { getModule, liveModule, selfReviewAllowed, type LiveModule } from './modules'
+import { getModule, liveModule, samePerson, selfReviewAllowed, type LiveModule } from './modules'
 
 /* ───────── Editions: one module, set in different fields ─────────
    An edition is written, read next to the general version and approved by a
@@ -152,7 +152,7 @@ export async function readEdition(moduleId: string, sector: unknown): Promise<{ 
 }
 
 /** Save the working words of one edition. Learners keep the approved ones. */
-export async function saveEdition(by: string, moduleId: string, sector: unknown, raw: unknown): Promise<EditionSummary> {
+export async function saveEdition(by: string, moduleId: string, sector: unknown, raw: unknown, key?: string): Promise<EditionSummary> {
   const s = fieldOf(sector)
   const core = await coreOf(moduleId)
   const doc = cleanEditionDoc(raw)
@@ -160,13 +160,14 @@ export async function saveEdition(by: string, moduleId: string, sector: unknown,
   const entry = { at, by, action: 'saved' as const }
   const id = idOf(moduleId, s)
   if (!(await stored.get(id))) {
-    await stored.create({ id, moduleId, sector: s, createdAt: at, updatedAt: at, writtenBy: by, status: 'draft', doc, live: null, history: [entry] })
+    await stored.create({ id, moduleId, sector: s, createdAt: at, updatedAt: at, writtenBy: by, writtenKey: key, status: 'draft', doc, live: null, history: [entry] })
   } else {
     await stored.update(id, (rec) => {
       if (same(cleanEditionDoc(rec.doc), doc)) return
       rec.doc = doc
       rec.updatedAt = at
       rec.writtenBy = by
+      rec.writtenKey = key
       if (rec.status !== 'off') rec.status = 'draft'
       rec.history = [...rec.history, entry].slice(-100)
     })
@@ -176,7 +177,7 @@ export async function saveEdition(by: string, moduleId: string, sector: unknown,
 }
 
 /** `base` is the updatedAt of the words that were read: approving fails if they have changed since. */
-export async function actOnEdition(by: string, moduleId: string, sector: unknown, type: unknown, base: unknown): Promise<EditionSummary> {
+export async function actOnEdition(by: string, moduleId: string, sector: unknown, type: unknown, base: unknown, key?: string): Promise<EditionSummary> {
   const s = fieldOf(sector)
   if (type !== 'approve' && type !== 'take-down') throw new ApiError('Unknown action.')
   const core = await coreOf(moduleId)
@@ -193,7 +194,7 @@ export async function actOnEdition(by: string, moduleId: string, sector: unknown
     const doc = cleanEditionDoc(rec.doc)
     const errors = errorsOf(editionIssues(core.doc, doc))
     if (errors.length) throw new ApiError(`Fix ${errors.length} ${errors.length === 1 ? 'problem' : 'problems'} before approving this version.`, 409)
-    if (rec.writtenBy === by && !selfReviewAllowed()) throw new ApiError('A version is approved by someone other than the person who wrote it.', 403)
+    if (samePerson({ by: rec.writtenBy, key: rec.writtenKey }, { by, key }) && !selfReviewAllowed()) throw new ApiError('A version is approved by someone other than the person who wrote it.', 403)
     rec.live = { at, by, core: core.live, shape: moduleShape(core.doc), doc }
     rec.status = 'live'
     rec.history = [...rec.history, { at, by, action: 'approved' as const }].slice(-100)

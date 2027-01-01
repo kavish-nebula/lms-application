@@ -35,7 +35,8 @@ async function firstQuestions(page: Page, name: string, field: string) {
   await expect(page).toHaveURL(at('/'))
   await page.waitForLoadState('networkidle')
   await page.locator('#startBtn').click()
-  await expect(page.getByText(`Nice to meet you, ${name}`)).toBeVisible()
+  // Orbi greets only somebody whose name is known. On a phone it steps aside when its words would cover the cards
+  await expect(page.locator('#bubbleText')).toContainText('Nice to meet you')
   await expect(page.locator('#nameInput')).toBeHidden()
   await page.locator('#fieldGrid .ocard', { hasText: field }).click()
   await page.locator('#roleGrid .ocard').first().click()
@@ -73,20 +74,53 @@ test('a new person signs up, answers the first questions and opens a lesson, and
   await expect(page).toHaveURL(/\/login/)
 })
 
-test('a role on the account does not open the Studio with an emailed code', async ({ page }) => {
+async function staff(role: string) {
   const db = new pg.Client({ connectionString: process.env.E2E_DATABASE })
   await db.connect()
   const email = newEmail()
   await db.query("insert into users (id, email, name) values (gen_random_uuid(), $1, 'Staff')", [email])
-  await db.query("insert into user_roles (user_id, role) select id, 'admin' from users where email = $1", [email])
+  await db.query('insert into user_roles (user_id, role) select id, $2 from users where email = $1', [email, role])
   await db.end()
-  await page.goto(at('/login'))
+  return email
+}
+
+test('an admin signs in with the emailed code alone, and the Studio opens', async ({ page }, info) => {
+  const email = await staff('admin')
+  await page.goto(at('/studio/insights'))
+  await expect(page).toHaveURL(/\/login\?from=%2Fstudio%2Finsights$/)
+  // nothing on the page tells a stranger that there is more
+  await expect(page.locator('body')).not.toContainText(/admin|studio/i)
+  expect((await page.request.get(at('/api/studio/modules'))).status()).toBe(401)
   await page.locator('#code').fill(await askCode(page, email))
-  await expect(page).toHaveURL(at('/account'))
-  await expect(page.getByText('The Content Studio does not open with this sign-in yet.')).toBeVisible()
+  await expect(page).toHaveURL(at('/studio/insights'))
+  // a phone keeps the menu behind a button
+  const menu = page.getByRole('button', { name: 'Open the menu' })
+  if (await menu.isVisible()) await menu.click()
+  await expect(page.getByRole('link', { name: 'Module reviews' })).toBeVisible()
+  expect((await page.request.get(at('/api/studio/modules'))).status()).toBe(200)
+  await page.screenshot({ path: info.outputPath('studio.png') })
+
+  // the way back in from the account page, and out again
+  await page.goto(at('/account'))
+  await page.getByRole('link', { name: 'Open the Content Studio' }).click()
+  await expect(page).toHaveURL(at('/studio'))
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  // a page that was still loading notices the sign-out first, and remembers where they were
+  await expect(page).toHaveURL(/\/login(\?from=%2Fstudio)?$/)
+  expect((await page.request.get(at('/api/studio/modules'))).status()).toBe(401)
+})
+
+test('the Studio stays closed for an author and a learner', async ({ page }) => {
+  const email = await staff('author')
+  await page.goto(at('/login?from=/studio'))
+  await page.locator('#code').fill(await askCode(page, email))
+  await expect(page).toHaveURL(at('/'))
   expect((await page.request.get(at('/api/studio/modules'))).status()).toBe(401)
   await page.goto(at('/studio/insights'))
   await expect(page).toHaveURL(at('/account'))
+  await expect(page.getByText('The Content Studio does not open for your role yet.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open the Content Studio' })).toHaveCount(0)
 })
 
 test('a new person signs up with a code, changes their name, and signs out', async ({ page }, info) => {

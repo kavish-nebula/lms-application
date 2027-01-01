@@ -18,7 +18,7 @@ People still use one address. `knowlab` passes sign-in requests to `api` over Ra
 1. **The plan.** This needs two volumes. The trial allows three and Hobby ten, but the Free plan allows only one, so **the trial cannot be followed by Free**. The trial ends on 2027-01-27, or earlier if its $5 runs out. Hobby costs $5 a month and includes $5 of use. A trial account that Railway has not verified through GitHub also has limits on outgoing traffic, which may stop the emails.
 2. **A web address for email.** Resend sends to other people only from a domain you own and have verified. Before that, codes reach only the email address of the Resend account. A `railway.app` address cannot be verified. So you can test without a domain, but **cannot open sign-in to others without one**. Resend's free plan stops at 100 emails a day.
 3. **People who already have an account on the live site.** Their passwords stop working, and signing in with a code gives them a new, empty account. Their old records stay on the volume, but the app does not show them. If real learners have progress there, build a step that carries it over by email address before switching.
-4. **The Content Studio.** It stays closed with emailed codes until the second sign-in step (feature 007) is built. Until then, course changes are made on this computer and sent with a deploy.
+4. **The Content Studio.** It opens for an admin who signs in with the emailed code. Make the first admin with `npm run admin:create -- name@company.com`. Whoever can read that inbox can open the Studio, so switch on two-step sign-in for the mailbox itself.
 
 If 3 or 4 is a problem, do Parts 1 and 2 and wait with Part 3.
 

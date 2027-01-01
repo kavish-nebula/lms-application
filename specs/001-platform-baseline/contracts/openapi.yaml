@@ -13,7 +13,7 @@ info:
     signed-in person or demo visitor), account (a signed-in person, not a demo visitor), manager, author, reviewer, admin, staff (any staff role).
     They answer 401 when nobody is signed in and 403 when the person lacks the role. Admins may do
     everything authors and reviewers may, except approve their own work. Staff access also needs a
-    staff session whose second step is done, not only the role.
+    staff session, which starts at sign-in, not only the role.
 
     Access levels (the `x-access` field on every operation):
     - anyone: no cookie is needed. Some of these still read the session cookie to shape the answer.
@@ -769,6 +769,7 @@ components:
       properties:
         at: { type: string, format: date-time }
         by: { type: string }
+        key: { type: string, description: The account behind the name, scrambled. Only on entries a rule depends on }
         action: { type: string, enum: [created, edited, submitted, changes_requested, approved, published, archived, restored, ai_draft] }
         note: { type: string }
     Issue:
@@ -2459,8 +2460,6 @@ paths:
                     type: string
                     enum:
                       - name
-                      - second-step
-                      - set-up-second-step
                       - done
                   to:
                     type: string
@@ -2524,8 +2523,6 @@ paths:
                     type: string
                     enum:
                       - name
-                      - second-step
-                      - set-up-second-step
                       - done
                   to:
                     type: string
@@ -2616,177 +2613,6 @@ paths:
                 $ref: '#/components/schemas/ErrorBody'
         '403':
           description: Signed in, but not allowed to do this, or the request came from another site
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-  /api/auth/second-step:
-    post:
-      operationId: confirmSecondStep
-      summary: Confirm the authenticator code or a recovery code
-      tags:
-        - Auth
-      x-access: staff
-      x-status: new
-      x-feature: '007'
-      description: Needs a session whose email step is done. No other staff route works until this passes.
-      security:
-        - sessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code:
-                  type: string
-                  minLength: 6
-                  maxLength: 20
-              required:
-                - code
-      responses:
-        '200':
-          description: Done
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  next:
-                    type: string
-                    enum:
-                      - name
-                      - second-step
-                      - set-up-second-step
-                      - done
-                  to:
-                    type: string
-                    description: Where to go when done
-                required:
-                  - next
-        '400':
-          description: A field is missing or not allowed; the answer names it
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '403':
-          description: Signed in, but not allowed to do this, or the request came from another site
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '429':
-          description: Too many tries; the answer says when to try again
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-  /api/auth/second-step/setup:
-    post:
-      operationId: setUpSecondStep
-      summary: Get the secret to add to an authenticator app
-      tags:
-        - Auth
-      x-access: staff
-      x-status: new
-      x-feature: '007'
-      description: Refused when a second step is already confirmed.
-      security:
-        - sessionCookie: []
-      responses:
-        '200':
-          description: Done
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  otpauthUrl:
-                    type: string
-                  secret:
-                    type: string
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '403':
-          description: Signed in, but not allowed to do this, or the request came from another site
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '409':
-          description: It clashes with the current state
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-  /api/auth/second-step/setup/confirm:
-    post:
-      operationId: confirmSecondStepSetup
-      summary: Confirm the first authenticator code and get recovery codes
-      tags:
-        - Auth
-      x-access: staff
-      x-status: new
-      x-feature: '007'
-      description: Recovery codes are shown once and stored only as hashes.
-      security:
-        - sessionCookie: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                code:
-                  type: string
-                  pattern: ^[0-9]{6}$
-              required:
-                - code
-      responses:
-        '200':
-          description: Done
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  recoveryCodes:
-                    type: array
-                    items:
-                      type: string
-        '400':
-          description: A field is missing or not allowed; the answer names it
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '401':
-          description: Not signed in
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '403':
-          description: Signed in, but not allowed to do this, or the request came from another site
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorBody'
-        '429':
-          description: Too many tries; the answer says when to try again
           content:
             application/json:
               schema:
@@ -3444,8 +3270,6 @@ paths:
                     type: string
                     enum:
                       - name
-                      - second-step
-                      - set-up-second-step
                       - done
                   to:
                     type: string

@@ -465,7 +465,33 @@ describe('a session', () => {
     const b = new Browser()
     await b.signIn(email)
     expect((await one(`select extract(epoch from expires_at - created_at)::int / 3600 h, kind from sessions where id = $1`, b.sid))).toEqual({ h: 12, kind: 'staff' })
-    expect((await b.who())!.role).toBe('admin')
+    // the Studio cannot tell an author from an admin yet, so it stays closed for authors
+    expect((await b.who())!.role).toBe('learner')
+  })
+  test('is an admin’s from the emailed code on, and leads to the Studio', async () => {
+    const email = await new Browser().signIn()
+    await sql.query(`insert into user_roles (user_id, role) select id, 'admin' from users where email = $1`, [email])
+    for (const [from, to] of [['/studio/insights', '/studio/insights'], ['', '/studio']]) {
+      const b = new Browser()
+      await later(email, 2)
+      await b.ask(email)
+      expect(await b.type(email, lastCode(email), from)).toEqual({ status: 200, next: 'done', to })
+      expect((await b.who())!.role).toBe('admin')
+      expect(await one(`select extract(epoch from expires_at - created_at)::int / 3600 h, kind from sessions where id = $1`, b.sid)).toEqual({ h: 12, kind: 'staff' })
+    }
+  })
+  test('does not become an admin’s halfway, and stops being one at once', async () => {
+    const b = new Browser()
+    const email = await b.signIn()
+    await sql.query(`insert into user_roles (user_id, role) select id, 'admin' from users where email = $1`, [email])
+    expect((await b.who())!.role).toBe('learner')
+    const again = new Browser()
+    await later(email, 2)
+    await again.ask(email)
+    await again.type(email, lastCode(email))
+    expect((await again.who())!.role).toBe('admin')
+    await sql.query(`delete from user_roles where user_id = (select id from users where email = $1)`, [email])
+    expect((await again.who())!.role).toBe('learner')
   })
   test('is over everywhere it was copied once the person signs out', async () => {
     const b = new Browser()

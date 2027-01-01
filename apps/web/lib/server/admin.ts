@@ -1,4 +1,5 @@
 import 'server-only'
+import { createHash } from 'node:crypto'
 import { ApiError } from './errors'
 import { currentSession } from './accounts'
 
@@ -11,12 +12,14 @@ import { currentSession } from './accounts'
 
 export interface Admin {
   name: string
+  /** tells two people apart, also after one of them changes their name; says nothing about the account itself */
+  key: string
 }
 
 /** The signed-in admin, or null. */
 export async function currentAdmin(): Promise<Admin | null> {
   const s = await currentSession()
-  return s?.role === 'admin' ? { name: s.name } : null
+  return s?.role === 'admin' ? { name: s.name, key: createHash('sha256').update(`person|${s.accountId}`).digest('base64url').slice(0, 16) } : null
 }
 
 /** Use at the top of every Studio API and server action. */

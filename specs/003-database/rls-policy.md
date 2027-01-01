@@ -138,6 +138,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
 $$;
 
 -- A role counts only in a staff session whose second step is done. Admin includes every role.
+-- To change in feature 006: the second step was dropped on 2027-01-01, so a staff session is enough (data-modeling.md).
 CREATE FUNCTION app.has_role(VARIADIC wanted text[]) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT EXISTS (

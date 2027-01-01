@@ -63,13 +63,13 @@ describe('POST /api/studio/modules/{id}/action', () => {
     expect(done.body.module).toMatchObject({ status: 'published', live: 1 })
     expect((await open(await learner(), id)).module.version).toBe(1)
   })
-  // target-changes.md: the check compares names today, so a namesake is refused too. It will compare accounts
-  test('today a second person with the same name is refused as well', async () => {
+  test('accounts are compared, not names: a second person with the same name can publish', async () => {
     const namesake = await admin(author.name)
     const id = await copyOf(author)
     await act(author, id, { type: 'submit' })
     const { module } = await read(namesake, id)
-    expect((await act(namesake, id, { type: 'publish', base: module.updatedAt })).status).toBe(403)
+    expect((await act(author, id, { type: 'publish', base: module.updatedAt })).status).toBe(403)
+    expect((await act(namesake, id, { type: 'publish', base: module.updatedAt })).status).toBe(200)
   })
   test('while in review it cannot be edited; open comments block publishing', async () => {
     const id = await copyOf(author)
