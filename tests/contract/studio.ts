@@ -1,3 +1,6 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { inject } from 'vitest'
 import { MODULE } from './course'
 import type { Person } from './people'
 
@@ -6,6 +9,14 @@ import type { Person } from './people'
 
 export const act = (p: Person, id: string, body: object) => p.call('POST', '/api/studio/modules/{id}/action', { params: { id }, body })
 export const read = async (p: Person, id: string) => (await p.call('GET', '/api/studio/modules/{id}', { params: { id } })).body
+
+/** Changes a stored record behind the app's back, to what an earlier version or the old sign-in left there. */
+export function rewrite(file: string, change: (rec: any) => void) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const f = path.join(inject('dataDir'), 'library', file)
+  const rec = JSON.parse(readFileSync(f, 'utf8'))
+  change(rec)
+  writeFileSync(f, JSON.stringify(rec))
+}
 
 async function must<T>(r: Promise<{ status: number; body: T }>): Promise<T> {
   const { status, body } = await r

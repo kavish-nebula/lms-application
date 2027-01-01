@@ -177,11 +177,18 @@ const sectionOf = (v: unknown): DocSection => {
 /** Reviewing your own work defeats the review; allowed only on a developer machine or when switched on. */
 export const selfReviewAllowed = () => process.env.NODE_ENV !== 'production' || process.env.STUDIO_SELF_REVIEW === '1'
 
-/** Whether this is the same person. Accounts are compared; what was written down before accounts were kept has only a name. */
-export const samePerson = (was: { by: string; key?: string }, now: { by: string; key?: string }) => (was.key && now.key ? was.key === now.key : was.by === now.by)
+/** Whether two account keys can be compared: both are there, and both come from the same sign-in. Names prove nothing, they can be changed. */
+export const comparable = (was: string | undefined, now: string) => !!was && was.split(':')[0] === now.split(':')[0]
+
+/** Stops people from approving their own work, and stops everybody when it is not certain whose work it is. */
+export function mustBeSomeoneElse(was: string | undefined, now: string, own: string, unknown: string) {
+  if (selfReviewAllowed()) return
+  if (!comparable(was, now)) throw new ApiError(unknown, 409)
+  if (was === now) throw new ApiError(own, 403)
+}
 
 /** `by` is the name that history shows, `key` the account behind it. */
-export async function actOnModule(by: string, id: string, action: ModuleAction, key?: string): Promise<ModuleRecord> {
+export async function actOnModule(by: string, id: string, action: ModuleAction, key: string): Promise<ModuleRecord> {
   const { rec } = await change(id, async (rec) => {
     switch (action.type) {
       case 'submit': {
@@ -209,7 +216,12 @@ export async function actOnModule(by: string, id: string, action: ModuleAction, 
         if (rec.aiPending.length) throw new ApiError('AI-drafted sections must be checked by a person before publishing.', 409)
         if (rec.comments.some((c) => !c.resolved)) throw new ApiError('Resolve the open review comments before publishing.', 409)
         const submitted = [...rec.history].reverse().find((h) => h.action === 'submitted')
-        if (submitted && samePerson(submitted, { by, key }) && !selfReviewAllowed()) throw new ApiError('A module is published by someone other than the person who sent it for review.', 403)
+        mustBeSomeoneElse(
+          submitted?.key,
+          key,
+          'A module is published by someone other than the person who sent it for review.',
+          'We cannot tell who sent this module for review. Return it to draft and send it for review again. Then someone else can publish it.',
+        )
         const needs = await liveNeeds()
         if (rec.draft.labels.prerequisites.some((p) => reaches(p, id, needs))) throw new ApiError('This module needs a published module that itself needs this one, so neither would open. Remove one of the two under “Modules to finish first”.', 409)
         const version: ModuleVersion = { moduleId: rec.id, version: rec.live + 1, publishedAt: now(), publishedBy: by, doc: rec.draft }

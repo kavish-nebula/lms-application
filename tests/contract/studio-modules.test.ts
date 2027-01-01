@@ -1,7 +1,7 @@
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, inject, test } from 'vitest'
 import { capstoneRecord, MODULE, open } from './course'
 import { admin, learner, type Person } from './people'
-import { act, copyOf, edit, newModule, publish, read } from './studio'
+import { act, copyOf, edit, newModule, publish, read, rewrite } from './studio'
 
 let author: Person
 let reviewer: Person
@@ -70,6 +70,20 @@ describe('POST /api/studio/modules/{id}/action', () => {
     const { module } = await read(namesake, id)
     expect((await act(author, id, { type: 'publish', base: module.updatedAt })).status).toBe(403)
     expect((await act(namesake, id, { type: 'publish', base: module.updatedAt })).status).toBe(200)
+  })
+  test.skipIf(!inject('dataDir')).each([
+    ['only a name, as earlier versions did', undefined],
+    ['an account of another sign-in', 'backend:somebody'],
+  ])('nobody publishes when the sender is unknown: history holds %s', async (_, key) => {
+    const id = await copyOf(author)
+    await act(author, id, { type: 'submit' })
+    rewrite(`modules/${id}.json`, (rec) => void Object.assign(rec.history.findLast((h: { action: string }) => h.action === 'submitted'), { by: 'An earlier name', key }))
+    const base = (await read(author, id)).module.updatedAt
+    for (const p of [author, reviewer]) expect((await act(p, id, { type: 'publish', base })).status).toBe(409)
+    // the way out: it is sent again, by somebody who is known
+    await act(reviewer, id, { type: 'request-changes' })
+    await publish(author, reviewer, id)
+    expect((await read(author, id)).module.status).toBe('published')
   })
   test('while in review it cannot be edited; open comments block publishing', async () => {
     const id = await copyOf(author)

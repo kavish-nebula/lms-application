@@ -53,6 +53,7 @@ An admin signs in with the emailed code, like everyone, and the Studio opens.
 4. **Given** somebody who becomes an admin while signed in, **When** they open the Studio, **Then** it stays closed until they sign in again.
 5. **Given** an admin whose role is taken away, **When** they click anything in the Studio, **Then** it is refused.
 6. **Given** an admin who sent a module for review and then changed their own name, **When** they publish it, **Then** it is refused as before: accounts are compared, not names.
+7. **Given** a module or field version where it is not certain which account sent or wrote it (older work, or work from the old sign-in), **When** anyone approves it, **Then** it is refused until it is sent or saved again. Words of a field version that were approved before may be put back.
 
 ---
 

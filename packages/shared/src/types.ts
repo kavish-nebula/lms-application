@@ -390,7 +390,7 @@ export interface EditionRecord {
   updatedAt: string
   /** who last changed the words (someone else approves them) */
   writtenBy: string
-  /** the account behind that name; versions written earlier have none */
+  /** the account behind that name. Without one, nobody can approve new words */
   writtenKey?: string
   status: EditionStatus
   doc: EditionDoc
