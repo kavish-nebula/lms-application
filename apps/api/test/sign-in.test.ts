@@ -646,7 +646,7 @@ describe('my account', () => {
     await b.signIn(undefined, 'Asha')
     expect((await b.raw('PUT', '/api/learner', { profile: { name: 'Asha', field: 'health', max: 7 } })).status).toBe(200)
     await b.call('PATCH', '/api/account', { name: 'Asha Rao' })
-    expect((await (await b.raw('GET', '/api/learner')).json()).profile).toMatchObject({ name: 'Asha Rao', field: 'health' })
+    expect(await (await b.raw('GET', '/api/learner')).json()).toMatchObject({ profile: { name: 'Asha Rao', field: 'health' } })
   })
   test('changes the email after a code at the new address, and tells the old one', async () => {
     const b = new Browser()

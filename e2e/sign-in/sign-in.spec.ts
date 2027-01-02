@@ -37,8 +37,9 @@ async function firstQuestions(page: Page, name: string, field: string) {
   await expect(page).toHaveURL(at('/'))
   await page.waitForLoadState('networkidle')
   await page.locator('#startBtn').click()
-  // Orbi greets only somebody whose name is known. On a phone it steps aside when its words would cover the cards
-  await expect(page.locator('#bubbleText')).toContainText('Nice to meet you')
+  // their name is known, so the fields come first. Orbi's greeting proves nothing here: on a phone it stops in the middle of
+  // a word when it would cover the cards, sooner on a slow computer
+  await expect(page.locator('#fieldGrid .ocard').first()).toBeVisible()
   await expect(page.locator('#nameInput')).toBeHidden()
   await page.locator('#fieldGrid .ocard', { hasText: field }).click()
   await page.locator('#roleGrid .ocard').first().click()

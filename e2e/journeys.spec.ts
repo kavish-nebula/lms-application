@@ -19,9 +19,12 @@ const at = (path: string) => process.env.E2E_BASE_URL + path
 async function firstAnswers(page: Page, name: string, field: string, named = false) {
   await page.waitForLoadState('networkidle')
   await page.locator('#startBtn').click()
-  // whoever made an account has given their name already
-  if (named) await expect(page.getByText(`Nice to meet you, ${name}`)).toBeVisible()
-  else {
+  // whoever made an account has given their name already, so the fields come first. Orbi's greeting proves nothing here:
+  // on a phone it stops in the middle of a word when it would cover the cards, sooner on a slow computer
+  if (named) {
+    await expect(page.locator('#fieldGrid .ocard').first()).toBeVisible()
+    await expect(page.locator('#nameInput')).toBeHidden()
+  } else {
     await page.locator('#nameInput').fill(name)
     await page.locator('#nameInput').press('Enter')
   }
