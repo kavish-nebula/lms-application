@@ -82,8 +82,7 @@ export async function currentSession(): Promise<Session | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value
   if (backendUrl()) {
     const { user, learnerId } = await askWho(token)
-    // always a learner here, whatever their role: a code by email must not open the Studio (feature 007)
-    return user && learnerId ? { accountId: learnerId, learnerId, role: 'learner', name: user.name, email: user.email } : null
+    return user && learnerId ? { accountId: learnerId, learnerId, role: user.role === 'admin' ? 'admin' : 'learner', name: user.name, email: user.email } : null
   }
   const s = unseal(token)
   const a = s && (await accounts.get(s.accountId))
@@ -187,7 +186,6 @@ export async function askAgain(lid: string, name: string) {
   if (!(await learners.get(lid))?.profile) return
   await learners.update(lid, (r) => {
     if (r.profile) r.profile = { ...r.profile, name, max: -1 }
-    delete r.demo
     // their own answer decides which field they see, not one picked in a module during the demo
     delete r.sector
   })

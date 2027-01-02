@@ -15,11 +15,10 @@
 ## Build in this order
 
 1. Say on each operation which role it needs, and check it in one guard
-2. Second sign-in step with recovery codes
-3. Staff invitations and the People page
-4. Organisations, members, managers and leaving
-5. One organisation-scope service that every manager operation must use
-6. Audit log page
+2. Staff invitations and the People page
+3. Organisations, members, managers and leaving
+4. One organisation-scope service that every manager operation must use
+5. Audit log page
 
 Each step is small enough to test on its own, and leaves the app working.
 
@@ -27,15 +26,12 @@ Each step is small enough to test on its own, and leaves the app working.
 
 New code. The one place to extend is the guard from phase 3.
 
-**Tables used:** `organisations`, `memberships`, `invitations`, `second_steps`, `user_roles`, `audit_log`.
+**Tables used:** `organisations`, `memberships`, `invitations`, `user_roles`, `audit_log`.
 
 **New API operations:**
 
 | Operation | Who | Does |
 |---|---|---|
-| `POST /api/auth/second-step` | staff | Confirm the authenticator code or a recovery code |
-| `POST /api/auth/second-step/setup` | staff | Get the secret to add to an authenticator app |
-| `POST /api/auth/second-step/setup/confirm` | staff | Confirm the first authenticator code and get recovery codes |
 | `GET /api/invitations/{token}` | anyone | Show an invitation |
 | `POST /api/invitations/{token}/accept` | account | Accept an invitation |
 | `GET /api/studio/people` | admin | List people with their roles |
@@ -66,7 +62,7 @@ New code. The one place to extend is the guard from phase 3.
 
 ## Watch out for
 
-- A new role must not open the Studio on an old session: ask for the second step and start a 12-hour staff session.
+- A new role must not open the Studio on an old session: the person signs in again, which starts a 12-hour staff session.
 - Answer "not found", not "not allowed", for people outside the manager's organisation.
 - Never let the last admin be removed.
 - Give managers one neutral reason when an address cannot be invited.

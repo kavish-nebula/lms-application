@@ -114,11 +114,13 @@ export function Guide({ d, it, place }: { d: ModulePayload; it: PublicItem; plac
   const [last, setLast] = useKept<{ said: string; res: ItemResult | null } | null>(draftKey(d, `${it.stepId}/guide`), () => null)
   const id = useId()
   const change = (x: Partial<Draft>) => setW((o) => ({ ...o, ...x }))
+  // stays with this draft when "Practise again" clears the task, so load() can tell that it is the old run's
+  if (finished && !w.finished) setW({ ...w, finished })
   useEffect(() => {
     try {
-      sessionStorage.setItem(store, JSON.stringify({ ...w, finished }))
+      sessionStorage.setItem(store, JSON.stringify(w))
     } catch {}
-  }, [store, w, finished])
+  }, [store, w])
 
   const own = w.way === 'own'
   const n = g.steps.length

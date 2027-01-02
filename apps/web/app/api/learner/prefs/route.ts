@@ -1,8 +1,8 @@
 import { learnerId } from '@/lib/server/learner'
 import { learners } from '@/lib/server/store'
-import { prefsOf } from '@/lib/server/library/player'
+import { prefsOf } from '@knowlab/shared/learning/player'
+import { cleanPrefs } from '@knowlab/shared/learning/profile'
 import { DEFAULT_PREFS } from '@knowlab/shared/rules'
-import type { PlayerPrefs } from '@knowlab/shared/types'
 import { errorResponse, jsonBody, noStore } from '@/lib/server/http'
 
 /** The learner's player switches: their learning-style cards, plus anything they changed by hand. */
@@ -19,9 +19,7 @@ export async function GET() {
 /** Change one or more switches. Only known switches with true or false are kept. */
 export async function PUT(req: Request) {
   try {
-    const body = ((await jsonBody(req)) ?? {}) as Record<string, unknown>
-    const patch: Partial<PlayerPrefs> = {}
-    for (const k of Object.keys(DEFAULT_PREFS) as (keyof PlayerPrefs)[]) if (typeof body[k] === 'boolean') patch[k] = body[k] as boolean
+    const patch = cleanPrefs(await jsonBody(req))
     const { rec } = await learners.update(await learnerId(true), (r) => {
       r.prefs = { ...(r.prefs ?? {}), ...patch }
     })

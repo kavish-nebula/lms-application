@@ -1,6 +1,6 @@
 # Row-level security policy
 
-**Status**: design, tested on PostgreSQL 17.12 on 2026-12-30 | **Tables**: [schema.md](./schema.md) | **Order**: [migration.md](./migration.md)
+**Status**: built in migrations `0001` to `0009` | **Tables**: [schema.md](./schema.md) | **Order**: [migration.md](./migration.md)
 
 Row-level security (RLS) makes PostgreSQL itself decide which rows a request may see or change. The backend still checks every permission (FR-070). RLS is the second lock: if a query forgets its filter, the database returns nothing instead of someone else's data.
 
@@ -63,7 +63,7 @@ None of the running services may be a superuser or have `BYPASSRLS`: both skip e
 Three rules are worth more than the rest, and the database now holds them too:
 
 - **Managers never see learning details** (FR-088). They have no policy on answers, quizzes, profiles or written work.
-- **Nobody publishes their own work** (FR-069). A new version is refused when its publisher is among the draft's contributors or sent it for review.
+- **Nobody publishes their own work** (FR-069). A new version is refused when its publisher is among the draft's contributors or sent it for review. A trigger keeps that list: it adds whoever changes a draft, and refuses to take anyone off it or to change who sent it.
 - **Nobody marks their own hand-in.**
 
 ## 4. What RLS does not do
@@ -93,7 +93,7 @@ The six parts were run in order on an empty database filled with made-up people 
 | A learner's own progress, with 10,000 learners | about 1 ms more for each query |
 | A manager's page of 500 members | under 10 ms |
 
-The tests for the sign-in tables run on every pull request (`packages/db/test/access.test.ts`). The others join them with their migrations.
+That was the trial of the design. The tests that stay are `access.test.ts` (sign-in) and `features.test.ts` (everything else) in `packages/db/test`. They run on every pull request. With RLS switched off, 109 of the 179 in `features.test.ts` fail, so they do notice.
 
 ## 7. The policies
 
@@ -138,6 +138,7 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
 $$;
 
 -- A role counts only in a staff session whose second step is done. Admin includes every role.
+-- To change in feature 006: the second step was dropped on 2027-01-01, so a staff session is enough (data-modeling.md).
 CREATE FUNCTION app.has_role(VARIADIC wanted text[]) RETURNS boolean
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT EXISTS (
@@ -482,7 +483,10 @@ CREATE POLICY submissions_reviewer_mark ON submissions FOR UPDATE TO knowlab_api
   USING ((SELECT app.has_role('reviewer')) AND learner_id IS DISTINCT FROM (SELECT app.my_learner()));
 
 CREATE POLICY attempts_own ON submission_attempts FOR ALL TO knowlab_api
-  USING (EXISTS (SELECT 1 FROM submissions s WHERE s.id = submission_id AND s.learner_id = (SELECT app.my_learner())));
+  USING (EXISTS (SELECT 1 FROM submissions s WHERE s.id = submission_id AND s.learner_id = (SELECT app.my_learner())))
+  -- the file must be their own too: a link between tables does not check whose it is
+  WITH CHECK (EXISTS (SELECT 1 FROM submissions s WHERE s.id = submission_id AND s.learner_id = (SELECT app.my_learner()))
+    AND (file_id IS NULL OR EXISTS (SELECT 1 FROM files f WHERE f.id = file_id AND f.owner_learner_id = (SELECT app.my_learner()))));
 CREATE POLICY attempts_reviewer_read ON submission_attempts FOR SELECT TO knowlab_api USING ((SELECT app.has_role('reviewer')));
 
 CREATE POLICY reviews_own_read ON submission_reviews FOR SELECT TO knowlab_api
@@ -557,4 +561,259 @@ CREATE POLICY worker_all ON event_totals    FOR ALL TO knowlab_worker USING (tru
 CREATE POLICY worker_all ON report_cache    FOR ALL TO knowlab_worker USING (true);
 CREATE POLICY worker_all ON jobs            FOR ALL TO knowlab_worker USING (true);
 CREATE POLICY worker_all ON notifications   FOR ALL TO knowlab_worker USING (true);
+```
+
+### Part 7: gaps closed
+
+Tested on 2026-12-31 by trying to break each promise as the real database user. Where a policy here has the same name as one above, **this one counts**.
+
+| What was possible | Now |
+|---|---|
+| A person who writes and reviews could clear their name from a draft and publish it alone | Refused |
+| A reviewer could publish words that differ from the draft | Refused |
+| Clearing `live_version` and deleting a field version removed its approved versions | Refused |
+| An item could be `published` or `live` without a version | Refused |
+| A learner could reopen accepted work, or add attempts to it | Refused |
+| A certificate could be withdrawn in another name, or given back | Refused |
+| A comment could be settled in another name | Refused |
+| A signed-out device could be signed in again by its owner's other session | Refused |
+
+```sql
+-- Published means there is a version to read
+ALTER TABLE modules   ADD CONSTRAINT modules_published_has_version   CHECK (status <> 'published' OR live_version IS NOT NULL);
+ALTER TABLE editions  ADD CONSTRAINT editions_live_has_version       CHECK (status <> 'live' OR live_version IS NOT NULL);
+ALTER TABLE capstones ADD CONSTRAINT capstones_published_has_version CHECK (status <> 'published' OR live_version IS NOT NULL);
+
+-- Deleting a field version must not take its approved versions with it
+ALTER TABLE edition_versions DROP CONSTRAINT edition_versions_edition_id_fkey;
+ALTER TABLE edition_versions ADD CONSTRAINT edition_versions_edition_id_fkey FOREIGN KEY (edition_id) REFERENCES editions (id) ON DELETE RESTRICT;
+
+-- Who wrote a draft and who sent it decide who may publish it, so a request cannot rewrite them.
+-- The owner is left alone: the import adds content that people approved before.
+CREATE FUNCTION app.protect_draft() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE
+  me uuid := app.my_user();
+  changed boolean := true;
+BEGIN
+  IF current_user NOT IN ('knowlab_api', 'knowlab_worker') THEN RETURN NEW; END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    changed := NEW.draft IS DISTINCT FROM OLD.draft;
+    IF changed AND NEW.revision <= OLD.revision THEN
+      RAISE EXCEPTION 'A changed draft needs a new revision.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF NEW.live_version IS DISTINCT FROM OLD.live_version AND (NEW.live_version > coalesce(OLD.live_version, 0)) IS NOT TRUE THEN
+      RAISE EXCEPTION 'The live version only goes up.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    -- only a new version, which a second person added, empties the list
+    IF NOT NEW.contributors @> OLD.contributors AND NEW.live_version IS NOT DISTINCT FROM OLD.live_version THEN
+      RAISE EXCEPTION 'Nobody is taken off the list of writers before the draft is published.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
+
+  IF NEW.status = 'in_review' THEN
+    IF TG_OP = 'INSERT' OR OLD.status <> 'in_review' THEN
+      IF NEW.submitted_by IS DISTINCT FROM me OR me IS NULL THEN
+        RAISE EXCEPTION 'A draft is sent for review in one''s own name.' USING ERRCODE = 'insufficient_privilege';
+      END IF;
+    ELSIF NEW.submitted_by IS DISTINCT FROM OLD.submitted_by THEN
+      RAISE EXCEPTION 'Who sent a draft for review does not change.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
+
+  IF changed AND me IS NOT NULL AND NOT me = ANY (NEW.contributors) THEN
+    NEW.contributors := NEW.contributors || me;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER protect_draft BEFORE INSERT OR UPDATE ON modules   FOR EACH ROW EXECUTE FUNCTION app.protect_draft();
+CREATE TRIGGER protect_draft BEFORE INSERT OR UPDATE ON editions  FOR EACH ROW EXECUTE FUNCTION app.protect_draft();
+CREATE TRIGGER protect_draft BEFORE INSERT OR UPDATE ON capstones FOR EACH ROW EXECUTE FUNCTION app.protect_draft();
+
+-- A version holds exactly the draft that was read
+DROP POLICY module_versions_second_person ON module_versions;
+CREATE POLICY module_versions_second_person ON module_versions FOR INSERT TO knowlab_api
+  WITH CHECK ((SELECT app.has_role('reviewer')) AND published_by = (SELECT app.my_user()) AND EXISTS (
+    SELECT 1 FROM modules d WHERE d.id = module_id AND d.status = 'in_review' AND d.submitted_revision = d.revision AND d.draft = content
+      AND d.submitted_by IS DISTINCT FROM published_by AND NOT published_by = ANY (d.contributors)));
+DROP POLICY edition_versions_second_person ON edition_versions;
+CREATE POLICY edition_versions_second_person ON edition_versions FOR INSERT TO knowlab_api
+  WITH CHECK ((SELECT app.has_role('reviewer')) AND approved_by = (SELECT app.my_user()) AND EXISTS (
+    SELECT 1 FROM editions d WHERE d.id = edition_id AND d.status = 'in_review' AND d.submitted_revision = d.revision AND d.draft = content
+      AND d.submitted_by IS DISTINCT FROM approved_by AND NOT approved_by = ANY (d.contributors)));
+DROP POLICY capstone_versions_second_person ON capstone_versions;
+CREATE POLICY capstone_versions_second_person ON capstone_versions FOR INSERT TO knowlab_api
+  WITH CHECK ((SELECT app.has_role('reviewer')) AND published_by = (SELECT app.my_user()) AND EXISTS (
+    SELECT 1 FROM capstones d WHERE d.id = capstone_id AND d.status = 'in_review' AND d.submitted_revision = d.revision AND d.draft = content
+      AND d.submitted_by IS DISTINCT FROM published_by AND NOT published_by = ANY (d.contributors)));
+
+-- A comment is settled in one's own name
+DROP POLICY review_comments_resolve ON review_comments;
+CREATE POLICY review_comments_resolve ON review_comments FOR UPDATE TO knowlab_api
+  USING ((SELECT app.has_role('author', 'reviewer')))
+  WITH CHECK ((SELECT app.has_role('author', 'reviewer')) AND (resolved_by IS NULL OR resolved_by = (SELECT app.my_user())));
+
+-- A device that was signed out stays signed out
+DROP POLICY sessions_own ON sessions;
+CREATE POLICY sessions_own_read ON sessions FOR SELECT TO knowlab_api
+  USING (user_id = (SELECT app.my_user()) OR (user_id IS NULL AND learner_id = (SELECT app.my_learner())));
+CREATE POLICY sessions_own_change ON sessions FOR UPDATE TO knowlab_api
+  USING (revoked_at IS NULL AND (user_id = (SELECT app.my_user()) OR (user_id IS NULL AND learner_id = (SELECT app.my_learner()))))
+  WITH CHECK (user_id = (SELECT app.my_user()) OR (user_id IS NULL AND learner_id = (SELECT app.my_learner())));
+
+-- Accepted work is closed, and an attempt belongs to the project version of its hand-in
+DROP POLICY submissions_own_change ON submissions;
+CREATE POLICY submissions_own_change ON submissions FOR UPDATE TO knowlab_api
+  USING (learner_id = (SELECT app.my_learner()) AND status <> 'meets')
+  WITH CHECK (learner_id = (SELECT app.my_learner()) AND status IN ('scanning', 'submitted'));
+DROP POLICY attempts_own ON submission_attempts;
+CREATE POLICY attempts_own ON submission_attempts FOR ALL TO knowlab_api
+  USING (EXISTS (SELECT 1 FROM submissions s WHERE s.id = submission_id AND s.learner_id = (SELECT app.my_learner())))
+  -- the file must be their own too: a link between tables does not check whose it is
+  WITH CHECK (voided_at IS NULL
+    AND EXISTS (SELECT 1 FROM submissions s WHERE s.id = submission_id AND s.learner_id = (SELECT app.my_learner())
+      AND s.status <> 'meets' AND s.capstone_version = submission_attempts.capstone_version)
+    AND (file_id IS NULL OR EXISTS (SELECT 1 FROM files f WHERE f.id = file_id AND f.owner_learner_id = (SELECT app.my_learner()))));
+
+-- A certificate is withdrawn in one's own name, and not given back
+DROP POLICY certificates_admin_withdraw ON certificates;
+CREATE POLICY certificates_admin_withdraw ON certificates FOR UPDATE TO knowlab_api
+  USING ((SELECT app.has_role('admin')))
+  WITH CHECK ((SELECT app.has_role('admin')) AND revoked_at IS NOT NULL AND revoked_by = (SELECT app.my_user()));
+```
+
+### Part 8: more gaps closed
+
+Found by a security review of the parts above. Again, **the later one counts**.
+
+| What was possible | Now |
+|---|---|
+| A writer could name a version before it existed, which emptied the list of writers, and then publish it | Refused |
+| A draft changed during review could be passed off as the one that was sent | Refused |
+| A reviewer could mark a scan as clean, call an upload imported, or swap the file | Refused |
+| A reviewer could give their own hand-in to someone else, accepted | Refused |
+| A reviewer could change a decided hand-in, accept one without a decision, or change the names on it | Refused |
+| A learner could end the scan of their own file, and a reviewer could accept a file that was not clean | Refused |
+| Learners saw the topic and level of a module's draft | They see the approved ones |
+
+```sql
+-- As in 0008, and: a version must be there, by someone who did not write the draft, before the draft is marked as published.
+-- Links are only checked at the end of a transaction, so naming a version before adding it emptied the list of writers too early.
+CREATE OR REPLACE FUNCTION app.protect_draft() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE
+  me uuid := app.my_user();
+  changed boolean := true;
+  published boolean := false;
+  proper boolean;
+BEGIN
+  IF current_user NOT IN ('knowlab_api', 'knowlab_worker') THEN RETURN NEW; END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    changed := NEW.draft IS DISTINCT FROM OLD.draft;
+    published := NEW.live_version IS DISTINCT FROM OLD.live_version;
+    IF changed AND NEW.revision <= OLD.revision THEN
+      RAISE EXCEPTION 'A changed draft needs a new revision.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    IF published THEN
+      IF (NEW.live_version > coalesce(OLD.live_version, 0)) IS NOT TRUE THEN
+        RAISE EXCEPTION 'The live version only goes up.' USING ERRCODE = 'insufficient_privilege';
+      END IF;
+      CASE TG_TABLE_NAME
+        WHEN 'modules' THEN
+          SELECT v.content = OLD.draft AND v.published_by IS DISTINCT FROM OLD.submitted_by AND NOT v.published_by = ANY (OLD.contributors) INTO proper
+          FROM public.module_versions v WHERE v.module_id = OLD.id AND v.version = NEW.live_version;
+        WHEN 'editions' THEN
+          SELECT v.content = OLD.draft AND v.approved_by IS DISTINCT FROM OLD.submitted_by AND NOT v.approved_by = ANY (OLD.contributors) INTO proper
+          FROM public.edition_versions v WHERE v.edition_id = OLD.id AND v.version = NEW.live_version;
+        ELSE
+          SELECT v.content = OLD.draft AND v.published_by IS DISTINCT FROM OLD.submitted_by AND NOT v.published_by = ANY (OLD.contributors) INTO proper
+          FROM public.capstone_versions v WHERE v.capstone_id = OLD.id AND v.version = NEW.live_version;
+      END CASE;
+      IF changed OR NEW.status = 'in_review' OR proper IS NOT TRUE THEN
+        RAISE EXCEPTION 'Only a version that a second person added from this draft can go live.' USING ERRCODE = 'insufficient_privilege';
+      END IF;
+    ELSIF NOT NEW.contributors @> OLD.contributors THEN
+      RAISE EXCEPTION 'Nobody is taken off the list of writers before the draft is published.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
+
+  IF NEW.status = 'in_review' THEN
+    IF TG_OP = 'INSERT' OR OLD.status <> 'in_review' THEN
+      IF NEW.submitted_by IS DISTINCT FROM me OR me IS NULL THEN
+        RAISE EXCEPTION 'A draft is sent for review in one''s own name.' USING ERRCODE = 'insufficient_privilege';
+      END IF;
+    ELSIF NEW.submitted_by IS DISTINCT FROM OLD.submitted_by OR NEW.submitted_revision IS DISTINCT FROM OLD.submitted_revision THEN
+      RAISE EXCEPTION 'Who sent a draft for review, and which revision, does not change. Send it again instead.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END IF;
+
+  IF changed AND me IS NOT NULL AND NOT me = ANY (NEW.contributors) THEN
+    NEW.contributors := NEW.contributors || me;
+  END IF;
+  RETURN NEW;
+END $$;
+
+-- A reviewer approves media, and changes nothing else about it: the scan's result and the file belong to the worker
+REVOKE UPDATE ON media_assets FROM knowlab_api;
+GRANT UPDATE (status, approved_by, approved_at) ON media_assets TO knowlab_api;
+DROP POLICY media_assets_approve ON media_assets;
+CREATE POLICY media_assets_approve ON media_assets FOR UPDATE TO knowlab_api
+  USING ((SELECT app.has_role('reviewer')) AND created_by IS DISTINCT FROM (SELECT app.my_user()))
+  WITH CHECK ((SELECT app.has_role('reviewer')) AND created_by IS DISTINCT FROM (SELECT app.my_user())
+    AND (status <> 'approved' OR approved_by = (SELECT app.my_user())));
+
+-- Whose hand-in it is, and for which part, never changes. Two policies together allowed a reviewer to give theirs to someone else
+REVOKE UPDATE ON submissions FROM knowlab_api;
+GRANT UPDATE (status, capstone_version, learner_name, capstone_title, part_title, updated_at) ON submissions TO knowlab_api;
+DROP POLICY submissions_reviewer_mark ON submissions;
+CREATE POLICY submissions_reviewer_mark ON submissions FOR UPDATE TO knowlab_api
+  USING ((SELECT app.has_role('reviewer')) AND learner_id IS DISTINCT FROM (SELECT app.my_learner()) AND status = 'submitted')
+  WITH CHECK ((SELECT app.has_role('reviewer')) AND learner_id IS DISTINCT FROM (SELECT app.my_learner()) AND status IN ('meets', 'needs_changes'));
+
+-- A hand-in gets the result of the decision on its latest attempt, and a reviewer changes nothing else about it.
+-- Only the worker ends a scan. A trigger, because learners and reviewers use the same database user, and a policy cannot see the old row
+CREATE FUNCTION app.protect_hand_in() RETURNS trigger
+LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE
+  decided text;
+BEGIN
+  IF current_user <> 'knowlab_api' THEN RETURN NEW; END IF;
+
+  IF OLD.learner_id = app.my_learner() THEN
+    IF OLD.status = 'scanning' AND NEW.status <> 'scanning' THEN
+      RAISE EXCEPTION 'Only the scan itself ends the scanning.' USING ERRCODE = 'insufficient_privilege';
+    END IF;
+    RETURN NEW;
+  END IF;
+
+  IF (NEW.capstone_version, NEW.learner_name, NEW.capstone_title, NEW.part_title)
+    IS DISTINCT FROM (OLD.capstone_version, OLD.learner_name, OLD.capstone_title, OLD.part_title) THEN
+    RAISE EXCEPTION 'A reviewer changes only the result of a hand-in.' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  SELECT r.status INTO decided
+  FROM public.submission_attempts a LEFT JOIN public.submission_reviews r ON r.attempt_id = a.id
+  WHERE a.submission_id = OLD.id AND a.voided_at IS NULL ORDER BY a.number DESC LIMIT 1;
+  IF NEW.status IS DISTINCT FROM decided THEN
+    RAISE EXCEPTION 'A hand-in gets the result of the decision on its latest attempt.' USING ERRCODE = 'insufficient_privilege';
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER protect_hand_in BEFORE UPDATE ON submissions FOR EACH ROW EXECUTE FUNCTION app.protect_hand_in();
+
+-- A file is decided on only after a clean scan
+DROP POLICY reviews_second_person ON submission_reviews;
+CREATE POLICY reviews_second_person ON submission_reviews FOR INSERT TO knowlab_api
+  WITH CHECK ((SELECT app.has_role('reviewer')) AND reviewer_id = (SELECT app.my_user()) AND EXISTS (
+    SELECT 1 FROM submission_attempts a JOIN submissions s ON s.id = a.submission_id
+    WHERE a.id = attempt_id AND a.voided_at IS NULL AND s.learner_id IS DISTINCT FROM (SELECT app.my_learner())
+      AND (a.kind <> 'file' OR EXISTS (SELECT 1 FROM files f WHERE f.id = a.file_id AND f.scan_status = 'clean'))));
+
+-- The topic and level learners see are the approved ones, like the title. The columns of modules hold the draft's
+CREATE OR REPLACE VIEW published_modules WITH (security_barrier) AS
+  SELECT m.id, v.title, coalesce(v.content -> 'labels' ->> 'topic', '') AS topic, coalesce(v.content -> 'labels' ->> 'level', '') AS level,
+    v.minutes, m.status, m.live_version, v.shape, v.published_at
+  FROM modules m JOIN module_versions v ON v.module_id = m.id AND v.version = m.live_version
+  WHERE (SELECT app.signed_in());
 ```

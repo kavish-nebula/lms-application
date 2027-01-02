@@ -39,9 +39,9 @@ export class AuthController {
   async who(@Req() req: Request) {
     const s = await this.sessions.current(req)
     const p = s?.person
-    // learnerId: the web app keeps lessons and progress until feature 005, and needs to know whose they are
+    // learnerId: the web app keeps hand-ins until feature 006, and needs to know whose they are
     // the shared admin code is gone; the field stays until the old backend does
-    return { user: p ? { name: p.name, email: p.email, role: shownRole(p.roles) } : null, demo: s?.kind === 'demo', devAdminCode: null, learnerId: s?.learnerId ?? null }
+    return { user: p ? { name: p.name, email: p.email, role: shownRole(s.kind, p.roles) } : null, demo: s?.kind === 'demo', devAdminCode: null, learnerId: s?.learnerId ?? null }
   }
 
   /** Ends the session itself, not only this browser's cookie: a copy stops working too. */
@@ -97,7 +97,7 @@ export class AuthController {
   @ApiOperation({ operationId: 'setNewAccountName' })
   async setName(@Account() me: AccountSession, @RequestBody(new Body(NewName)) body: z.infer<typeof NewName>) {
     await this.sessions.run(me, (tx) => tx.update(users).set({ name: body.name }).where(eq(users.id, me.person.id)))
-    return { next: 'done', to: landing(body.from, shownRole(me.person.roles)) }
+    return { next: 'done', to: landing(body.from, shownRole(me.kind, me.person.roles)) }
   }
 
   @Post('demo')

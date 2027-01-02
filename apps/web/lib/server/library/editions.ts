@@ -1,13 +1,12 @@
 import 'server-only'
-import { SECTORS, SECTOR_LABEL, isSector, sectorOf, type SectorId } from '@knowlab/shared/sectors'
+import { SECTORS, SECTOR_LABEL, isSector, type SectorId } from '@knowlab/shared/sectors'
 import { coversOf, editionIssues, mergeEdition, moduleShape, sideBySide } from '@knowlab/shared/editions'
 import { errorsOf } from '@knowlab/shared/rules'
-import type { EditionRecord, EditionRow, EditionSummary, ModuleDoc } from '@knowlab/shared/types'
+import type { EditionDoc, EditionRecord, EditionRow, EditionSummary, ModuleDoc } from '@knowlab/shared/types'
 import { ApiError } from '@/lib/server/errors'
-import type { LearnerRecord } from '@/lib/server/store'
 import { Collection } from './files'
 import { cleanEditionDoc } from '@knowlab/shared/clean'
-import { getModule, liveModule, selfReviewAllowed, type LiveModule } from './modules'
+import { comparable, getModule, liveModule, mustBeSomeoneElse, type LiveModule } from './modules'
 
 /* ───────── Editions: one module, set in different fields ─────────
    An edition is written, read next to the general version and approved by a
@@ -67,20 +66,6 @@ export function servedEditions(core: LiveModule): Promise<Served> {
 export async function draftEditions(moduleId: string, core: ModuleDoc): Promise<Served> {
   const shape = moduleShape(core)
   return new Map((await all(moduleId)).map((e) => [e.sector, mergeEdition(core, e.doc)] as const).filter(([, doc]) => moduleShape(doc) === shape))
-}
-
-/** The fields to try for this learner, in order: the one they chose, then the one they gave at the start. */
-function wanted(rec: LearnerRecord | null | undefined): SectorId[] {
-  if (rec?.sector === 'general') return []
-  return [rec?.sector, sectorOf(rec?.profile)].filter((s): s is SectorId => !!s)
-}
-
-/** A live module as this learner gets it, and the field it is set in. */
-export async function editionFor(m: LiveModule, rec: LearnerRecord | null | undefined): Promise<{ m: LiveModule; sector: SectorId }> {
-  const tries = wanted(rec)
-  const served = tries.length ? await servedEditions(m) : null
-  const sector = tries.find((s) => served!.has(s))
-  return sector ? { m: { ...m, doc: served!.get(sector)! }, sector } : { m, sector: 'general' }
 }
 
 /* ───────── For the Studio ───────── */
@@ -151,8 +136,11 @@ export async function readEdition(moduleId: string, sector: unknown): Promise<{ 
   return { edition: summary(core, s, e), rows: sideBySide(core.doc, e.doc) }
 }
 
+/** Words that someone has approved already. */
+const approvedBefore = (rec: EditionRecord, doc: EditionDoc) => !!rec.live && same(cleanEditionDoc(rec.live.doc), doc)
+
 /** Save the working words of one edition. Learners keep the approved ones. */
-export async function saveEdition(by: string, moduleId: string, sector: unknown, raw: unknown): Promise<EditionSummary> {
+export async function saveEdition(by: string, moduleId: string, sector: unknown, raw: unknown, key: string): Promise<EditionSummary> {
   const s = fieldOf(sector)
   const core = await coreOf(moduleId)
   const doc = cleanEditionDoc(raw)
@@ -160,13 +148,15 @@ export async function saveEdition(by: string, moduleId: string, sector: unknown,
   const entry = { at, by, action: 'saved' as const }
   const id = idOf(moduleId, s)
   if (!(await stored.get(id))) {
-    await stored.create({ id, moduleId, sector: s, createdAt: at, updatedAt: at, writtenBy: by, status: 'draft', doc, live: null, history: [entry] })
+    await stored.create({ id, moduleId, sector: s, createdAt: at, updatedAt: at, writtenBy: by, writtenKey: key, status: 'draft', doc, live: null, history: [entry] })
   } else {
     await stored.update(id, (rec) => {
-      if (same(cleanEditionDoc(rec.doc), doc)) return
+      // the same words again change nothing, unless they wait for approval and it is not known whose they are: whoever saves them now answers for them
+      if (same(cleanEditionDoc(rec.doc), doc) && (comparable(rec.writtenKey, key) || approvedBefore(rec, doc))) return
       rec.doc = doc
       rec.updatedAt = at
       rec.writtenBy = by
+      rec.writtenKey = key
       if (rec.status !== 'off') rec.status = 'draft'
       rec.history = [...rec.history, entry].slice(-100)
     })
@@ -176,7 +166,7 @@ export async function saveEdition(by: string, moduleId: string, sector: unknown,
 }
 
 /** `base` is the updatedAt of the words that were read: approving fails if they have changed since. */
-export async function actOnEdition(by: string, moduleId: string, sector: unknown, type: unknown, base: unknown): Promise<EditionSummary> {
+export async function actOnEdition(by: string, moduleId: string, sector: unknown, type: unknown, base: unknown, key: string): Promise<EditionSummary> {
   const s = fieldOf(sector)
   if (type !== 'approve' && type !== 'take-down') throw new ApiError('Unknown action.')
   const core = await coreOf(moduleId)
@@ -193,7 +183,14 @@ export async function actOnEdition(by: string, moduleId: string, sector: unknown
     const doc = cleanEditionDoc(rec.doc)
     const errors = errorsOf(editionIssues(core.doc, doc))
     if (errors.length) throw new ApiError(`Fix ${errors.length} ${errors.length === 1 ? 'problem' : 'problems'} before approving this version.`, 409)
-    if (rec.writtenBy === by && !selfReviewAllowed()) throw new ApiError('A version is approved by someone other than the person who wrote it.', 403)
+    // words that were approved before may come back without knowing who wrote them
+    if (comparable(rec.writtenKey, key) || !approvedBefore(rec, doc))
+      mustBeSomeoneElse(
+        rec.writtenKey,
+        key,
+        'A version is approved by someone other than the person who wrote it.',
+        'We cannot tell who wrote this version. Save or load it again. Then someone else can approve it.',
+      )
     rec.live = { at, by, core: core.live, shape: moduleShape(core.doc), doc }
     rec.status = 'live'
     rec.history = [...rec.history, { at, by, action: 'approved' as const }].slice(-100)

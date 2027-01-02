@@ -1,12 +1,14 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, inject, test } from 'vitest'
 import { capstoneRecord, MODULE, testOut } from './course'
 import { demoVisitor, learner, visitor } from './people'
 
 const wanted: string[] = capstoneRecord.live.doc.milestones.flatMap((m: { moduleIds: string[] }) => m.moduleIds)
 
 describe('GET /api/library', () => {
-  test('anyone sees every published module', async () => {
-    const { modules } = (await visitor().call('GET', '/api/library')).body
+  test('everybody who is in sees every published module', async () => {
+    // target-changes.md: the backend shows the course to people who are in, the web app to anyone
+    if (inject('backend')) expect((await visitor().call('GET', '/api/library')).status).toBe(401)
+    const { modules } = (await (inject('backend') ? demoVisitor() : visitor()).call('GET', '/api/library')).body
     for (const id of Object.values(MODULE)) expect(modules.find((m: { id: string }) => m.id === id)).toMatchObject({ standing: 'new', setIn: null })
   })
   test('it is set in the learner’s field', async () => {

@@ -193,7 +193,8 @@ CREATE TABLE modules (
   created_at     timestamptz NOT NULL DEFAULT now(),
   updated_at     timestamptz NOT NULL DEFAULT now(),
   published_at   timestamptz,
-  archived_at    timestamptz
+  archived_at    timestamptz,
+  CONSTRAINT modules_published_has_version CHECK (status <> 'published' OR live_version IS NOT NULL)
 );
 CREATE INDEX modules_status_idx ON modules (status);
 
@@ -229,11 +230,12 @@ CREATE TABLE editions (
   submitted_revision integer,
   created_at   timestamptz NOT NULL DEFAULT now(),
   updated_at   timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (module_id, sector)
+  UNIQUE (module_id, sector),
+  CONSTRAINT editions_live_has_version CHECK (status <> 'live' OR live_version IS NOT NULL)
 );
 
 CREATE TABLE edition_versions (
-  edition_id   text NOT NULL REFERENCES editions (id) ON DELETE CASCADE,
+  edition_id   text NOT NULL REFERENCES editions (id) ON DELETE RESTRICT,
   version      integer NOT NULL CHECK (version >= 1),
   content      jsonb NOT NULL,
   core_version integer NOT NULL,   -- the module version it was approved against
@@ -264,7 +266,8 @@ CREATE TABLE capstones (
   created_at     timestamptz NOT NULL DEFAULT now(),
   updated_at     timestamptz NOT NULL DEFAULT now(),
   published_at   timestamptz,
-  archived_at    timestamptz
+  archived_at    timestamptz,
+  CONSTRAINT capstones_published_has_version CHECK (status <> 'published' OR live_version IS NOT NULL)
 );
 
 CREATE TABLE capstone_versions (

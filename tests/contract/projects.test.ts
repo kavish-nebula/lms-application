@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, inject, test } from 'vitest'
 import { capstoneRecord, testOut } from './course'
 import { admin, demoVisitor, learner, visitor, type Person } from './people'
 
@@ -30,13 +30,15 @@ let reviewer: Person
 beforeAll(async () => void (reviewer = await admin()))
 
 describe('GET /api/capstone/{id}', () => {
-  test('anyone can read the brief', async () => {
-    const body = await see(visitor())
+  // target-changes.md: the backend shows the course to people who are in, the web app to anyone
+  const somebody = () => (inject('backend') ? demoVisitor() : visitor())
+  test('the brief can be read before choosing the project', async () => {
+    const body = await see(somebody())
     expect(body).toMatchObject({ onPath: false, final: { open: false } })
     expect(body.milestones).toHaveLength(milestones.length)
   })
   test('there is no such project', async () => {
-    expect((await visitor().call('GET', '/api/capstone/{id}', { params: { id: 'cap-0000000000' } })).status).toBe(404)
+    expect((await somebody().call('GET', '/api/capstone/{id}', { params: { id: 'cap-0000000000' } })).status).toBe(404)
   })
 })
 

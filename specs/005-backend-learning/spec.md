@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Draft
+**Status**: Built on 2027-01-01. See [plan.md](./plan.md)
 
 **Builds on**: 004
 
@@ -78,6 +78,7 @@ Checked answers and spaced reviews work on the backend.
 - **005-R05**: Orbi MUST answer from checked answers, and record no question text. (FR-045, FR-047)
 - **005-R06**: Reviews MUST follow the 1, 3 and 7 day rule. (FR-050, FR-051)
 - **005-R07**: Each action MUST save progress and its learning event together. (FR-100)
+- **005-R08**: Progress saved in files MUST be copied once for every learner the database knows, without touching the files or anything a learner has in the database already. (FR-108)
 
 ### Key Entities
 
@@ -93,5 +94,6 @@ Learner, Path, Module progress, Review schedule, Learning event. Described in th
 
 ## Assumptions
 
+- Hand-ins, their review, certificates, the Studio and its Insights page stay on files until feature 006. Modules published in the Studio reach learners with `npm run db:import`.
 - Live AI answers come in feature 009.
 - Reminder emails come in feature 008.

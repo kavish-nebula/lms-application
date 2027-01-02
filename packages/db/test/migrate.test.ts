@@ -18,7 +18,7 @@ async function catalogue(db: pg.Client, tables: string[]) {
     columns: await q(`select c.relname, a.attname, format_type(a.atttypid, a.atttypmod), a.attnotnull, coalesce(pg_get_expr(d.adbin, d.adrelid), ''), a.attidentity::text
       from pg_attribute a join pg_class c on c.oid = a.attrelid left join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum
       where c.relname = any($1) and c.relkind = 'r' and a.attnum > 0 and not a.attisdropped order by 1, 2`),
-    rules: await q(`select conrelid::regclass, conname, pg_get_constraintdef(oid) from pg_constraint where conrelid::regclass::text = any($1) order by 1, 2`),
+    rules: await q(`select conrelid::regclass::text, conname, pg_get_constraintdef(oid) from pg_constraint where conrelid::regclass::text = any($1) order by 1, 2`),
     indexes: await q(`select tablename, indexdef from pg_indexes where schemaname = 'public' and tablename = any($1) order by 1, 2`),
   }
 }
@@ -59,15 +59,36 @@ describe('the tables', () => {
     const sql = readFileSync(path.resolve(import.meta.dirname, '../../../specs/001-platform-baseline/schema.sql'), 'utf8')
     await use(design.asAdmin, (c) => c.query(sql))
     const made = await use(adminUrl, async (c) => (await c.query<{ t: string }>(`select tablename t from pg_tables where schemaname = 'public' order by 1`)).rows.map((r) => r.t))
-    expect(made).toEqual(['audit_log', 'email_log', 'learners', 'login_codes', 'request_limits', 'sessions', 'user_roles', 'users'])
+    const designed = await use(design.asAdmin, async (c) => (await c.query<{ t: string }>(`select tablename t from pg_tables where schemaname = 'public' order by 1`)).rows.map((r) => r.t))
+    expect(made).toEqual(designed)
+    expect(made).toHaveLength(39)
     expect(await use(adminUrl, (c) => catalogue(c, made))).toEqual(await use(design.asAdmin, (c) => catalogue(c, made)))
   })
 
   test('are described the same way in the code', async () => {
     const names = tables.map((t) => t.name)
+    expect(names).toHaveLength(39)
     const real = (await use(adminUrl, (c) => catalogue(c, names))).columns.map((r) => r.split(' | ').slice(0, 4).join(' | '))
     const ours = tables.flatMap((t) => t.columns.map((c) => `${t.name} | ${c.name} | ${c.getSQLType()} | ${c.notNull}`))
     expect(ours.sort()).toEqual(real.sort())
+  })
+
+  test('allow the same values in the code and in the database', async () => {
+    const checks = await use(adminUrl, async (c) => (await c.query<{ t: string; def: string }>(`select conrelid::regclass::text t, pg_get_constraintdef(oid) def from pg_constraint where contype = 'c'`)).rows)
+    const real = checks.flatMap(({ t, def }) => {
+      const m = /^CHECK \(\((\w+) = ANY \(ARRAY\[(.*)\]\)\)\)$/.exec(def)
+      return m && m[2].includes("'") ? [`${t}.${m[1]}: ${[...m[2].matchAll(/'([^']*)'/g)].map((v) => v[1]).sort().join(', ')}`] : []
+    })
+    const ours = tables.flatMap((t) => t.columns.flatMap((c) => (c.enumValues?.length ? [`${t.name}.${c.name}: ${[...c.enumValues].sort().join(', ')}`] : [])))
+    expect(ours.sort()).toEqual(real.sort())
+  })
+
+  test('keep an account when the tables of the later features are added', async () => {
+    const db = await empty()
+    await migrate(db.asOwner, migrations().slice(0, 2))
+    await use(db.asAdmin, (c) => c.query(`insert into users (id, email, name) values (gen_random_uuid(), 'a@example.test', 'Asha')`))
+    expect(await migrate(db.asOwner)).toHaveLength(migrations().length - 2)
+    expect(await use(db.asAdmin, async (c) => (await c.query('select email, name from users')).rows)).toEqual([{ email: 'a@example.test', name: 'Asha' }])
   })
 
   test('all have row-level security, and no service can get around it', async () => {

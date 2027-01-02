@@ -1,6 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm'
 import type { Tx } from '@knowlab/db/client'
-import { learners, sessions, userRoles, users } from '@knowlab/db/schema'
+import { learnerProfiles, learners, sessions, userRoles, users } from '@knowlab/db/schema'
 import type { Session } from '../core/sessions.ts'
 
 /* Finding or creating the person, and starting their session. Always inside the transaction that checked who they are, so a
@@ -33,6 +33,9 @@ export async function startSession(tx: Tx, user: User, isNew: boolean, before: S
   if (isNew && before?.kind === 'demo' && before.learnerId) {
     const [taken] = await tx.update(learners).set({ userId: user.id, demoExpiresAt: null }).where(and(eq(learners.id, before.learnerId), isNull(learners.userId))).returning({ id: learners.id })
     learnerId = taken?.id
+    // the account is asked the first questions again, with the demo's answers filled in. The name is the account's, and its
+    // own answer decides which field it sees, not one picked in a module during the demo
+    if (taken) await tx.update(learnerProfiles).set({ displayName: '', onboardingStep: -1, chosenSector: null }).where(eq(learnerProfiles.learnerId, taken.id))
     // the demo's own session, and any copy of it, must not open the account's progress
     if (taken) await tx.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.learnerId, taken.id), eq(sessions.kind, 'demo'), isNull(sessions.revokedAt)))
   }
@@ -50,7 +53,7 @@ export async function startSession(tx: Tx, user: User, isNew: boolean, before: S
     .insert(sessions)
     .values({ id: crypto.randomUUID(), kind, userId: user.id, learnerId, device: deviceName(userAgent), expiresAt: DAYS[kind] })
     .returning({ id: sessions.id, expiresAt: sessions.expiresAt })
-  return { ...session, role: shownRole(roles.map((r) => r.role)) }
+  return { ...session, role: shownRole(kind, roles.map((r) => r.role)) }
 }
 
 export async function startDemo(tx: Tx, userAgent?: string) {
@@ -63,5 +66,8 @@ export async function startDemo(tx: Tx, userAgent?: string) {
   return session
 }
 
-/** The web app knows two sides: people with any staff role go to the Studio. It opens nothing by itself. */
-export const shownRole = (roles: string[]) => (roles.length ? 'admin' : 'learner')
+/**
+ * The web app knows two sides, and the Studio opens for an admin. It cannot tell an author from an admin yet, so authors and
+ * reviewers are learners here until feature 007. Somebody made an admin while signed in signs in again first: staff sessions are short.
+ */
+export const shownRole = (kind: Session['kind'], roles: string[]) => (kind === 'staff' && roles.includes('admin') ? 'admin' : 'learner')

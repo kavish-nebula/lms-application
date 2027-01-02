@@ -221,3 +221,116 @@ test('staff open the Studio and preview a module', async ({ page }) => {
   await page.goto(at(`/studio/modules/${MODULE.mcp}/preview`))
   await expect(page.getByRole('region', { name: 'The problem' })).toBeVisible()
 })
+
+/** Opens the guided practice from the module's menu. */
+async function toPractice(page: Page) {
+  const practice = page.getByRole('button', { name: /Guided practice/ }).filter({ visible: true }).first()
+  // on a phone the lesson plan is closed until it is asked for
+  const plan = page.getByRole('button', { name: 'Show the lesson plan' }).filter({ visible: true })
+  await expect(practice.or(plan).first()).toBeVisible()
+  if (await plan.isVisible()) await plan.click()
+  await practice.click()
+}
+/** The guided task comes first; this goes on to the one to write. */
+const toWriting = async (page: Page) => {
+  await toPractice(page)
+  const text = page.locator('fieldset.cx-item textarea').filter({ visible: true })
+  const already = page.getByRole('button', { name: 'I’ve done this already' }).filter({ visible: true })
+  await expect(already.or(text).first()).toBeVisible()
+  // the second time it is done, and the page goes straight to the one to write
+  if (await text.count()) return
+  await already.click()
+  await page.locator('input[name=answer]').filter({ visible: true }).fill(publishedDoc(MODULE.agents).practice.find((x: { kind: string }) => x.kind === 'do').guide.accept[0])
+  await page.getByRole('button', { name: /^Check/ }).filter({ visible: true }).click()
+  await page.getByRole('contentinfo').getByRole('button', { name: 'Continue' }).filter({ visible: true }).click()
+}
+
+test('"Practise again" gives every task a clean start', async ({ page }) => {
+  const doc = publishedDoc(MODULE.agents)
+  const task = (kind: string) => doc.practice.find((x: { kind: string }) => x.kind === kind)
+  await page.goto(at('/login'))
+  await signUp(page, 'Farah Example')
+  await page.goto(at(`/module/${MODULE.agents}`))
+  await page.getByRole('button', { name: 'Skip the pre-check' }).click()
+  await toPractice(page)
+
+  // one task on a screen: first the guided one, then the one to write
+  const guide = page.locator('.gd').filter({ visible: true })
+  const write = page.locator('fieldset.cx-item').filter({ visible: true })
+  const doGuide = async () => {
+    await guide.getByRole('button', { name: /I can’t use it here/ }).click()
+    await page.getByRole('button', { name: 'I’ve done this already' }).click()
+    // empty: an answer of the run before is gone
+    await expect(guide.locator('input[name=answer]')).toHaveValue('')
+    await guide.locator('input[name=answer]').fill(task('do').guide.accept[0])
+    await page.getByRole('button', { name: /^Check/ }).filter({ visible: true }).click()
+    await expect(page.getByText('Correct.', { exact: true }).filter({ visible: true })).toBeVisible()
+  }
+  const onward = () => page.getByRole('contentinfo').getByRole('button', { name: 'Continue' }).filter({ visible: true }).click()
+  await doGuide()
+  await onward()
+  await write.locator('textarea').first().fill(task('write').solution)
+  await page.getByRole('button', { name: /^Check/ }).filter({ visible: true }).click()
+  await expect(write).toHaveClass(/finished/)
+
+  await page.getByRole('button', { name: 'Practise again' }).click()
+  // the same right answer counts again
+  await doGuide()
+  await onward()
+  await expect(write).not.toHaveClass(/finished/)
+  await expect(write.locator('textarea').first()).toHaveValue(task('write').starter ?? '')
+  await expect(write.locator('.cx-fb')).toHaveCount(0)
+})
+
+test('a changed task looks changed in the next preview', async ({ page }) => {
+  await page.goto(at('/studio'))
+  await signUp(page, 'Goran Example', process.env.E2E_ADMIN_CODE)
+  const call = (method: string, url: string, body?: object) =>
+    page.evaluate(async ([m, u, b]) => {
+      const r = await fetch(u!, { method: m!, headers: { 'content-type': 'application/json' }, body: b })
+      if (!r.ok) throw new Error(`${u}: ${r.status}`)
+      return r.json()
+    }, [method, url, body && JSON.stringify(body)])
+  const { id } = await call('POST', `/api/studio/modules/${MODULE.agents}/action`, { type: 'duplicate' })
+  const setStarter = async (starter: string) => {
+    const { module } = await call('GET', `/api/studio/modules/${id}`)
+    module.draft.practice.find((x: { kind: string }) => x.kind === 'write').starter = starter
+    await call('PUT', `/api/studio/modules/${id}`, { draft: module.draft, base: module.updatedAt })
+  }
+  await setStarter('The first words')
+  await page.goto(at(`/studio/modules/${id}`))
+  // the page is never reloaded from here on: that alone would clear it
+  await page.evaluate(() => void Object.assign(window, { samePage: true }))
+  const preview = page.locator('button:has(.sx-hide-m)', { hasText: 'Preview' }).filter({ visible: true })
+  await preview.click()
+  await toWriting(page)
+  await expect(page.locator('fieldset.cx-item textarea').filter({ visible: true }).first()).toHaveValue('The first words')
+
+  await page.goBack()
+  await expect(preview).toBeVisible()
+  await setStarter('Better words')
+  await preview.click()
+  await toWriting(page)
+  await expect(page.locator('fieldset.cx-item textarea').filter({ visible: true }).first()).toHaveValue('Better words')
+  expect(await page.evaluate(() => 'samePage' in window)).toBe(true)
+})
+
+test('answers given before the page has loaded the old ones are saved too', async ({ page }) => {
+  let answer = () => {}
+  const answered = new Promise<void>((done) => (answer = done))
+  await page.route('**/api/learner', async (route) => {
+    if (route.request().method() === 'GET') await answered
+    await route.continue()
+  })
+  await page.goto(at('/login'))
+  await page.getByRole('button', { name: /demo/i }).click()
+  await page.locator('#startBtn').click()
+  await page.locator('#nameInput').fill('Quick')
+  await page.locator('#skipAll').click()
+  await expect(page.getByRole('heading', { name: /Quick/ })).toBeVisible()
+  // the move to the dashboard ends with a change of its own after 0.7 seconds (go in lib/actions.ts), which would save them
+  await page.waitForTimeout(1000)
+  answer()
+  // they change nothing after this, so nothing else may be needed for the save
+  await expect.poll(async () => (await (await page.request.get(at('/api/learner'))).json()).profile?.name).toBe('Quick')
+})

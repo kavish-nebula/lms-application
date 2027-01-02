@@ -104,6 +104,11 @@ export function forgetLearner() {
   }
 }
 
+/** Forget what was typed or picked in one version of a module: in the given tasks, or in all of it. */
+function forgetDrafts({ module: m }: ModulePayload, items?: string[]) {
+  for (const k of drafts.keys()) if (k.startsWith(`${m.id}@${m.version}/`) && (!items || items.some((id) => k.includes(`/${id}/`)))) drafts.delete(k)
+}
+
 /** One card's drafts belong to one module, one version of it and one field. */
 export const draftKey = (d: ModulePayload, what: string) => `${d.module.id}@${d.module.version}/${d.edition?.sector ?? ''}/${what}`
 
@@ -193,6 +198,8 @@ export async function loadPlayer(base: string) {
   try {
     const data = await api<ModulePayload>('')
     if (mine !== opened) return
+    // the author may have changed the tasks since the last preview, and a preview's version is always 0
+    if (data.preview) forgetDrafts(data)
     player.update((s) => {
       s.data = data
       s.status = 'ready'
@@ -223,6 +230,8 @@ export async function send(ev: ModuleEvent, quiet = false): Promise<EventResult 
     })
   try {
     const r = await inTurn(() => api<EventResult>('/event', { method: 'POST', body: JSON.stringify(ev) }, base))
+    // the server cleared these tasks for every field's version, so nothing old may come back in them
+    if (ev.type === 'practice-again') forgetDrafts(r, r.module.practice.items.map((it) => it.stepId))
     if (mine !== opened) return null
     player.update((s) => {
       // the module was republished while this page was open: start again from its first stage

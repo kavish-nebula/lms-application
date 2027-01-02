@@ -63,7 +63,7 @@ Prices are list prices seen in December 2026 in US dollars, before tax, and must
 - **Why:** the code inventory found stored data and needs the 31-table plan did not cover: the per-item history shown in the Studio, narration and uploaded media that need approval, background work, in-app notices, email delivery records, the totals that remain after events are deleted at 24 months, and Insights results kept for an hour instead of recounted on each visit.
 
 ### R-11 Moving today's data
-- **Decision:** a repeatable import script reads `.data` and writes modules, the 45 version files, 15 field versions and 2 goal projects with the same identifiers, then compares counts and content hashes. Accounts, learners and events are not moved. Field versions and goal projects start their version numbers at 1 from the currently approved copy, because older copies were never kept.
+- **Decision:** a repeatable import script reads `.data` and writes every module, version file, field version and goal project with the same identifiers, exactly as they are, then compares them. Accounts, learners and events are not moved. Field versions and goal projects start their version numbers at 1 from the currently approved copy, because older copies were never kept.
 - **Why:** FR-108 and the owner's earlier decision that accounts and activity are test data. `.data` stays untouched as a backup. The same script can read `deploy/content`, the smaller published set (5 modules, 5 versions, 15 field versions, 1 goal project), for tests and fresh installations.
 
 ## 3. Sign-in and permissions
@@ -74,10 +74,11 @@ Prices are list prices seen in December 2026 in US dollars, before tax, and must
 - **Set aside:** a JWT without a session record (cannot be cancelled); a short JWT with a refresh token (a suspended person keeps access until it runs out); a random cookie value without JWT (equally safe and simpler, and what OWASP prefers for ordinary web apps; the owner chose JWT); a hosted identity service (adds little while codes and sessions are ours).
 - **Demo visitors** get a real session row with a learner and no user, lasting 7 days. The `nkl_lid` and `nkl_demo` cookies are retired, which closes today's gap where any well-formed learner number in a cookie is accepted.
 
-### R-13 The staff second step
-- **Decision:** staff confirm a time-based code from an authenticator app (RFC 6238); the secret is stored encrypted, with ten one-time recovery codes stored as hashes.
-- **Why:** emailed codes alone are not accepted as strong sign-in for privileged accounts (NIST SP 800-63B).
-- **Set aside:** signing in with a Google account. It was built and taken out again on 2026-12-31 (owner decision): the emailed code and the demo are enough.
+### R-13 No second step for staff
+- **Decision:** staff sign in with the emailed code, like everyone (owner decision, 2027-01-01).
+- **Why:** the platform is a web app and nobody should need an app on their phone to run it.
+- **What it means:** whoever can read an admin's inbox can open the Studio. Staff should protect their mailbox with its own two-step sign-in. Staff sessions last 12 hours, and a role that is taken away stops working at the next click.
+- **Set aside:** a code from an authenticator app with recovery codes. It was built for admins and taken out again before it went live. NIST SP 800-63B does not accept emailed codes as strong sign-in for privileged accounts, so look at this again before outside organisations join. Signing in with a Google account. It was built and taken out again on 2026-12-31 (owner decision): the emailed code and the demo are enough.
 
 ### R-14 Roles checked in one place
 - **Decision:** a global guard resolves the session; a roles guard reads the permission each route declares; an organisation-scope service is the only code allowed to query another person's learning, and every manager route goes through it. Automated tests call every route as every role.

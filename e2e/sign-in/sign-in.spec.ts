@@ -1,7 +1,9 @@
 import { randomBytes } from 'node:crypto'
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test as base, type Page } from '@playwright/test'
 import pg from 'pg'
-import { MODULE } from '../../tests/contract/course'
+import { capstoneRecord, MODULE } from '../../tests/contract/course'
 
 /* Signing in as people do it, in a real browser. Every rule is tested in apps/api/test/sign-in.test.ts. */
 
@@ -35,7 +37,8 @@ async function firstQuestions(page: Page, name: string, field: string) {
   await expect(page).toHaveURL(at('/'))
   await page.waitForLoadState('networkidle')
   await page.locator('#startBtn').click()
-  await expect(page.getByText(`Nice to meet you, ${name}`)).toBeVisible()
+  // Orbi greets only somebody whose name is known. On a phone it steps aside when its words would cover the cards
+  await expect(page.locator('#bubbleText')).toContainText('Nice to meet you')
   await expect(page.locator('#nameInput')).toBeHidden()
   await page.locator('#fieldGrid .ocard', { hasText: field }).click()
   await page.locator('#roleGrid .ocard').first().click()
@@ -64,8 +67,24 @@ test('a new person signs up, answers the first questions and opens a lesson, and
   await page.getByRole('button', { name: 'Skip the pre-check' }).click()
   await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible()
 
-  // signed out: the lessons are closed, also to a copy of the address and to a cookie of the old demo
+  // all of it is in the database, and nothing in the web app's files
   const { learnerId } = await (await page.request.get(at('/api/auth'))).json()
+  const db = new pg.Client({ connectionString: process.env.E2E_DATABASE })
+  await db.connect()
+  expect((await db.query('select field from learner_profiles where learner_id = $1', [learnerId])).rows).toEqual([{ field: 'finance' }])
+  expect((await db.query('select module_id, sector from module_progress where learner_id = $1', [learnerId])).rows).toEqual([{ module_id: MODULE.agents, sector: 'finance' }])
+
+  // a goal, chosen on the page
+  await page.goto(at('/path'))
+  await page.getByRole('button', { name: /choose|start/i }).filter({ visible: true }).first().click()
+  await expect.poll(async () => (await db.query('select capstone_id from learning_paths where learner_id = $1 and active', [learnerId])).rows).toEqual([{ capstone_id: capstoneRecord.id }])
+  await page.reload()
+  await expect(page.getByText(capstoneRecord.live.doc.title).filter({ visible: true }).first()).toBeVisible()
+  await page.screenshot({ path: info.outputPath('path.png') })
+  await db.end()
+  expect(existsSync(join(process.env.E2E_DATA_DIR!, 'learners', `${learnerId}.json`))).toBe(false)
+
+  // signed out: the lessons are closed, also to a copy of the address and to a cookie of the old demo
   await page.request.delete(at('/api/auth'), { headers: { origin: at('') } })
   await page.context().addCookies([{ name: 'nkl_lid', value: learnerId, url: at('') }, { name: 'nkl_demo', value: '1', url: at('') }])
   expect(await profile(page)).toEqual({ profile: null })
@@ -73,20 +92,53 @@ test('a new person signs up, answers the first questions and opens a lesson, and
   await expect(page).toHaveURL(/\/login/)
 })
 
-test('a role on the account does not open the Studio with an emailed code', async ({ page }) => {
+async function staff(role: string) {
   const db = new pg.Client({ connectionString: process.env.E2E_DATABASE })
   await db.connect()
   const email = newEmail()
   await db.query("insert into users (id, email, name) values (gen_random_uuid(), $1, 'Staff')", [email])
-  await db.query("insert into user_roles (user_id, role) select id, 'admin' from users where email = $1", [email])
+  await db.query('insert into user_roles (user_id, role) select id, $2 from users where email = $1', [email, role])
   await db.end()
-  await page.goto(at('/login'))
+  return email
+}
+
+test('an admin signs in with the emailed code alone, and the Studio opens', async ({ page }, info) => {
+  const email = await staff('admin')
+  await page.goto(at('/studio/insights'))
+  await expect(page).toHaveURL(/\/login\?from=%2Fstudio%2Finsights$/)
+  // nothing on the page tells a stranger that there is more
+  await expect(page.locator('body')).not.toContainText(/admin|studio/i)
+  expect((await page.request.get(at('/api/studio/modules'))).status()).toBe(401)
   await page.locator('#code').fill(await askCode(page, email))
-  await expect(page).toHaveURL(at('/account'))
-  await expect(page.getByText('The Content Studio does not open with this sign-in yet.')).toBeVisible()
+  await expect(page).toHaveURL(at('/studio/insights'))
+  // a phone keeps the menu behind a button
+  const menu = page.getByRole('button', { name: 'Open the menu' })
+  if (await menu.isVisible()) await menu.click()
+  await expect(page.getByRole('link', { name: 'Module reviews' })).toBeVisible()
+  expect((await page.request.get(at('/api/studio/modules'))).status()).toBe(200)
+  await page.screenshot({ path: info.outputPath('studio.png') })
+
+  // the way back in from the account page, and out again
+  await page.goto(at('/account'))
+  await page.getByRole('link', { name: 'Open the Content Studio' }).click()
+  await expect(page).toHaveURL(at('/studio'))
+  if (await menu.isVisible()) await menu.click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  // a page that was still loading notices the sign-out first, and remembers where they were
+  await expect(page).toHaveURL(/\/login(\?from=%2Fstudio)?$/)
+  expect((await page.request.get(at('/api/studio/modules'))).status()).toBe(401)
+})
+
+test('the Studio stays closed for an author and a learner', async ({ page }) => {
+  const email = await staff('author')
+  await page.goto(at('/login?from=/studio'))
+  await page.locator('#code').fill(await askCode(page, email))
+  await expect(page).toHaveURL(at('/'))
   expect((await page.request.get(at('/api/studio/modules'))).status()).toBe(401)
   await page.goto(at('/studio/insights'))
   await expect(page).toHaveURL(at('/account'))
+  await expect(page.getByText('The Content Studio does not open for your role yet.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Open the Content Studio' })).toHaveCount(0)
 })
 
 test('a new person signs up with a code, changes their name, and signs out', async ({ page }, info) => {

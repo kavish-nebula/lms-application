@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, inject, test } from 'vitest'
 import { learnAll, MODULE, open, pick, publishedDoc, takeQuiz } from './course'
-import { demoVisitor, learner, visitor, type Person } from './people'
+import { database, demoVisitor, learner, visitor, type Person } from './people'
 
 const id = MODULE.agents
 const doc = publishedDoc(id)
@@ -14,7 +14,8 @@ describe('POST /api/module/{moduleId}/ask', () => {
     expect(r.body).toMatchObject({ kind: 'checked', text: doc.adapt.ask[0].a })
     expect(r.body.suggestions).toHaveLength(3)
   })
-  test('a learner with an account gets an answer from the AI, marked as such', async () => {
+  // the backend has no AI until feature 009
+  test.skipIf(inject('backend'))('a learner with an account gets an answer from the AI, marked as such', async () => {
     const p = await learner()
     expect((await ask(p, 'What would a stand-in say here?')).body).toMatchObject({ kind: 'ai', see: { topic: 0 } })
     expect((await ask(p, 'Tell me about a zebra please')).body.kind).toBe('none')
@@ -42,7 +43,7 @@ describe('/api/review', () => {
     expect((await visitor().call('GET', '/api/review')).body).toEqual({ enabled: true, due: [], upcoming: [], doneCount: 0 })
   })
 
-  // moves the clock by editing the stored progress, so it needs the app's own data folder
+  // moves the clock by editing the stored progress, so it needs the app's own data
   test.skipIf(!inject('dataDir'))('a finished module comes back after one day, then after three', async () => {
     const p = demoVisitor()
     await learnAll(p, id)
@@ -52,10 +53,14 @@ describe('/api/review', () => {
     expect(before.upcoming).toMatchObject([{ moduleId: id, day: 1 }])
     expect((await p.call('POST', '/api/review', { body: { type: 'done', moduleId: id, day: 1 } })).status).toBe(409)
 
-    const file = path.join(inject('dataDir'), 'learners', `${p.jar.get('nkl_lid')}.json`)
-    const record = JSON.parse(readFileSync(file, 'utf8'))
-    record.modules[id].completedAt = new Date(Date.now() - 25 * 3600_000).toISOString()
-    writeFileSync(file, JSON.stringify(record))
+    const yesterday = new Date(Date.now() - 25 * 3600_000).toISOString()
+    if (inject('backend')) await database('update module_progress set completed_at = $1 where learner_id = $2 and module_id = $3', [yesterday, (await p.call('GET', '/api/auth')).body.learnerId, id])
+    else {
+      const file = path.join(inject('dataDir'), 'learners', `${p.jar.get('nkl_lid')}.json`)
+      const record = JSON.parse(readFileSync(file, 'utf8'))
+      record.modules[id].completedAt = yesterday
+      writeFileSync(file, JSON.stringify(record))
+    }
 
     const [due] = (await p.call('GET', '/api/review')).body.due
     expect(due).toMatchObject({ moduleId: id, day: 1 })

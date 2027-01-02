@@ -108,7 +108,8 @@ Also in this group: `login_codes` (the scrambled sign-in codes, removed after a 
 - Staff roles are rows in `user_roles`. Being a learner needs no row. `admin` includes every permission.
 - A person belongs to at most one organisation (`memberships.user_id` is unique).
 - An invitation is either for a staff role (no organisation) or for an organisation (learner or manager); the database refuses a mixture.
-- Staff access needs a session of kind `staff` with `second_step_at` set. Passing the second step ends the session that was used and starts a new 12-hour staff session. A person whose role was just granted stays an ordinary learner until they do this.
+- Staff access needs a session of kind `staff`, which lasts 12 hours and starts when somebody with a role signs in. A person whose role was just granted stays an ordinary learner until they sign in again.
+- `second_steps` and `second_step_at` are not used: the second sign-in step was dropped on 2027-01-01 (R-13). The database's own rule for roles (`app.live_session` and the check in rls-policy.md) still asks for `second_step`, so it opens no staff rows yet. Feature 006 MUST bring a migration that asks for a staff session instead, before the Studio reads from the database.
 - A demo visitor is a `learners` row with no user and an expiry date, reached through a `demo` session.
 - Deleting an account removes the person's roles, sessions, membership, learner, progress, hand-ins, files and certificates. The `users` row stays with status `deleted` and its email and name blanked, so approvals and reviews a staff member made still point somewhere. Learning events remain, holding only a learner number that no longer leads anywhere. Section 7 lists every place a name or email is removed from.
 
@@ -288,9 +289,9 @@ erDiagram
 ```
 
 **Rules**
-- A published version row is inserted once and never changed. No running service has permission to update or delete the three `*_versions` tables.
+- A published version row is inserted once, holds exactly the draft that was sent for review, and is never changed. `live_version` only goes up. No running service has permission to update or delete the three `*_versions` tables.
 - `revision` rises on every save. A save or a publish that names an older revision is refused, so two editors cannot overwrite each other, and a reviewer publishes exactly what they read (`submitted_revision`).
-- Every person who changes a draft is added to its `contributors`. Nobody in `contributors`, and not `submitted_by`, may publish or approve it, compared by user number. The database refuses it too ([rls-policy.md](./rls-policy.md)). The list is emptied when a version is published. So a reviewer who wants a change asks for it instead of making it.
+- Every person who changes a draft is added to its `contributors`. Nobody in `contributors`, and not `submitted_by`, may publish or approve it, compared by user number. The database refuses it too ([rls-policy.md](./rls-policy.md)): it adds each writer to the list itself, and lets nobody be taken off it. The list is emptied when a version is published. So a reviewer who wants a change asks for it instead of making it.
 - A field version is served only while its `core_shape` equals the live module version's `shape`.
 - Content documents keep today's shapes (`ModuleDoc`, `EditionDoc`, `CapstoneDoc` in `lib/library/types.ts`) and are rebuilt by the existing cleaners on every read, so older rows are brought up to the current shape.
 - `media_uses` says where a recording or picture is used. The same sentence in two modules shares one recording.

@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from 'vitest'
+import { beforeAll, describe, expect, inject, test } from 'vitest'
 import { operations } from './contract'
 import { MODULE } from './course'
 import { demoVisitor, learner, visitor, type Person } from './people'
@@ -15,8 +15,8 @@ const bodies: Record<string, unknown> = {
 const ask = (p: Person, { method, route }: (typeof built)[number]) => p.call(method, route, { params, body: method === 'GET' || method === 'DELETE' ? undefined : (bodies[`${method} ${route}`] ?? {}) })
 
 describe('without an account or a demo', () => {
-  // target-changes.md, "For every operation": these two answer 409 today and will answer 401
-  const conflict = ['POST /api/review', 'POST /api/capstone/{id}']
+  // target-changes.md, "For every operation": these answer 409 in the web app, and 401 in the backend
+  const conflict = inject('backend') ? ['POST /api/capstone/{id}'] : ['POST /api/review', 'POST /api/capstone/{id}']
   test.each(built.filter((o) => /^(learner|admin)/.test(o.op['x-access'])).map((o) => [`${o.method} ${o.route}`, o] as const))('%s is refused', async (name, o) => {
     expect((await ask(visitor(), o)).status).toBe(conflict.includes(name) ? 409 : 401)
   })
@@ -49,9 +49,9 @@ describe('requests from another website', () => {
     expect((await p.call('DELETE', '/api/auth', { headers: evil })).status).toBe(403)
   })
   // target-changes.md, "For every operation": the check is missing on other DELETE operations today
-  test('are let through on DELETE /api/path today', async () => {
+  test('are let through on DELETE /api/path without the backend', async () => {
     const p = await learner()
-    expect((await p.call('DELETE', '/api/path', { headers: evil })).status).toBe(200)
+    expect((await p.call('DELETE', '/api/path', { headers: evil })).status).toBe(inject('backend') ? 403 : 200)
   })
 })
 

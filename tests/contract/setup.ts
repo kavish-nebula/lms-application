@@ -9,6 +9,8 @@ declare module 'vitest' {
     baseUrl: string
     adminCode: string
     dataDir: string
+    /** with the backend on (backend-setup.ts), what the tests need to reach behind it. Otherwise null */
+    backend: { mail: string; admin: string; owner: string } | null
   }
 }
 
@@ -18,5 +20,6 @@ export default async function setup(project: TestProject) {
   project.provide('baseUrl', running.baseUrl)
   project.provide('adminCode', running.adminCode)
   project.provide('dataDir', running.dataDir)
+  project.provide('backend', null)
   return running.stop
 }

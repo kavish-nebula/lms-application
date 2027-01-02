@@ -1,6 +1,7 @@
 import 'server-only'
 import type { CapstoneDoc, CapstoneRecord, CapstoneSummary, HistoryEntry } from '@knowlab/shared/types'
 import { checkCapstone, emptyCapstone, type CapstoneIssue } from '@knowlab/shared/rules'
+import type { LiveCapstone } from '@knowlab/shared/learning/ports'
 import { ApiError } from '@/lib/server/errors'
 import { Collection, newId } from './files'
 import { cleanCapstoneDoc, cleanLine } from '@knowlab/shared/clean'
@@ -119,14 +120,6 @@ export async function deleteCapstone(id: string): Promise<void> {
 }
 
 /* ───────── What learners see: the published snapshot ───────── */
-
-export interface LiveCapstone {
-  id: string
-  version: number
-  doc: CapstoneDoc
-  /** archived capstones are hidden from the goal picker, but learners already on one keep it */
-  archived: boolean
-}
 
 const liveOf = (rec: CapstoneRecord): LiveCapstone | null => (rec.live ? { id: rec.id, version: rec.live.version, doc: rec.live.doc, archived: rec.status === 'archived' } : null)
 

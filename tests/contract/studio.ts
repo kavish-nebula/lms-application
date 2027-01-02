@@ -1,3 +1,7 @@
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { inject } from 'vitest'
+import { importContent } from '../../packages/db/src/import.ts'
 import { MODULE } from './course'
 import type { Person } from './people'
 
@@ -6,6 +10,14 @@ import type { Person } from './people'
 
 export const act = (p: Person, id: string, body: object) => p.call('POST', '/api/studio/modules/{id}/action', { params: { id }, body })
 export const read = async (p: Person, id: string) => (await p.call('GET', '/api/studio/modules/{id}', { params: { id } })).body
+
+/** Changes a stored record behind the app's back, to what an earlier version or the old sign-in left there. */
+export function rewrite(file: string, change: (rec: any) => void) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const f = path.join(inject('dataDir'), 'library', file)
+  const rec = JSON.parse(readFileSync(f, 'utf8'))
+  change(rec)
+  writeFileSync(f, JSON.stringify(rec))
+}
 
 async function must<T>(r: Promise<{ status: number; body: T }>): Promise<T> {
   const { status, body } = await r
@@ -26,7 +38,11 @@ export async function edit(p: Person, id: string, change: (draft: any) => void) 
 export async function publish(author: Person, reviewer: Person, id: string) {
   await must(act(author, id, { type: 'submit' }))
   const { module } = await read(reviewer, id)
-  return must(act(reviewer, id, { type: 'publish', base: module.updatedAt }))
+  const done = await must(act(reviewer, id, { type: 'publish', base: module.updatedAt }))
+  // learners read the database, and what the Studio publishes gets there with this (npm run db:import)
+  const backend = inject('backend')
+  if (backend) await importContent(backend.owner, inject('dataDir'))
+  return done
 }
 
 /** A published module of our own: a new one, or the next version of `id`. */

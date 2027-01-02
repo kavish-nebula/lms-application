@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server'
 import { learnerId } from '@/lib/server/learner'
-import { handleModuleEvent, parseEvent } from '@/lib/server/library/player'
+import { parseEvent } from '@knowlab/shared/learning/player'
+import { learning } from '@/lib/server/library/learning'
 import { ApiError } from '@/lib/server/errors'
 import { errorResponse, jsonBody, noStore } from '@/lib/server/http'
 
@@ -10,7 +11,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<'/api/module/[mod
     const { moduleId } = await ctx.params
     const ev = parseEvent(await jsonBody(req))
     if (!ev) throw new ApiError('Unknown or malformed event.')
-    return Response.json(await handleModuleEvent(await learnerId(true), moduleId, ev), { headers: noStore })
+    return Response.json(await learning.handleModuleEvent(await learnerId(true), moduleId, ev), { headers: noStore })
   } catch (e) {
     return errorResponse(e)
   }

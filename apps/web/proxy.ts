@@ -10,10 +10,10 @@ import { askWho, backendUrl, SESSION_COOKIE } from '@/lib/server/backend'
 export async function proxy(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE)?.value
   if (backendUrl()) {
-    // The Studio stays closed with the new sign-in: a code by email is not enough for staff (feature 007)
-    if (token && request.nextUrl.pathname.startsWith('/studio')) return NextResponse.redirect(new URL('/account', request.url))
     // a session that was ended on another device is out here too; when the backend does not answer, the page says so itself
     const who = await askWho(token).catch(() => null)
+    // the Studio opens for admins; anybody else who is signed in goes to their account
+    if (who && (who.demo || who.user?.name) && who.user?.role !== 'admin' && request.nextUrl.pathname.startsWith('/studio')) return NextResponse.redirect(new URL('/account', request.url))
     if (!who || who.demo || who.user?.name) return NextResponse.next()
   } else if (token) return NextResponse.next()
   // the free demo opens the learner side without an account, never the Content Studio

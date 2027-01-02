@@ -51,7 +51,8 @@ const freePort = () =>
     })
   })
 
-export async function startApp(): Promise<RunningApp> {
+/** `more`: settings on top of the usual ones. */
+export async function startApp(more: Record<string, string> = {}): Promise<RunningApp> {
   if (!existsSync(path.join(app, '.next/BUILD_ID'))) throw new Error('Build the app first: npm run build')
 
   const dataDir = mkdtempSync(path.join(tmpdir(), 'knowlab-contract-'))
@@ -72,6 +73,7 @@ export async function startApp(): Promise<RunningApp> {
     BACKEND_URL: '',
     RAILWAY_PROJECT_ID: '',
     RAILWAY_VOLUME_MOUNT_PATH: '',
+    ...more,
   }
   const loaded = spawnSync(process.execPath, [path.join(root, 'deploy/load-content.mjs')], { env, encoding: 'utf8' })
   if (loaded.status !== 0) throw new Error(`The course could not be loaded:\n${loaded.stdout}${loaded.stderr}`)
@@ -93,7 +95,7 @@ export async function startApp(): Promise<RunningApp> {
 
   const baseUrl = `http://127.0.0.1:${port}`
   for (const end = Date.now() + 40_000; ; ) {
-    if (await fetch(`${baseUrl}/api/library`).then((r) => r.ok, () => false)) break
+    if (await fetch(`${baseUrl}/login`).then((r) => r.ok, () => false)) break
     if (server.exitCode !== null || Date.now() > end) {
       await stop()
       throw new Error(`The app did not start:\n${log}`)

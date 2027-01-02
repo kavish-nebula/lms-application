@@ -390,6 +390,8 @@ export interface EditionRecord {
   updatedAt: string
   /** who last changed the words (someone else approves them) */
   writtenBy: string
+  /** the account behind that name. Without one, nobody can approve new words */
+  writtenKey?: string
   status: EditionStatus
   doc: EditionDoc
   /** what learners get: the approved words, and the shape of the core they were approved against */
@@ -452,6 +454,8 @@ export interface ReviewComment {
 export interface HistoryEntry {
   at: string
   by: string
+  /** the account behind the name, where a rule depends on who it was: names can be changed */
+  key?: string
   action: 'created' | 'edited' | 'submitted' | 'changes_requested' | 'approved' | 'published' | 'archived' | 'restored' | 'ai_draft'
   note?: string
 }
@@ -620,6 +624,8 @@ export interface ItemState {
   correct: boolean
   revealed: boolean
   hintsUsed: number
+  /** a code task: the checks ran in the learner's browser, and it reported the result */
+  byBrowser?: true
 }
 
 export interface QuizAttempt {
@@ -1007,6 +1013,8 @@ export interface Submission {
   updatedAt: string
   attempts: SubmissionAttempt[]
   reviews: SubmissionReview[]
+  /** the modules of the path that were finished at the last hand-in, for the certificate. Never sent to a page */
+  finished?: string[]
 }
 
 /** A row in the Studio's submissions list. */

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-29
 
-**Status**: Draft
+**Status**: In progress. User Stories 1 and 2 are built; see [plan.md](./plan.md)
 
 **Builds on**: 002 and 004, which is built first and brings the eight sign-in tables
 
@@ -39,7 +39,7 @@ The operator imports all modules, versions, field versions and goal projects.
 
 **Acceptance Scenarios**:
 
-1. **Given** today's content, **When** the import runs, **Then** 10 modules, 45 versions, 15 field versions and 2 goal projects are present with the same identifiers and identical content.
+1. **Given** today's content, **When** the import runs, **Then** every module, version, field version and goal project is present with the same identifiers and identical content (on 2026-12-31: 10 modules, 55 versions, 15 field versions and 2 goal projects).
 2. **Given** an import that stops half-way, **When** it is run again, **Then** the result is complete, with no duplicates.
 3. **Given** one changed character in the source, **When** the comparison runs, **Then** it names the item that differs.
 
@@ -63,6 +63,9 @@ The project owner sees measurements before choosing a paid database size.
 - A content file is damaged: the import stops, names it and writes nothing.
 - Two copies of the import run at once: the second waits or stops.
 - A published version already exists with different content: the import refuses to overwrite it.
+- The content has grown since the last import: new versions are added beside the old ones.
+- The files are older than the database, or people have changed the item on the platform: the import refuses and names it.
+- This copy of the app is older than the content and does not know some parts of it: they are stored whole, and the report names them.
 
 ## Requirements *(mandatory)*
 
@@ -71,7 +74,7 @@ The project owner sees measurements before choosing a paid database size.
 - **003-R01**: The tables MUST match the design in the baseline schema, and a check MUST report any difference.
 - **003-R02**: Changes to tables MUST be repeatable scripts kept with the code.
 - **003-R03**: The import MUST keep identifiers, compare counts and content afterwards, and change nothing in the source. (FR-108)
-- **003-R04**: Accounts, learners, hand-ins and events MUST NOT be imported. (FR-108)
+- **003-R04**: The course import MUST NOT bring accounts, learners, hand-ins or events. Learners' progress has a command of its own (005-R08). (FR-108)
 - **003-R05**: Published versions MUST be impossible to change or delete with the backend's own database access. (FR-068)
 - **003-R06**: Saving code MUST go through repositories with tests for two saves at the same moment. (FR-066)
 - **003-R07**: Lists and counts MUST NOT load whole content documents.
