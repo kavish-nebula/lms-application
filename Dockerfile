@@ -24,7 +24,8 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages ./packages
 COPY --from=build /app/deploy ./deploy
-COPY --from=build /app/apps/web/package.json /app/apps/web/next.config.ts ./apps/web/
+# next.config.ts needs moved.ts when the app starts
+COPY --from=build /app/apps/web/package.json /app/apps/web/next.config.ts /app/apps/web/moved.ts ./apps/web/
 COPY --from=build /app/apps/web/public ./apps/web/public
 COPY --from=build /app/apps/web/.next ./apps/web/.next
 # start.sh compares it with the setting of the running container
