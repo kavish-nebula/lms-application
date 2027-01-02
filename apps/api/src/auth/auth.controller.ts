@@ -105,9 +105,9 @@ export class AuthController {
   @HttpCode(200)
   @ApiOperation({ operationId: 'startDemo' })
   async demo(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    await this.limits.count('demo', req.ip, 20, 60)
     // someone who is already in keeps what they have: a second demo would lose the first one
     if (await this.sessions.current(req)) return { ok: true }
+    await this.limits.count('demo', req.ip, 20, 60)
     await this.sessions.give(res, await this.databases.auth.transaction((tx) => startDemo(tx, req.get('user-agent'))))
     return { ok: true }
   }

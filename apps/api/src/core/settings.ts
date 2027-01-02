@@ -46,6 +46,8 @@ export function readSettings(env: NodeJS.ProcessEnv = process.env) {
   if (production) {
     if (missing.length) wrong.push(`${missing.join(', ')} must be set`)
     if (!s.PUBLIC_URL.startsWith('https://')) wrong.push('PUBLIC_URL must be the https address of the platform')
+    // the default suits only a developer's computer: online, everybody would count as one visitor
+    if (!given.TRUST_PROXY?.trim()) wrong.push('TRUST_PROXY must name the proxies in front of the backend, or all visitors share one limit')
     if (s.MAIL_MODE !== 'resend') wrong.push('MAIL_MODE must be resend: codes are never printed in production')
     if (s.RESEND_TEST_URL) wrong.push('RESEND_TEST_URL is for tests only')
   }

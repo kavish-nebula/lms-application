@@ -3,7 +3,7 @@ import { ApiOperation } from '@nestjs/swagger'
 import { and, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm'
 import type { Request, Response } from 'express'
 import { z } from 'zod'
-import { loginCodes, sessions as sessionsTable, users } from '@knowlab/db/schema'
+import { learnerProfiles, loginCodes, sessions as sessionsTable, users } from '@knowlab/db/schema'
 import { Codes } from '../auth/codes.ts'
 import { Body, code, email, name } from '../core/body.ts'
 import { CODE_COOKIE, clearCookie } from '../core/cookies.ts'
@@ -44,7 +44,12 @@ export class AccountController {
   @Patch()
   @ApiOperation({ operationId: 'updateAccount' })
   async change(@Account() me: AccountSession, @RequestBody(new Body(Changes)) body: z.infer<typeof Changes>) {
-    if (Object.keys(body).length) await this.sessions.run(me, (tx) => tx.update(users).set(body).where(eq(users.id, me.person.id)))
+    if (Object.keys(body).length)
+      await this.sessions.run(me, async (tx) => {
+        await tx.update(users).set(body).where(eq(users.id, me.person.id))
+        // the lessons greet them by the name in their answers
+        if (body.name && me.learnerId) await tx.update(learnerProfiles).set({ displayName: body.name }).where(eq(learnerProfiles.learnerId, me.learnerId))
+      })
     return { ok: true }
   }
 

@@ -97,7 +97,7 @@ A stolen database gives no way in without the key, and a stolen key gives no way
 | `CODE_SECRET` | Key for scrambling codes |
 | `MAIL_MODE` | `terminal` (default) or `resend`. Production refuses to start with `terminal` |
 | `RESEND_API_KEY`, `MAIL_FROM` | Sending email |
-| `PUBLIC_URL` | The platform's address, for the same-origin check |
+| `PUBLIC_URL` | The platform's address, for the same-origin check. The address a trusted proxy says the visitor opened is accepted too |
 
 The owner puts secret values in `.env.local`. They are never shared in a conversation or committed.
 
@@ -150,7 +150,7 @@ Each step is small enough to be one pull request, with its own tests.
 ## Points to watch
 
 1. **Same cookie name, two formats.** Today's login also uses `nkl_session`. Each side must treat the other's cookie as "not signed in", never as an error. Changing the switch means signing in again.
-2. **The visitor's address.** Online, `/api` goes straight from the server's proxy to the backend. `TRUST_PROXY` must then name that proxy and Cloudflare (feature 012), or everyone counts as one person. On a developer's computer requests pass through the web app, which does not add the address, so there everyone does count as one.
+2. **The visitor's address.** Online, `/api` goes straight from the server's proxy to the backend. `TRUST_PROXY` must then name that proxy and Cloudflare (feature 012; production refuses to start without it), or everyone counts as one person. On a developer's computer requests pass through the web app, which does not add the address, so there everyone does count as one.
 3. **Nothing personal in logs.** Today's request log leaves out what comes after "?". Keep it that way.
 4. **Race at sign-up.** Two first sign-ins for one email must end in one account. The unique email in the database decides.
 5. **Email allowance.** Resend's free plan sends 100 a day. Someone asking for many codes could use it up, so the address limit matters.

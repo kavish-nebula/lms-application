@@ -3,6 +3,7 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { backend, codeDigits } from '@/lib/backend'
+import { store } from '@/lib/store'
 import { toggleTheme } from '@/lib/theme'
 import Sky from '@/components/Sky'
 
@@ -338,7 +339,14 @@ export default function AccountPage() {
                   Open the Content Studio
                 </a>
               ) : null}
-              <NameCard me={me} onSaved={(name) => setMe({ ...me, name })} />
+              <NameCard
+                me={me}
+                onSaved={(name) => {
+                  setMe({ ...me, name })
+                  // their answers may still be in memory, and would be saved again with the old name
+                  if (store.get().name) store.update((s) => void (s.name = name.trim()))
+                }}
+              />
               <EmailCard me={me} onChanged={(email) => setMe({ ...me, email })} />
               {/* a new email signs out the other devices: read the list again */}
               <DevicesCard key={me.email} />

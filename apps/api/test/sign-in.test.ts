@@ -556,7 +556,15 @@ describe('a session', () => {
     expect(await from({ origin: 'https://evil.example' })).toBe(403)
     expect(await from({ origin: 'null' })).toBe(403)
     expect(await from({ origin: '', 'sec-fetch-site': 'cross-site' })).toBe(403)
+    expect(await from({ origin: 'https://evil.example', 'x-forwarded-host': new URL(SITE).host })).toBe(403)
     expect((await b.who())!.name).toBe('Sam')
+  })
+  test('works at another address of the site, when the proxy passes that address on', async () => {
+    const b = new Browser()
+    await b.signIn()
+    const host = '192.168.1.20:3000'
+    const headers = { origin: `${new URL(SITE).protocol}//${host}`, 'x-forwarded-host': host }
+    expect((await b.call('PATCH', '/api/account', { name: 'Asha' }, headers)).status).toBe(200)
   })
   test('ends the one before it in the same browser', async () => {
     const b = new Browser()
@@ -583,6 +591,14 @@ describe('the demo', () => {
     const before = await learnerOf(b)
     await b.call('POST', '/api/auth/demo')
     expect(await learnerOf(b)).toBe(before)
+  })
+  test('is limited for one network address, and a visitor who is already in does not count', async () => {
+    const start = async (b: Browser) => (await b.call('POST', '/api/auth/demo')).status
+    const first = new Browser()
+    for (let i = 0; i < 25; i++) expect(await start(first)).toBe(200)
+    for (let i = 1; i < 20; i++) expect(await start(new Browser())).toBe(200)
+    expect(await start(new Browser())).toBe(429)
+    expect(await start(first)).toBe(200)
   })
   test('becomes the new account’s learner record, and copies of the demo stop working', async () => {
     const b = new Browser()
@@ -624,6 +640,13 @@ describe('my account', () => {
     // what is not on the list is not changed, whatever the browser sends
     await b.call('PATCH', '/api/account', { status: 'suspended', email: 'x@example.test' })
     expect(await b.call('GET', '/api/account')).toMatchObject({ email })
+  })
+  test('a new name is also the name in the lessons', async () => {
+    const b = new Browser()
+    await b.signIn(undefined, 'Asha')
+    expect((await b.raw('PUT', '/api/learner', { profile: { name: 'Asha', field: 'health', max: 7 } })).status).toBe(200)
+    await b.call('PATCH', '/api/account', { name: 'Asha Rao' })
+    expect((await (await b.raw('GET', '/api/learner')).json()).profile).toMatchObject({ name: 'Asha Rao', field: 'health' })
   })
   test('changes the email after a code at the new address, and tells the old one', async () => {
     const b = new Browser()
@@ -703,9 +726,9 @@ describe('the backend', () => {
   })
   test('refuses to start in production with settings that are not safe', async () => {
     const { readSettings } = (await import('../dist/core/settings.js' as string)) as typeof import('../src/core/settings.ts')
-    const good = { ...db.env, NODE_ENV: 'production', JWT_SECRET, CODE_SECRET: JWT_SECRET, PUBLIC_URL: 'https://learn.example.com', MAIL_MODE: 'resend', RESEND_API_KEY: 'k', MAIL_FROM: 'a@b.cd' }
+    const good = { ...db.env, NODE_ENV: 'production', JWT_SECRET, CODE_SECRET: JWT_SECRET, PUBLIC_URL: 'https://learn.example.com', MAIL_MODE: 'resend', RESEND_API_KEY: 'k', MAIL_FROM: 'a@b.cd', TRUST_PROXY: 'uniquelocal' }
     expect(readSettings(good).production).toBe(true)
-    for (const [change, says] of [[{ MAIL_MODE: 'terminal' }, 'never printed'], [{ JWT_SECRET: '' }, 'JWT_SECRET must be set'], [{ JWT_SECRET: 'short' }, '32 characters'], [{ PUBLIC_URL: 'http://learn.example.com' }, 'https'], [{ DATABASE_AUTH_URL: '' }, 'DATABASE_AUTH_URL'], [{ RESEND_TEST_URL: 'http://localhost' }, 'tests only']] as const) expect(() => readSettings({ ...good, ...change }), says).toThrow(says)
+    for (const [change, says] of [[{ MAIL_MODE: 'terminal' }, 'never printed'], [{ JWT_SECRET: '' }, 'JWT_SECRET must be set'], [{ JWT_SECRET: 'short' }, '32 characters'], [{ PUBLIC_URL: 'http://learn.example.com' }, 'https'], [{ DATABASE_AUTH_URL: '' }, 'DATABASE_AUTH_URL'], [{ TRUST_PROXY: '' }, 'TRUST_PROXY must name'], [{ RESEND_TEST_URL: 'http://localhost' }, 'tests only']] as const) expect(() => readSettings({ ...good, ...change }), says).toThrow(says)
     // it says which setting, never what is in it
     expect(() => readSettings({ ...good, JWT_SECRET: 'hunter2' })).not.toThrow('hunter2')
     expect(readSettings({}).missing).toHaveLength(4)

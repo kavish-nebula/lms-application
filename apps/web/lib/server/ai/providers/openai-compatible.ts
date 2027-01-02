@@ -12,6 +12,8 @@ export class OpenAICompatibleProvider implements AIProvider {
   readonly local: boolean
   /** OpenAI itself, whose reasoning models refuse the older `max_tokens` and a custom temperature */
   private openai: boolean
+  /** false once OpenAI has said that this model does not reason (GPT-4o): it refuses `reasoning_effort` */
+  private reasons = true
 
   constructor(
     readonly id: string,
@@ -23,7 +25,9 @@ export class OpenAICompatibleProvider implements AIProvider {
     this.openai = /^https:\/\/([a-z]+\.)?api\.openai\.com(\/|$)/.test(baseUrl)
   }
 
-  async complete({ system, prompt, maxTokens, signal, effort }: CompletionRequest): Promise<string> {
+  async complete(request: CompletionRequest): Promise<string> {
+    const { system, prompt, maxTokens, signal, effort } = request
+    const withEffort = this.openai && this.reasons
     const res = await fetch(`${this.baseUrl.replace(/\/$/, '')}/chat/completions`, {
       method: 'POST',
       signal,
@@ -36,7 +40,7 @@ export class OpenAICompatibleProvider implements AIProvider {
         // thinking models (Gemma 4, Qwen 3, DeepSeek R1…) spend tokens reasoning before
         // they answer; leave room for that. The reply itself is length-checked by the caller.
         ...(this.openai
-          ? { max_completion_tokens: Math.max(4000, maxTokens * 4), reasoning_effort: effort ?? 'low' }
+          ? { max_completion_tokens: Math.max(4000, maxTokens * 4), ...(withEffort ? { reasoning_effort: effort ?? 'low' } : {}) }
           : { max_tokens: maxTokens + REASONING_TOKENS, temperature: 0.4 }),
         messages: [
           { role: 'system', content: system },
@@ -44,6 +48,10 @@ export class OpenAICompatibleProvider implements AIProvider {
         ],
       }),
     })
+    if (res.status === 400 && withEffort && (await res.text()).includes('reasoning_effort')) {
+      this.reasons = false
+      return this.complete(request)
+    }
     if (!res.ok) throw new Error(`${this.id} returned ${res.status}`)
     const data = (await res.json()) as { choices?: Array<{ finish_reason?: string; message?: { content?: string } }> }
     if (data.choices?.[0]?.finish_reason === 'length') throw new AIRequestError('The draft was cut off before it finished. Try again, or ask for less in one go.')

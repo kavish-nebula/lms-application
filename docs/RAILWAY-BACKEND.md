@@ -112,7 +112,7 @@ node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))
 | `PORT` | `4000` | `knowlab` needs a fixed port |
 | `HOST` | `::` | The default answers only inside its own container |
 | `TRUST_PROXY` | `uniquelocal, 100.64.0.0/10` | The default counts all visitors as one person: 20 codes an hour for the whole site |
-| `PUBLIC_URL` | the `https://` address from 2.1 | Requests from any other address are refused |
+| `PUBLIC_URL` | the `https://` address from 2.1 | The address of the platform. Another address works only when a proxy named in `TRUST_PROXY` passes it on |
 | `DATABASE_URL` | `postgresql://knowlab_api:${{dbsetup.API_PASSWORD}}@${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/knowlab` | |
 | `DATABASE_AUTH_URL` | `postgresql://knowlab_auth:${{dbsetup.AUTH_PASSWORD}}@${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/knowlab` | |
 | `JWT_SECRET`, `CODE_SECRET` | one secret each | |
@@ -195,7 +195,7 @@ Tested on 2026-12-31 on a developer's computer, with a temporary PostgreSQL 17 t
 - With the default `HOST` the backend does not answer on the private address. With `::` it answers over IPv4 and IPv6.
 - With the default `TRUST_PROXY`, two visitors share one limit. With the value above each has their own, and an invented address in front of the real one does not help.
 - A web app built with `BACKEND_URL` passes sign-in on; one built without it does not.
-- The backend refuses to start with a wrong `PUBLIC_URL`, `MAIL_MODE` or a short secret.
+- The backend refuses to start with a wrong `PUBLIC_URL`, `MAIL_MODE` or a short secret, or without `TRUST_PROXY`.
 - When the backend is away, the sign-in page still opens.
 
 Not tested: the Docker images, Railway itself, a real email, and how Railway passes on the visitor's address. Part 2 checks all four.

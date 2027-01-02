@@ -231,6 +231,29 @@ test('a demo visitor signs up, keeps their learner record, and is asked the firs
   await db.end()
 })
 
+test('a new name on the account page is the name at home too', async ({ page }) => {
+  const email = newEmail()
+  await page.goto(at('/login'))
+  await page.locator('#code').fill(await askCode(page, email))
+  await page.locator('#name').fill('Asha')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(at('/'))
+  await page.request.put(at('/api/learner'), { headers: { origin: at('') }, data: { profile: { name: 'Asha', field: 'finance', max: 7 } } })
+  await page.goto(at('/'))
+  const greeting = page.locator('.screen.active em').first()
+  await expect(greeting).toHaveText('Asha')
+  await page.getByRole('link', { name: 'My account' }).click()
+  await page.getByRole('button', { name: 'Change your name' }).click()
+  await page.getByLabel('Your name', { exact: true }).fill('Asha Rao')
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByText('Your name is saved.')).toBeVisible()
+  await page.getByRole('link', { name: 'Go to my lessons' }).click()
+  await expect(greeting).toHaveText('Asha Rao')
+  // the answers still in memory must not bring the old name back: wait longer than the app does before it saves them
+  await page.waitForTimeout(1_500)
+  expect(await profile(page)).toMatchObject({ profile: { name: 'Asha Rao', field: 'finance' } })
+})
+
 test('a device signed out from another one is out at its next click', async ({ page, browser }) => {
   const email = newEmail()
   await page.goto(at('/login'))
