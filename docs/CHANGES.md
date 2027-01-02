@@ -34,7 +34,7 @@
 
 | Area | Before | Now |
 |---|---|---|
-| Content | A catalog of 14 demo courses, mostly placeholder text | Eight complete modules and two goal projects |
+| Content | A catalog of 14 demo courses, mostly placeholder text | Five complete AI modules and one goal project |
 | Lessons | Two separate prototype players, videos marked "coming soon" | One player with step-by-step lessons, pictures, narration and hands-on tasks |
 | Writing content | Only by changing code | A Content Studio with review, publishing and version history |
 | Signing in | None | Accounts for learners and admins, plus a free demo |
@@ -100,16 +100,31 @@ The 14-course demo catalog, its in-page player, and the old `/course` and `/lear
 
 | Module | Topic | Level | Length |
 |---|---|---|---|
-| HTML: build the structure of a web page | Web development | Beginner | 45 min |
-| CSS: style and lay out a page | Web development | Beginner | 50 min |
-| JavaScript: make a page respond | Web development | Beginner | 55 min |
 | Prompt engineering: get reliable results from AI | AI tools | Beginner | 50 min |
 | How AI agents work: the loop, the tools and the context | AI tools | Beginner | 45 min |
 | Claude Code: build software with an AI agent in your terminal | AI tools | Intermediate | 60 min |
 | Google Antigravity: an introduction to agent-first development | AI tools | Intermediate | 50 min |
 | Model Context Protocol: connect AI to your tools and data | AI tools | Intermediate | 50 min |
 
-**Goal projects:** "Build and publish your own event page" (web development) and "Ship a small internal tool with an AI coding agent" (AI tools).
+**Goal project:** "Ship a small internal tool with an AI coding agent" (AI tools).
+
+**Removed on 28 December 2026:** the HTML, CSS and JavaScript modules, the "Build and publish your own event page" project, and the Discovery Lab.
+
+**Worked examples and guided practice remade on 28 December 2026,** in all five modules and every field version. Before, every worked example played in the same plain chat window, and four of the five practice tasks only pasted text into a chat.
+
+| Module | The worked example now shows | In guided practice the learner now |
+|---|---|---|
+| Prompt engineering | An AI chat with its data file, checks and test sheet | Tries two prompts in their own AI tool (this task was already right) |
+| AI agents | The agent's loop, its tool calls and what fills its memory | Runs an agent on a small file in ChatGPT, Claude, Gemini or Copilot |
+| Claude Code | The terminal: plan mode, its questions, the diff, the pull request | Builds a small script in Claude Code, from memory file to check |
+| Antigravity | The app: plan, comments, permission questions, browser, walkthrough | Has an agent build one page in Antigravity, and checks it |
+| MCP | Connected tools in Claude Code, the MCP Inspector, a planted note | Connects a real public server, reads the call, disconnects it |
+
+- Who cannot use a tool follows a recorded run and answers the same question.
+- The words and tasks are in `scripts/content/ai/scenes/`, the drawn screens in `components/module/screen.tsx`, the practice card in `components/module/guide.tsx`, and its answer check in `lib/library/guide.ts`.
+- The drawn screens are simplified. When a tool changes its look, they need a review.
+- Also fixed: the course's main buttons never showed a ring for keyboard users.
+- A deploy can now bring newer modules to the live site without touching accounts, progress or Studio work. It makes a backup first. See `docs/RAILWAY.md`.
 
 The five AI modules were written from official documentation, and their sources are listed at the end of each one.
 
@@ -236,9 +251,7 @@ The AI agents module was also tried in the browser as a clinician, an accountant
 
 **Not built**
 - Versions for manufacturing, marketing and sales, education, and public services.
-- Adapting the HTML, CSS and JavaScript modules.
 - Writing or AI-drafting field versions inside the Studio. They are written as files for now.
-- Step-by-step lessons for the CSS and JavaScript modules.
 - "Start session" does not use the problem the learner typed. It opens the next module on their path.
 
 **Known warning:** the production build warns about how the app looks for a Claude sign-in folder (`lib/server/ai/index.ts`). It may make a hosted copy larger than needed.
@@ -249,7 +262,7 @@ The AI agents module was also tried in the browser as a clinician, an accountant
 
 ```bash
 cd C:\lms-application-dinesh
-npx next dev -p 3001
+npm run dev -- --port 3001
 ```
 
 Then open http://localhost:3001. For the quickest look, choose **Try the free demo**, pick **Healthcare**, and open **How AI agents work** in the Library.
@@ -257,14 +270,15 @@ Then open http://localhost:3001. For the quickest look, choose **Try the free de
 **On a new computer,** the modules, accounts and progress are not included, because they are saved in the private `.data` folder. Run `npm install`, start the app, then load the content from a second terminal:
 
 ```bash
-node scripts/seed-webdev.mjs
 APPROVE=1 node scripts/seed-ai.mjs
 ```
 
-- The second script records audio, so it needs Python, FFmpeg and the voice kit that comes with the `make-lesson-video` skill (folder `lesson-video-kit` in your user folder). Without them, add `NARRATE=0`: the browser then reads the narration aloud, and the audio overviews are missing.
-- Run the second line in Git Bash. In PowerShell, use `$env:APPROVE='1'; node scripts/seed-ai.mjs`.
+- The script records audio, so it needs Python, FFmpeg and the voice kit that comes with the `make-lesson-video` skill (folder `lesson-video-kit` in your user folder). Without them, add `NARRATE=0`: the browser then reads the narration aloud, and the audio overviews are missing.
+- Run it in Git Bash. In PowerShell, use `$env:APPROVE='1'; node scripts/seed-ai.mjs`.
 - `APPROVE=1` approves the field versions so they can be tried. Leave it out if a person should approve them first.
-- On your own computer the scripts create a development admin account; its details are in `scripts/admin-login.mjs`. For any other address, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (or pass them as arguments).
+- On your own computer the script creates a development admin account; its details are in `scripts/admin-login.mjs`. For any other address, set `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (or pass them as arguments).
+
+**To put it online,** follow [RAILWAY.md](RAILWAY.md). The published course travels with the app in `deploy/content`, so a new installation starts with all five modules and no accounts.
 
 **To turn on Claude:** put the key in `.env.local` as `ANTHROPIC_API_KEY=...` and restart the app. Never put a key in a chat or a commit.
 
@@ -272,16 +286,16 @@ APPROVE=1 node scripts/seed-ai.mjs
 
 | Part | Location |
 |---|---|
-| Learner pages | `app/(learner)/`, `components/learner/` |
-| Module player | `components/module/` |
-| Content Studio | `app/studio/`, `components/studio/` |
-| Login and accounts | `app/login/`, `components/login/`, `lib/server/accounts.ts`, `proxy.ts` |
-| Server addresses (API) | `app/api/` |
-| Server rules and saving | `lib/server/library/`, `lib/server/store.ts` |
-| Shared rules and types | `lib/library/` |
-| Claude connection | `lib/server/ai/` |
-| Field versions: how they work | `lib/library/editions.ts`, `lib/library/sectors.ts`, `components/module/adapt.tsx` |
-| Module content | `scripts/content/ai/`, `scripts/seed-webdev.mjs` |
+| Learner pages | `apps/web/app/(learner)/`, `apps/web/components/learner/` |
+| Module player | `apps/web/components/module/` |
+| Content Studio | `apps/web/app/studio/`, `apps/web/components/studio/` |
+| Login and accounts | `apps/web/app/login/`, `apps/web/components/login/`, `apps/web/lib/server/accounts.ts`, `apps/web/proxy.ts` |
+| Server addresses (API) | `apps/web/app/api/` |
+| Server rules and saving | `apps/web/lib/server/library/`, `apps/web/lib/server/store.ts` |
+| Shared rules and types | `packages/shared/` |
+| Claude connection | `apps/web/lib/server/ai/` |
+| Field versions: how they work | `packages/shared/src/editions.ts`, `packages/shared/src/sectors.ts`, `apps/web/components/module/adapt.tsx` |
+| Module content | `scripts/content/ai/`, `scripts/seed-ai.mjs` |
 | Field versions: content | `scripts/content/ai/editions/` |
-| Audio files | `public/media/` |
-| Styles | `app/styles/`, `app/globals.css` |
+| Audio files | `apps/web/public/media/` |
+| Styles | `apps/web/app/styles/`, `apps/web/app/globals.css` |

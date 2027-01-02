@@ -4,6 +4,8 @@
 
 let n = 0
 const next = (p) => `${p}${++n}`
+/** Call before loading a module's file: its parts then get the same names whichever modules were loaded before it, so an unchanged module is seen as unchanged. */
+export const freshNames = () => void (n = 0)
 
 const blankItem = () => ({
   key: next('i'),
@@ -25,6 +27,8 @@ const blankItem = () => ({
   buckets: [],
   sortKey: [],
   criteria: [],
+  mission: null,
+  guide: null,
 })
 
 /** A picture written as lines. kind: window | flow | iso | compare | image (see lib/library/figure.ts for the grammar). */
@@ -43,6 +47,17 @@ export const q = (prompt, right, wrongs, extra = {}) => ({
   review: extra.review ?? '',
   see: extra.see ?? '',
   figure: extra.figure ?? null,
+})
+
+/** True or false, for a pre-check: a statement, whether it is true, and why. */
+export const yesNo = (prompt, isTrue, why, extra = {}) => ({
+  ...blankItem(),
+  prompt,
+  options: [
+    { key: 't', text: 'True', correct: isTrue, rationale: why },
+    { key: 'f', text: 'False', correct: !isTrue, rationale: why },
+  ],
+  see: extra.see ?? '',
 })
 
 const hands = (kind, prompt, fields, extra) => ({ ...blankItem(), kind, prompt, hints: extra.hints ?? [], explain: extra.explain ?? '', see: extra.see ?? '', figure: extra.figure ?? null, ...fields })
@@ -65,6 +80,53 @@ export const sort = (prompt, buckets, cards, extra = {}) => hands('sort', prompt
  * a criterion is met when the text contains any of its phrases (case does not matter).
  */
 export const write = (prompt, starter, criteria, solution, extra = {}) => hands('write', prompt, { starter, criteria: criteria.map(([label, any]) => ({ label, any })), solution }, extra)
+
+/** A piece of a prompt: ['Reader', 'the words it adds']. */
+const pieces = (xs) => xs.map(([label, text]) => ({ label, text }))
+
+/**
+ * Something to run in the learner's own AI tool, first roughly and then upgraded.
+ * m: { dataLabel, tag, data, rough, parts: [['Reader', 'text'], ...], looks: [], sampleRough, sampleBetter }
+ */
+export const tryIt = (prompt, m, extra = {}) => hands('try', prompt, { mission: { ...m, parts: pieces(m.parts) } }, extra)
+
+/**
+ * One panel of a tool's screen, written as lines (the kinds and signs are in lib/library/screen.ts).
+ * o: { note: 'a comment on its first ! or = line', buttons: ['Proceed', '*the one that is pressed'], early: true (there before the reply) }
+ */
+export const pane = (kind, title, body, o = {}) => ({ kind, title, body, note: o.note ?? '', buttons: o.buttons ?? [], early: !!o.early })
+
+/**
+ * A task done in the real tool, with one closing question that only a finished run can answer.
+ * g: { tool, ui, minutes, need: [], links: [['Label', 'https://…']], steps: [['Title', 'what to do', { copy, file: [name, text], pane, recorded (the pane is for the recorded run only), stuck }], ...],
+ *      sample (for people who cannot use the tool), ask, accept: ['13'], near: [[['9'], 'what that answer means'], ...] }
+ */
+export const doIt = (prompt, g, extra = {}) =>
+  hands(
+    'do',
+    prompt,
+    {
+      guide: {
+        ...g,
+        links: g.links.map(([label, url]) => ({ label, url })),
+        steps: g.steps.map(([title, body, o = {}]) => ({ title, body, copy: o.copy ?? '', file: o.file ? { name: o.file[0], text: o.file[1] } : null, pane: o.pane ?? null, recorded: !!o.recorded, stuck: o.stuck ?? '' })),
+        near: g.near.map(([any, say]) => ({ any, say })),
+      },
+    },
+    extra,
+  )
+
+/** The rows of a small practice file, without its head: each is a list of cells. */
+export const rowsOf = (csv) => csv.split('\n').slice(1).map((row) => row.split(','))
+/** What a practice file adds up to: `count` gives each row's share, from its cells and a helper that cuts a time down to its day. */
+export const tally = (csv, count) => rowsOf(csv).reduce((n, row) => n + count(row, (at) => at.slice(0, 10)), 0)
+
+/**
+ * A worked step acted out in a drawing of the tool. head: ['Four words in.', 'Vague out.'].
+ * o: { ui (chat | antigravity | claude-code | inspector | agent), app (the name on the window), file, status (the line at its foot), panes: [pane(...)],
+ *      parts: [['Reader', 'text'], ...], fresh (how many of the last parts are new), reply, marks: [['✗', 'text']], before: { prompt, reply } }
+ */
+export const scene = (head, o) => ({ lead: head[0], punch: head[1], app: o.app ?? '', file: o.file, parts: pieces(o.parts), fresh: o.fresh ?? o.parts.length, reply: o.reply, marks: (o.marks ?? []).map(([m, text]) => ({ ok: m === '✓', text })), before: o.before ?? null, ui: o.ui ?? 'chat', status: o.status ?? '', panes: o.panes ?? [] })
 
 /**
  * One step of a lesson. caption: what is on screen (one or two short sentences).
@@ -107,8 +169,8 @@ export const lesson = ({ title, goal, concepts, minutes = 3, transcript, steps, 
   recap: recap ?? [],
 })
 
-/** One step of the worked example. o: { figure, think (a choice question asked before the step opens), say } */
-export const wstep = (title, body, o = {}) => ({ key: next('w'), title, body, figure: o.figure ?? null, think: o.think ? { ...o.think, key: next('t') } : null, say: o.say ?? '', audio: '' })
+/** One step of the worked example. o: { figure, scene, think (a choice question asked before the step opens), say } */
+export const wstep = (title, body, o = {}) => ({ key: next('w'), title, body, figure: o.figure ?? null, scene: o.scene ?? null, think: o.think ? { ...o.think, key: next('t') } : null, say: o.say ?? '', audio: '' })
 
 /** One prepared answer for the Ask panel. words: phrases that point to it. see: [lesson, step]. */
 export const answer = (question, a, words, see) => ({ key: next('a'), q: question, a, words, see: see ?? '' })

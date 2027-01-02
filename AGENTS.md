@@ -1,17 +1,17 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# Nebula KnowLab
 
-## This is NOT the Next.js you know
+A learning platform in one repository. Start with `specs/README.md` (the plan) and `.specify/memory/constitution.md` (the rules every change follows).
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+| Folder | What it is |
+|---|---|
+| `apps/web` | The web app (Next.js). Read `apps/web/AGENTS.md` before changing it: this Next.js version differs from older ones |
+| `apps/api` | The backend (NestJS): signing in, lessons, goals and progress. Without `--backend` the web app's own `/api` does the work |
+| `apps/worker` | Slow jobs in the background. Empty until phase 7 |
+| `packages/shared` | Types and rules used by the web app and the backend, such as the learning rules (`src/learning`). No network, database or file access |
+| `tests/contract` | How the API behaves, checked against `specs/001-platform-baseline/contracts/openapi.yaml` |
+| `e2e` | Whole journeys in a real browser |
+| `deploy`, `scripts` | The published course, and the tools that make it |
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
+- Work on a branch, never on `main`.
+- Before calling something done: `npm run typecheck`, `npm run lint`, `npm run build`, `npm test`, `npm run test:e2e`.
+- When a decision changes, change the specification first.

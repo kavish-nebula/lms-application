@@ -15,12 +15,12 @@
 
 import './ts.mjs'
 import { resolve } from 'node:path'
-import { bindEdition } from './content/helpers.mjs'
+import { bindEdition, freshNames } from './content/helpers.mjs'
 import { checkDoc, checkEdition, editionsFor } from './content/check.mjs'
 import { narrate, narrateEdition } from './narrate.mjs'
 import { adminLogin } from './admin-login.mjs'
 
-const { mergeEdition } = await import('../lib/library/editions.ts')
+const { mergeEdition } = await import('@knowlab/shared/editions')
 
 const BASE = process.argv[2] || 'http://localhost:3001'
 const { EMAIL, PASSWORD } = adminLogin(BASE)
@@ -83,6 +83,8 @@ async function publishModule(doc) {
   if (errors.length) throw new Error(`"${doc.title}" has problems:\n  ${errors.map((e) => e.text).join('\n  ')}`)
   const warns = saved.issues.filter((i) => i.level === 'warning')
   if (warns.length) console.log(`  advice for ${doc.title}:\n    ${warns.map((e) => e.text).join('\n    ')}`)
+  // the same words as the live version: publishing them again would only restart the module for its learners
+  if (saved.module.status === 'published') return console.log(`  no changes: ${doc.title}`), id
   const sent = must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'submit', note: 'AI tools series: researched content with pictures, narration and an audio overview.' }), 'Send for review')
   must(await call('POST', `/api/studio/modules/${id}/action`, { type: 'publish', base: sent.module.updatedAt }), 'Publish')
   console.log(`  published: ${doc.title}`)
@@ -116,6 +118,7 @@ async function publishCapstone(doc) {
   const saved = must(await call('PUT', `/api/studio/capstones/${id}`, { draft: doc, base: cur.capstone.updatedAt }), 'Save capstone')
   const errors = saved.issues.filter((i) => i.level === 'error')
   if (errors.length) throw new Error(`"${doc.title}" has problems:\n  ${errors.map((e) => e.text).join('\n  ')}`)
+  if (saved.capstone.status === 'published') return console.log(`  no changes: ${doc.title}`)
   must(await call('POST', `/api/studio/capstones/${id}/action`, { type: 'publish' }), 'Publish capstone')
   console.log(`  published: ${doc.title}`)
 }
@@ -155,6 +158,7 @@ console.log(`Loading the AI tools series into ${BASE} as ${EMAIL}`)
 const docs = {}
 const editions = {}
 for (const slug of SLUGS) {
+  freshNames()
   docs[slug] = (await import(`./content/ai/${slug}.mjs`)).default
   editions[slug] = await editionsFor(resolve(import.meta.dirname, 'content', 'ai', `${slug}.mjs`))
   // nothing is recorded or sent until the words pass every check

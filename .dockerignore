@@ -1,0 +1,16 @@
+# Not needed to build or run the app, or must not leave this computer
+.git
+.claude
+.data
+.env*
+**/.next
+**/dist
+.playwright-mcp
+**/node_modules
+docs
+scripts
+specs
+tests
+.specify
+*.html
+*.tsbuildinfo

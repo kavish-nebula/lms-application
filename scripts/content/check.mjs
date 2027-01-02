@@ -12,9 +12,14 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { bindEdition } from './helpers.mjs'
 
-const { criteriaMet } = await import('../../lib/library/match.ts')
-const { figureIssues } = await import('../../lib/library/figure.ts')
-const { editionIssues, mergeEdition } = await import('../../lib/library/editions.ts')
+const { PROBE_KINDS } = await import('@knowlab/shared/types')
+const { criteriaMet } = await import('@knowlab/shared/match')
+const { quotesIn } = await import('@knowlab/shared/mission')
+const { figureIssues } = await import('@knowlab/shared/figure')
+const { paneIssues, paneText } = await import('@knowlab/shared/screen')
+const { judge } = await import('@knowlab/shared/guide')
+const { cleanModuleDoc } = await import('@knowlab/shared/clean')
+const { editionIssues, mergeEdition } = await import('@knowlab/shared/editions')
 
 /** The field versions written for a module file, as [field, edition]. */
 export async function editionsFor(file) {
@@ -23,6 +28,17 @@ export async function editionsFor(file) {
   if (!existsSync(dir)) return []
   const names = readdirSync(dir).filter((f) => f.startsWith(`${slug}.`) && f.endsWith('.mjs'))
   return Promise.all(names.map(async (f) => [f.slice(slug.length + 1, -4), (await import(pathToFileURL(join(dir, f)).href)).default]))
+}
+
+/** What the app would cut when the file is loaded: its limits drop extra entries and long text without a word. */
+function cutBy(was, now, at, out) {
+  if (Array.isArray(was) && Array.isArray(now)) {
+    if (now.length < was.length) out.push(`${at}: ${was.length - now.length} of its ${was.length} entries would be dropped when it is loaded`)
+    else was.forEach((x, i) => cutBy(x, now[i], `${at}[${i}]`, out))
+  } else if (typeof was === 'string' && typeof now === 'string') {
+    if (now.trim().length < was.trim().length) out.push(`${at}: its text would be cut from ${was.trim().length} to ${now.trim().length} characters when it is loaded`)
+  } else if (was && now && typeof was === 'object' && typeof now === 'object') for (const k of Object.keys(was)) cutBy(was[k], now[k], at ? `${at}.${k}` : k, out)
+  return out
 }
 
 export function checkDoc(doc) {
@@ -55,7 +71,7 @@ export function checkDoc(doc) {
   // the same matcher the app grades with
   const metBy = criteriaMet
 
-  function checkItem(where, it, { choiceOnly = false } = {}) {
+  function checkItem(where, it, { choiceOnly = false, precheck = false } = {}) {
     if (!it) return err(where, 'missing')
     if (!has(it.prompt)) err(where, 'no prompt')
     checkFigure(where, it.figure)
@@ -63,6 +79,10 @@ export function checkDoc(doc) {
     switch (it.kind) {
       case 'choice': {
         const right = it.options.filter((o) => o.correct).length
+        if (precheck && it.options.map((o) => o.text).join() === 'True,False') {
+          if (right !== 1 || !it.options.every((o) => has(o.rationale))) err(where, 'true or false needs one right answer and the reason')
+          break
+        }
         if (it.options.length < 3 || it.options.length > 5) err(where, 'needs 3 to 5 options')
         if (right !== 1) err(where, 'needs exactly one right option')
         for (const o of it.options) {
@@ -105,11 +125,44 @@ export function checkDoc(doc) {
         if (metBy(it.starter, it.criteria).every(Boolean)) err(where, 'the starting text already meets every criterion')
         break
       }
+      case 'try': {
+        const m = it.mission
+        if (!m || !has(m.data) || !has(m.rough) || !has(m.sampleRough) || !has(m.sampleBetter)) err(where, 'try needs data, a rough prompt and both sample replies')
+        else {
+          if (m.parts.length < 3 || m.parts.length > 6) err(where, 'try needs 3 to 6 pieces')
+          if (m.looks.length < 3 || m.looks.length > 5) err(where, 'try needs 3 to 5 things to look for')
+          const q = quotesIn(m.sampleBetter, m.data)
+          if (!q.length || q.some((x) => !x.real)) err(where, 'every quote in the upgraded sample reply must be in the data')
+        }
+        break
+      }
+      case 'do': {
+        const g = it.guide
+        if (!g || !has(g.tool) || !has(g.ask) || !has(g.sample) || !g.need.length || !g.links.length) {
+          err(where, 'do needs a tool, what to have ready, links, a line for people without the tool and a closing question')
+          break
+        }
+        if (g.steps.length < 4 || g.steps.length > 8) err(where, 'do needs 4 to 8 steps')
+        if (!g.steps.some((s) => s.copy)) err(where, 'no step gives the learner anything to paste into the tool')
+        if (!g.steps.some((s) => s.pane)) err(where, 'no step shows what the tool looks like')
+        g.steps.forEach((s, i) => {
+          const at = `${where} step ${i + 1}`
+          if (!has(s.title) || !has(s.body)) err(at, 'needs a title and what to do')
+          if (words(s.body) > 75) err(at, `is ${words(s.body)} words; keep it under 75`)
+          if (s.pane) for (const t of paneIssues(s.pane)) err(at, t)
+        })
+        if (!g.accept.length || !g.accept.every((a) => judge(a, g).right)) err(where, 'needs answers that count as right')
+        if (!g.near.length) err(where, 'needs at least one near miss, with what it means')
+        for (const n of g.near) for (const a of n.any) if (judge(a, g).right || judge(a, g).say !== n.say) err(where, `the near miss "${a}" is not told apart`)
+        break
+      }
       default:
         err(where, `unknown kind "${it.kind}"`)
     }
     if (it.kind !== 'choice' && !has(it.explain)) err(where, 'hands-on tasks need an explanation (explain)')
   }
+
+  for (const t of cutBy(doc, cleanModuleDoc(doc), '', [])) errors.push(t)
 
   // basics
   for (const k of ['title', 'summary']) if (!has(doc[k])) err('basics', `no ${k}`)
@@ -157,21 +210,34 @@ export function checkDoc(doc) {
   if (!has(W.problem) || !has(W.takeaway) || !has(W.yourTurn)) err('worked', 'needs problem, takeaway and yourTurn')
   if (W.steps.length < 4 || W.steps.length > 6) err('worked', 'needs 4 to 6 steps')
   if (W.steps.filter((s) => s.think).length < 2) err('worked', 'at least two steps need a think question')
-  if (W.steps.filter((s) => s.figure).length < 3) err('worked', 'at least three steps need a figure')
+  if (W.steps.filter((s) => s.figure || s.scene).length < 3) err('worked', 'at least three steps need a figure or a scene')
   W.steps.forEach((s, i) => {
     const w = `worked step ${i + 1}`
     if (!has(s.title) || !has(s.body)) err(w, 'needs title and body')
     if (words(s.say) < 12) err(w, 'say (the narration) should be 12 to 90 words')
     checkFigure(w, s.figure)
+    if (s.scene) {
+      const c = s.scene
+      if (!has(c.lead) || !has(c.punch) || !c.parts.length || !has(c.reply)) err(w, 'its scene needs two headline lines, a prompt and a reply')
+      if (words(`${c.lead} ${c.punch}`) > 10) err(w, 'the scene headline should be 10 words or fewer')
+      if (words(c.reply) > 60) err(w, `the scene reply is ${words(c.reply)} words; keep it under 60`)
+      for (const p of c.panes) {
+        for (const t of paneIssues(p)) err(w, t)
+        if (words(paneText(p)) > 75) err(w, `the panel "${p.title}" is ${words(paneText(p))} words; keep it under 75`)
+      }
+    }
     if (s.think) checkItem(w + ' think', s.think, { choiceOnly: true })
   })
 
   // practice
   const kinds = new Set(doc.practice.map((p) => p.kind))
-  if (doc.practice.length < 5 || doc.practice.length > 7) err('practice', 'needs 5 to 7 tasks')
-  if (kinds.size < 4) err('practice', `uses ${kinds.size} kinds of task; use at least 4 different kinds`)
   if (!kinds.has('write')) err('practice', 'needs a write task')
-  if (!kinds.has('sort')) err('practice', 'needs a sort task')
+  // a task done in a real AI tool takes the place of a set of short ones
+  if (!kinds.has('try') && !kinds.has('do')) {
+    if (doc.practice.length < 5 || doc.practice.length > 7) err('practice', 'needs 5 to 7 tasks')
+    if (kinds.size < 4) err('practice', `uses ${kinds.size} kinds of task; use at least 4 different kinds`)
+    if (!kinds.has('sort')) err('practice', 'needs a sort task')
+  } else if (doc.practice.length < 2) err('practice', 'needs at least one more task next to the one done in a real AI tool')
   doc.practice.forEach((p, i) => {
     checkItem(`practice ${i + 1}`, p)
     if (p.hints.length < 2) err(`practice ${i + 1}`, 'needs two hints, gentlest first')
@@ -204,7 +270,12 @@ export function checkDoc(doc) {
       else checkItem(`lesson ${i + 1} second question`, v.again, { choiceOnly: true })
     })
   }
-  doc.precheck.forEach((x, i) => checkItem(`precheck ${i + 1}`, x, { choiceOnly: true }))
+  doc.precheck.forEach((x, i) => {
+    if (!PROBE_KINDS.includes(x.kind)) err(`precheck ${i + 1}`, `cannot be asked in a pre-check: ${x.kind}`)
+    if (x.kind !== 'choice' && !has(x.explain)) err(`precheck ${i + 1}`, 'needs explain: every answer is explained at once')
+    checkItem(`precheck ${i + 1}`, x, { precheck: true })
+  })
+  if (plan && new Set(doc.precheck.map((x) => x.kind)).size < 2) warn('precheck', 'only one kind of question; mix in sorting, ordering, gaps or spotting a line')
 
   // cheat sheet, overview, sources
   if (doc.cheatSheet.length < 6 || doc.cheatSheet.length > 9) err('cheatSheet', 'needs 6 to 9 points')

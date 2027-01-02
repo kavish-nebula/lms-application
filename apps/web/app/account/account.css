@@ -1,0 +1,49 @@
+/* ───────────── My account ─────────────
+   Built from the app's own tokens (globals.css), like the sign-in page. */
+
+.ac-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 28px; }
+.ac-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--font-ubuntu), sans-serif; font-size: 17px; color: var(--word); border-radius: 12px; padding: 4px 6px 4px 2px; }
+.ac-brand .logo { width: 30px; }
+.ac-actions { display: flex; align-items: center; gap: 10px; }
+
+main.ac-main { display: flex; flex-direction: column; gap: 18px; width: min(680px, 100%); margin: 0 auto; padding: 12px 24px 64px; }
+.ac-main h1 { font-weight: 500; font-size: clamp(28px, 4vw, 38px); letter-spacing: -.02em; line-height: 1.15; }
+.ac-lead { color: var(--ink-2); font-size: 16px; line-height: 1.5; margin: -8px 0 6px; }
+.ac-main h2 { font-weight: 500; font-size: 19px; letter-spacing: -.01em; }
+.ac-card { display: flex; flex-direction: column; gap: 16px; }
+.ac-card > p, .ac-hint { color: var(--ink-2); font-size: 14.5px; line-height: 1.5; }
+
+.ac-row { display: flex; align-items: flex-end; gap: 12px; }
+.ac-field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.ac-field label { font-size: 14px; font-weight: 500; }
+.ac-field input { width: 100%; height: 48px; padding: 0 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; outline: none; transition: border-color .2s, box-shadow .2s, background-color .5s; }
+.ac-field input:hover { border-color: color-mix(in srgb, var(--primary) 40%, var(--line)); }
+.ac-field input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent); }
+.ac-field input.code { letter-spacing: .3em; font-variant-numeric: tabular-nums; }
+.ac-row .btn { flex: none; padding: 0 22px; }
+
+.ac-shown { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ac-shown > div { min-width: 0; }
+.ac-shown b { display: block; font-weight: 500; font-size: 16.5px; overflow-wrap: anywhere; }
+.ac-shown span { font-size: 13.5px; color: var(--muted); }
+.ac-shown .link, .ac-row .ac-cancel { flex: none; min-height: 40px; color: var(--primary); text-decoration-color: currentColor; }
+.ac-row .ac-cancel { min-height: 48px; }
+
+.ac-said { font-size: 14px; line-height: 1.45; color: var(--ink-2); }
+.ac-said.bad { color: var(--accent-text); }
+.ac-said:empty { display: none; }
+
+.ac-devices { list-style: none; display: flex; flex-direction: column; }
+.ac-devices li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.ac-devices li:first-child { border-top: 0; padding-top: 0; }
+.ac-devices b { display: block; font-weight: 500; font-size: 15.5px; }
+.ac-devices span { font-size: 13.5px; color: var(--muted); }
+.ac-devices .link { flex: none; min-height: 40px; color: var(--primary); text-decoration-color: currentColor; }
+.ac-main > a.btn, .ac-main .btn.ghost { align-self: flex-start; padding: 0 22px; text-decoration: none; }
+
+@media (max-width: 520px) {
+  .ac-top { padding: 14px 16px; }
+  main.ac-main { padding: 8px 14px 40px; }
+  .ac-row { flex-direction: column; align-items: stretch; }
+  .ac-row .btn { justify-content: center; }
+}

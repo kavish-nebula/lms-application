@@ -5,27 +5,33 @@
 //   node scripts/slides/build.mjs prompt-engineering    only this module (and the list)
 //
 // Reads each module (scripts/content/ai) and its slide plan (scripts/slides/decks), makes sure every
-// part has a recording, works out when each sentence is spoken, and writes public/slides. A page holds
+// part has a recording, works out when each sentence is spoken, and writes apps/web/public/slides. A page holds
 // its own styles and code; recordings and fonts come from public/media/narration and public/slides/fonts,
 // so it needs no internet. A module's versions for a field of work (scripts/content/ai/editions) get decks of
 // their own when there is a plan for them, such as decks/prompt-engineering.health.mjs: same slides and design,
 // the field's own words, pictures and recordings. Opened with ?embed, a deck is a part of a course page: no links to other decks,
 // and it tells the page about answers and sound (see deck.js). ?theme=dark gives it the app's dark colours.
+//
+// A deck can also be a film, where the voice moves every picture: when decks/<module>/<page>.mjs exists, such as
+// decks/prompt-engineering/lesson-1.mjs, the page is built from it with the nebula-narrated-slides skill, at the
+// same address and with the same recordings. A field's page has its own file, such as lesson-1-health.mjs.
 // Slide format: the fixed 1920 x 1080 stage of the frontend-slides skill (MIT, zarazhangrui).
 
 import '../ts.mjs'
 import { spawnSync, execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { editionsFor } from '../content/check.mjs'
 import { bindEdition } from '../content/helpers.mjs'
 import { narrate } from '../narrate.mjs'
+import { build } from '../../.claude/skills/nebula-narrated-slides/scripts/build.mjs'
 
 const HERE = import.meta.dirname
-const PUBLIC = resolve(HERE, '../../public')
-const { parseFigure } = await import('../../lib/library/figure.ts')
-const { mergeEdition } = await import('../../lib/library/editions.ts')
-const { SECTORS, SECTOR_LABEL } = await import('../../lib/library/sectors.ts')
+const PUBLIC = resolve(HERE, '../../apps/web/public')
+const { parseFigure } = await import('@knowlab/shared/figure')
+const { mergeEdition } = await import('@knowlab/shared/editions')
+const { SECTORS, SECTOR_LABEL } = await import('@knowlab/shared/sectors')
 
 const course = (await import('./course.mjs')).default
 const only = process.argv.slice(2)
@@ -90,7 +96,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 // the app's own line icons, read from its source so the two never drift apart
 const ICONS = (() => {
-  const src = readFileSync(resolve(HERE, '../../components/module/icons.tsx'), 'utf8')
+  const src = readFileSync(resolve(HERE, '../../apps/web/components/module/icons.tsx'), 'utf8')
   const pts = []
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2
@@ -382,7 +388,6 @@ ${MADE}
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(deck.label)}: ${esc(deck.title)} · ${esc(plan.title)}${esc(about)} · Nebula KnowLab</title>
-<link rel="icon" href="../../logo.png">
 <script>if (new URLSearchParams(location.search).get('theme') === 'dark') document.documentElement.dataset.theme = 'dark'</script>
 <style>
 ${css}</style>
@@ -391,7 +396,6 @@ ${css}</style>
 <main class="deck" aria-label="${esc(deck.title)} slides"><div class="sky" aria-hidden="true"></div><div class="stage" id="stage">
 <section class="slide cover active" aria-label="Start">${cover}</section>
 ${slides.map((s, i) => `<section class="slide ${s.cls ?? ''}" data-i="${i + 1}" aria-label="${esc(s.title)}">${s.html}</section>`).join('\n')}
-<img class="logo" src="../../logo.png" alt="Nebula KnowLab">
 <p class="cap" id="cap" hidden></p>
 </div></main>
 <nav class="ctl" aria-label="Player">
@@ -468,14 +472,19 @@ for (const [i, general] of all.entries()) {
   mkdirSync(dir, { recursive: true })
   for (const m of [general, ...general.fields]) {
     asked = i // each module starts the round somewhere else
-    m.decks.forEach((deck, k) => {
+    for (const [k, deck] of m.decks.entries()) {
       const after = m.decks[k + 1]
       const mod = all[i + 1]
       // stay in the learner's field when the next module has it
       const hook = [mod, ...(mod?.fields ?? [])].find((x) => x?.decks[0].file === m.decks[0].file) ? m.decks[0].file : 'hook.html'
       const next = after ? { href: after.file, text: `Next: ${after.label}` } : mod ? { href: `../${mod.name}/${hook}`, text: `Next module: ${mod.plan.title}` } : null
-      writeFileSync(join(dir, deck.file), deckHtml(m, deck, next))
-    })
+      const film = join(HERE, 'decks', m.name, deck.file.replace('.html', '.mjs'))
+      if (existsSync(film)) {
+        const { audio } = await build({ ...(await import(pathToFileURL(film).href)).default, next }, { out: join(dir, deck.file), turn: i + k })
+        // the course finds slides by their recordings, so a film must use exactly the lesson's
+        if (audio.join() !== deck.parts.map((p) => p.src.audio).join()) throw new Error(`${film} does not use the recordings of ${deck.label}`)
+      } else writeFileSync(join(dir, deck.file), deckHtml(m, deck, next))
+    }
     console.log(`${m.name}${m.field ? ` (${m.field})` : ''}: ${m.decks.map((d) => `${d.file} ${d.parts.length} slides ${Math.round(d.seconds)} s`).join(' | ')}`)
   }
 }
@@ -488,4 +497,4 @@ const sets = all
 // two sets for the same recordings could show a learner another field's slides
 const same = sets.find((a, i) => sets.findIndex((b) => b.story === a.story && b.audio.join() === a.audio.join()) !== i)
 if (same) throw new Error(`${same.page} has the same recordings as another set of slides`)
-writeFileSync(resolve(HERE, '../../lib/library/slides.json'), `${JSON.stringify(sets, null, 2)}\n`)
+writeFileSync(resolve(HERE, '../../apps/web/lib/library/slides.json'), `${JSON.stringify(sets, null, 2)}\n`)

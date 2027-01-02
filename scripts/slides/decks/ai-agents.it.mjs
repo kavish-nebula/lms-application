@@ -11,7 +11,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Before lunch, you hand over the failing tests',
-        say: `The release goes out at five o'clock today, and the checkout tests are red. Until they pass, you cannot tell whether customers will pay the right price. You have a lot to do, so before lunch you hand the job to a coding agent. An agent does not only answer questions. It can open your files, change them and run commands.`,
+        say: "The release goes out at five o'clock today, and the checkout tests are failing. Until they pass, you do not know if customers will pay the right price. You have a lot to do, so before lunch you give the job to a coding agent. An agent does not only answer questions. It can open your files, change them and run commands by itself.",
         nodes: [0, 1, 2],
         notes: [0, 1, 4],
         figure: {
@@ -25,7 +25,7 @@ const deck = {
       {
         kick: "The problem",
         title: "It will do whatever your words allow",
-        say: "But an agent does whatever its instructions allow. It needs to read the code and the tests. It could also edit any file, change how discounts are rounded, or delete a test. And you will be in a meeting, so nobody is watching. Your lead will ask you whether the release is safe.",
+        say: 'But the agent can do anything that you do not forbid. It needs to read the code and the tests. It could also edit any file, change how discounts are rounded, or delete a test. And you will be in a meeting, so nobody is watching. Your lead will ask you if the release is safe.',
         notes: [1, 2.6, 3],
         figure: 'module',
       },

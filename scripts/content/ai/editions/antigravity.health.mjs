@@ -1,30 +1,31 @@
-import { edition, step, wstep, q, spot, sort, write, fig, answer } from '../../helpers.mjs'
+import { edition, step, q, write, fig, answer } from '../../helpers.mjs'
 import { hookFor } from '../hooks.mjs'
+import { taskFor, workedFor } from '../scenes/antigravity.mjs'
 
 /* ───────── Google Antigravity, set in healthcare ─────────
    Laid over ../antigravity.mjs. Same steps, same kinds of task, right answer in the same place.
-   What is being built is a clinic's staff pages: shift swaps above all, with rooms, stock and
-   training records in the practice. None of them holds anything about a patient, no agent takes
+   What is being built is a clinic's staff pages: shift swaps above all, then
+   rooms in the writing task. None of them holds anything about a patient, no agent takes
    a clinical decision or fills a shift, and every "clinic rule" is that clinic's own. */
 
 /* ───────── Lesson 1 ───────── */
 
 const l1 = {
-  transcript: `Most people met AI help with software in small doses: autocomplete that finishes a line of code, then a chat assistant whose answers they paste in. An agent goes further. You give it a goal, and it reads the code, makes a plan, edits files, runs commands and checks the result. That is what agent-first means: the tool is built around agents doing whole tasks, while you direct and review.
+  transcript: `At first, AI helped with software in small ways. Autocomplete finished the line of code you were typing. Then came the chat assistant: you asked a question and pasted the answer into your work. An agent does more. You give it a goal. It reads the code, makes a plan, edits files, runs commands and checks the result. This is what agent-first means. The agent does the whole task, while you guide and check.
 
-Google released Antigravity in November 2025 with two faces. The editor view was a familiar code editor with an agent beside you. The manager surface was a separate space for starting and watching several agents at once. That manager has grown into the Antigravity App, a desktop command centre. The editor lives on as the Antigravity IDE and as extensions for other editors, and there is also a command-line client and a web version. All of them share one agent core.
+Google released Antigravity in November 2025. It had two parts. One was a code editor, the program people write software in, with an agent beside you. The other was the manager surface, a separate screen for starting and watching several agents. That screen is now the Antigravity App. The editor is now the Antigravity IDE, with extensions for other editors. There is also a command-line client, for people who type commands, and a web version. All of them use the same agent.
 
-You hand work over inside a project, which says which folders the agent may touch and with what permissions. For a clinic's staff page, that means the folder that holds the page and nothing else. You type the goal, what must not change and how you will check the result. The agent usually reads first, then drafts a plan and waits for your approval on anything substantial.
+You give the agent its work inside a project. The project says which folders the agent may use and what it may do there. For a clinic's staff page, that means only the folder that holds the page. Then you write a brief, a short message that explains the job. Say the goal, what must not change and how you will check the result. The agent usually reads first. For bigger changes, it writes a plan and waits for your approval.
 
-Running several agents in one folder invites collisions, because they edit the same files. New worktree mode uses Git, the tool most teams use to keep every version of their files. It gives each agent a separate copy of the project on its own branch, a line of work that touches nobody else's until you merge it. Local mode suits a single small task.
+If several agents work in one folder, they may change the same file and spoil each other's work. New worktree mode prevents this. It uses Git, the tool most teams use to keep every version of their files. Each agent gets its own copy of the project on its own branch. A branch is a separate version of the project. To merge a branch means to add its changes to the main version. For one small task, use local mode: the agent works in your own folder.
 
-Finally, you choose a model per conversation. Gemini models are the default, and some plans also offer Claude models from Anthropic. On some plans, the Orchestrator option pairs a planner model with an executor model.`,
+You also choose an AI model, the program that reads your words and writes the answer. Gemini models are the normal choice, and some plans also offer Claude models from Anthropic. On some plans there is an Orchestrator option. A planner model plans the work, and an executor model does it.`,
   steps: [
     null,
     null,
     step(
-      'You hand work over inside a project: you add folders, then type the goal, what must not change and how you will check it. The agent reads and plans before it edits.',
-      `Picture the page where clinic staff offer a shift they cannot work and somebody else picks it up. The project tells the agent which folder holds that page and what it may do there. Then you brief it as you would a colleague on their first day. The goal, what to leave alone, and how you will know it worked. Notice what the agent does first. It reads before it writes, then drafts a plan and waits. That pause is your first and cheapest chance to change its mind.`,
+      'You give the agent its work inside a project. First you add folders. Then you write the goal, what must not change and how you will check it.',
+      'Imagine the page where clinic staff offer a shift they cannot work, and somebody else takes it. The project tells the agent which folder holds that page, and what it may do there. Then you write a brief, a short message that explains the job. You say the goal, what must not change, and how you will check it. Now look at what the agent does first. It reads the files, writes a plan and waits. This is the easiest moment to change something, because nothing has been built yet.',
       {
         figure: fig(
           'window',
@@ -40,40 +41,40 @@ I have drafted a plan. Please review it before I change
 any files.
 ? Implementation plan ready: Proceed, or add comments {3}`,
           [
-            'Plain language: the goal, a limit, a check, and a request to see the plan.',
-            'Before editing, the agent reads the code and writes its plan down.',
-            'Nothing changes in your files until you approve the plan.',
+            'The message uses plain words: the goal, a limit, a check, and a request to see the plan.',
+            'The agent reads the code and writes its plan before it edits anything.',
+            'Your files do not change until you approve the plan.',
           ],
         ),
       },
     ),
     step(
-      'Now imagine three agents at once, all pointed at the same folder: one enlarges the buttons, one renames the shared shifts file, one updates the calendar add-on.',
-      `This is where the manager surface gets tempting. Three conversations, three agents, three small jobs on the staff pages moving while you are on the ward or in a meeting. Before the next step, think about what could go wrong when all three share one working folder on your computer. Make a real guess, then we will check it together.`,
+      'Now imagine three agents working in the same folder at the same time. One makes the buttons larger. One renames the shifts file. One updates the calendar package, which is ready-made code written by somebody else.',
+      'The App makes it easy to start many agents. Three agents can do three small jobs on the staff pages while you are on the ward. But what could go wrong if all three work in one folder on your computer? Choose an answer, and then we will look at it together.',
       {
         predict: q(
-          'All three agents work directly in the same folder. What is the most likely problem?',
-          ['Their edits can collide, because they change the same files at once', 'Shared files are the weak point: one agent renaming the shifts file can break something another agent is halfway through editing.'],
+          'All three agents work in the same folder. What is the most likely problem?',
+          ['They may spoil each other’s work, because they change the same files', 'For example, one agent renames the shifts file while another agent is still editing it. Then the second agent’s work can break.'],
           [
-            ['The App refuses to run more than one conversation at a time', 'Running several conversations is the whole point of the manager surface. The risk lies elsewhere.'],
-            ['Each agent quietly drops to a slower model to share the load', 'The model is chosen per conversation. It does not change because other agents are running.'],
-            ['Nothing, because agents always wait for each other before saving', 'Do not count on that. The documented way to keep parallel agents apart is to give each its own copy.'],
+            ['The App does not allow more than one conversation at a time', 'The App was made for running several conversations. That is not the problem here.'],
+            ['Each agent changes to a slower model, so that they share the work', 'You choose the model for each conversation. It does not change because other agents are running.'],
+            ['There is no problem, because agents always wait for each other', 'You cannot be sure that they wait. Antigravity’s guide says to give each agent its own copy.'],
           ],
         ),
       },
     ),
     step(
-      'Give parallel agents their own space. New worktree mode puts each agent in a separate Git worktree, so their changes meet only when you merge them.',
-      `Git is the tool most teams use to keep every version of a project's files. A branch is a separate line of work, and merging brings it back into the main one. A worktree is a second copy of the project, on its own branch, in its own folder. Start a conversation in new worktree mode and the agent works there. Three agents become three tidy branches you review one at a time. Local mode is still right for a single small task.`,
+      'Give each agent its own copy of the project. New worktree mode does this. The changes come together only when you merge them.',
+      'Git is the tool most teams use to keep every version of their files. A branch is a separate version of the project, and merging adds its changes to the main version. A worktree is a second copy of the project, in its own folder and on its own branch. In new worktree mode, the agent works in that copy. Three agents then give you three branches, and you check them one at a time. For one small task, local mode is fine: the agent works in your own folder.',
       {
         figure: fig(
           'iso',
           'blocks',
-          'Parallel agents, separate worktrees',
+          'Three agents, three separate copies',
           `Main folder | your copy | folder | slate @1,0 {1}
 Agent A | larger buttons | agent | teal @0,2
 Agent B | renames shifts file | agent | plum @1,2
-Agent C | calendar add-on | agent | sand @2,2
+Agent C | calendar package | agent | sand @2,2
 Review | merge one by one | check | green @3,1 {2}
 Main folder -> Agent A : worktree
 Main folder -> Agent B : worktree
@@ -81,28 +82,28 @@ Main folder -> Agent C : worktree
 Agent A -> Review : branch
 Agent B -> Review : branch
 Agent C -> Review : branch`,
-          ['Each agent gets its own copy, so nobody edits your working files.', 'The work comes back as separate branches, and you decide what is merged.'],
+          ['Each agent has its own copy, so no agent edits the files in your folder.', 'Each agent’s work comes back as a separate branch. You decide what to merge.'],
         ),
       },
     ),
     null,
   ],
   check: q(
-    'The swap page is slow to open. You want two agents to try different fixes, side by side, and keep only the better one. Which setup fits?',
-    ['Two conversations in new worktree mode, then compare the two branches', 'Each attempt lives on its own branch in its own copy, so you can compare them and merge only the winner.'],
+    'The swap page opens slowly. You want two agents to try two different fixes, and you will keep only the better one. What do you set up?',
+    ['Two conversations in new worktree mode, then compare the two branches', 'Each fix is in its own copy, on its own branch. You can compare them and merge only the better one.'],
     [
-      ['Two conversations in local mode, both working in your main folder', 'Both agents would edit the same files, and the two fixes would tangle together.'],
-      ['One conversation, asking the agent to try both fixes one after another', 'Possible, but the second attempt starts on top of the first, so you lose a clean comparison.'],
-      ['The editor panel only, since only the editor can run two agents', 'Running and watching several agents is what the App, the manager surface, is for.'],
+      ['Two conversations in local mode, both working in your own folder', 'Both agents would edit the same files. The two fixes would get mixed together.'],
+      ['One conversation, where the agent tries one fix and then the other', 'This is possible. But the second fix would be built on top of the first, so you could not compare them fairly.'],
+      ['The editor only, because only the editor can run two agents', 'That is not true. The App is the place to run and watch several agents.'],
     ],
   ),
   again: q(
-    'This afternoon three agents will work on the swap page, the room page and a menu both pages share. What keeps them from spoiling each other\u2019s work?',
-    ['Each one works in its own worktree, and you merge one by one', 'Separate copies cannot collide. The changes meet only when you bring them together, one at a time.'],
+    'This afternoon three agents will work on the swap page, the room page and a menu that both pages use. How do you stop them from spoiling each other’s work?',
+    ['Give each one its own worktree, and merge the work one by one', 'Agents in separate copies cannot spoil each other’s files. The changes come together only when you merge them.'],
     [
-      ['Each one is told in its message to be careful around the others', 'An agent cannot be careful about edits it does not know about. Separate copies remove the problem.'],
-      ['Each one uses a different model, so their edits do not overlap', 'The model has nothing to do with which files are edited.'],
-      ['Each one starts ten minutes after the last, in the same folder', 'They would still be editing the same files at the same time for most of the afternoon.'],
+      ['Tell each one in its message to be careful with the others’ work', 'An agent does not know what the others are editing, so it cannot be careful. Separate copies solve the problem.'],
+      ['Give each one a different model, so that they edit different files', 'The model does not decide which files an agent edits.'],
+      ['Start each one ten minutes after the last one, in the same folder', 'They would still edit the same files at the same time for most of the afternoon.'],
     ],
   ),
 }
@@ -128,25 +129,25 @@ Let the rota coordinator see open shifts between two dates.
 - Open /swaps, pick 3 to 9 March, check the count.`
 
 const l2 = {
-  transcript: `An agent can work for twenty minutes and run dozens of commands. Reading that log is not a good use of your time. Antigravity's answer is artifacts: structured pieces of work the agent leaves for you to review at milestones. They include a task list, an implementation plan, code diffs (the exact lines added and removed), screenshots, browser recordings and a final walkthrough. Google's launch post summed it up as verify with artifacts, not logs.
+  transcript: `An agent can work for twenty minutes and run dozens of commands. Every step goes into a log, a long record that takes too much time to read. So Antigravity gives you artifacts. An artifact is a document the agent makes so that you can check its work. There is a task list, an implementation plan, screenshots, browser recordings and a final report called the walkthrough. There are also code diffs, lists of the exact lines that were added and removed. Google's advice at the launch was to check the work with artifacts, not logs.
 
-The implementation plan comes before any edit. It states the goal, the proposed changes file by file, and how the agent will verify them. Read it like a colleague's proposal: is the goal right, are the changes in sensible places, and is there a real check? Watch for things you did not ask for, such as a new package (an add-on written by somebody else), a change to something other pages share, or a check that would be switched off or loosened. On a staff page, look twice at anything that touches who approves what.
+The implementation plan comes before any edit. It gives the goal, the changes in each file, and how the agent will check them. Read it as you would read a colleague's suggestion. Is the goal right? Are the changes in the right files? Is there a real check? Look for things you did not ask for. One example is a new package, ready-made code written by somebody else. Another is a change to data that other pages also use. A third is a test that is switched off or made easier to pass. On a staff page, look twice at any change to who approves what.
 
-To steer, select a passage in the plan and add a comment. Comments travel with your next message, and you can then click Proceed or reply. The agent folds them in before it touches files, often by revising the plan. This is the cheapest moment to change direction.
+To change the plan, select a line and add a comment. Your comments go with your next message. Then click Proceed or write a reply. The agent uses your comments before it changes any file, and it often writes a new version of the plan. This is the easiest moment to change something, because nothing has been built yet.
 
-When the work is finished, the walkthrough reports it: a summary, the changes by file, what was tested, and the exact commands with their results. For anything people see, it can include screenshots and recordings. The walkthrough does not block anything. It is evidence, and if a claim looks unproven you comment on it and ask for proof.
+When the work is finished, you get the walkthrough. It has a summary, the changes in each file, what was tested, and the exact commands with their results. For a page, it can include screenshots and recordings. The walkthrough does not stop the work or wait for you. It is there to show proof. If something has no proof, comment on that line and ask for it.
 
-Finally, match the gate to the risk. The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent pauses for review, and whenever it writes an implementation plan, including with the plan command, it waits for your approval before editing. Small, reversible edits can go straight through. Anything that decides who is on shift deserves a plan first.`,
+Finally, ask for a plan when the risk is high. The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent stops for you. When the agent writes an implementation plan, for example after the plan command, it waits for your approval. A small change that is easy to undo does not need a plan. A change that decides who is on shift needs one first.`,
   steps: [
     null,
     step(
-      'An implementation plan is a Markdown file, which is plain text with simple headings: the goal, the proposed changes by file, and how the agent will check them.',
-      `Read a plan the way you would read a colleague's proposal. Is the goal what you asked for? Is there a real check you could repeat yourself, and is no existing check switched off or loosened? Two lines here deserve a second look. One squeezes every swap into open or closed. So where does a swap go that is still waiting for approval? The other adds a package, an add-on written by somebody else. Neither was in your request.`,
+      'An implementation plan is a short text file. It gives the goal, the changes in each file, and how the agent will check them.',
+      "Read the plan as you would read a colleague's suggestion. Is the goal the same as what you asked for? Is there a real check that you could repeat, and are the old checks still as strict as before? Now look closely at two lines. One line gives every swap one of two labels, open or closed. So what happens to a swap that is still waiting for approval? The other line adds a package, ready-made code written by somebody else. You did not ask for either of these changes.",
       { code: PLAN, labelA: 'implementation_plan.md' },
     ),
     step(
-      'To steer, highlight a passage in the plan and add a comment. Comments attach to your next message; then you click Proceed or reply.',
-      `Commenting on a plan feels like marking up a draft rota. You select the line that worries you, write what you want instead, and move on. The first comment matters most. At this clinic, a swap counts only when the nurse in charge has approved it. If a swap that is still waiting shows as closed, everybody believes the shift is covered. No file has been changed yet, so putting that right costs seconds.`,
+      'To change the plan, select a line and add a comment. The comments go with your next message. Then click Proceed or write a reply.',
+      'This is like writing notes on a draft rota. You select the line that worries you, write what you want instead, and go to the next line. The first comment is the most important one. At this clinic, a swap counts only when the nurse in charge has approved it. If a waiting swap is shown as closed, everybody thinks that the shift is covered. No file has changed yet, so a correction takes only seconds now.',
       {
         figure: fig(
           'window',
@@ -162,17 +163,17 @@ Add the dayjs package to read dates. {2}
 # Comment: use our own date helper, lib/dates.ts, instead.
 ? 2 comments attached: Proceed {3}`,
           [
-            'A swap nobody has approved yet would look settled.',
-            'An add-on nobody asked for, when the project already has a file that handles dates.',
-            'Your comments ride along with your next message to the agent.',
+            'A swap that nobody has approved yet would look finished.',
+            'Nobody asked for this package. The project already has a file that handles dates.',
+            'Your comments go to the agent with your next message.',
           ],
         ),
       },
     ),
     null,
     step(
-      'The agent revises the plan: "waiting for approval" stays, and dates use the existing helper. Then it asks again or starts building.',
-      `Here is the revised plan. Lines with a minus are gone and lines with a plus are new. A swap that is waiting still shows as waiting, so the rota page, and the people who read it, are not misled. The new add-on has gone, replaced by the date helper the project already trusts. After a revision like this the agent may ask you to look again, or begin building if the change is small. One minute of review saved a very awkward weekend.`,
+      'The agent changes its plan. The label "waiting for approval" stays. For dates, it will use the project’s own date helper, a file that already handles dates.',
+      "Here is the new version of the plan. A line with a minus is gone, and a line with a plus is new. A waiting swap is still shown as waiting, so staff can trust the rota page. The new package is gone, and the agent will use the project's own date helper instead. Now the agent may ask you to look again, or it may start building if the change is small. One minute of reading has saved you a big problem at the weekend.",
       {
         figure: fig(
           'window',
@@ -187,13 +188,13 @@ Add two date boxes above the list.
 - Add the dayjs package to read dates.
 + Read dates with our own helper, lib/dates.ts. {2}
 = Plan updated from 2 comments`,
-          ['A swap still counts only once somebody has approved it.', 'No new add-on: the agent reuses a file the project already has.'],
+          ['A swap still counts only when somebody has approved it.', 'There is no new package. The agent uses a file the project already has.'],
         ),
       },
     ),
     step(
-      'When the work is done, the walkthrough reports it: a summary, the changes by file, what was tested, and the exact commands and results, with screenshots of anything people see.',
-      `The walkthrough is the agent's handover, and you already know what a good handover sounds like: what was done, what was found, what is still open. Read the summary first. Then go straight to what was tested. Here a command called npm test ran the project's tests, small automatic checks on the code, and you can see what came back. For a page, look at the screenshots. A walkthrough blocks nothing. If a claim looks unproven, comment on that line and ask for proof.`,
+      'When the work is finished, you get the walkthrough. It has a summary, the changes in each file, what was tested, and the commands with their results. For a page, it also has screenshots.',
+      "The walkthrough is the agent's final report, and it works like a handover on the ward. Read the summary first, to see what was done and what is still open. Then go to the part that says what was tested. Here the command npm test ran the project's tests, small automatic checks, and you can see the result. For a page, look at the screenshots. The walkthrough does not stop the work or wait for you. If something has no proof, comment on that line and ask for it.",
       {
         figure: fig(
           'window',
@@ -209,20 +210,20 @@ $ npm test
 = 10 passed, 0 failed {1}
 Browser: picked 3 to 9 March on /swaps {2}
 [Screenshot: list shows 6 open shifts] {3}`,
-          ['Exact commands and their output, not just the words tests pass.', 'A check of the real page in a browser, done by the agent.', 'Something you can look at yourself in seconds.'],
+          ['You see the exact command and its result, not only the words “tests pass”.', 'The agent also checked the real page in a browser.', 'You can look at this picture yourself in a few seconds.'],
         ),
       },
     ),
     step(
-      'Match the gate to the risk. Ask for a plan on anything that decides who works when; let small, reversible edits go straight through.',
-      `Planning is not free. For a typo on a button, a plan and a review are pure overhead. For a change to who can approve a swap, skipping the plan is reckless. The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent pauses for review. Whenever it writes an implementation plan, including with the plan slash command, it waits for your approval before editing. The harder a mistake is to undo, the earlier you want to see the plan.`,
+      'Ask for a plan first when the change decides who works when. A small change that is easy to undo does not need one.',
+      'A plan takes time to write and to read. For a spelling mistake on a button, you do not need one. But if the agent changes who can approve a swap, it is dangerous to skip the plan. The Plan Review Policy setting, Always Ask or Always Proceed, decides how often the agent stops for you. When the agent writes an implementation plan, for example after the plan command, it waits for your approval. The harder a mistake is to undo, the earlier you want to see the plan.',
       {
         figure: fig(
           'compare',
           'cards',
           'When to ask for a plan',
-          `Go straight through {1}
-Fix the typo on the Offer shift button.
+          `No plan needed {1}
+Correct the spelling on the Offer shift button.
 Make the page heading larger.
 = Quick to check, easy to undo
 = A look at the diff is enough
@@ -230,29 +231,29 @@ Make the page heading larger.
 Plan first {2}
 Change who can approve a swap.
 Change data that the rota page reads.
-= Mistakes caught before any edit
-! Costs a few minutes of review`,
-          ['Small, reversible changes: a quick look at the changed lines is enough.', 'Anything the rota depends on: review the plan before any file changes.'],
+= Mistakes found before any edit
+! Takes a few minutes to read`,
+          ['For a small change that is easy to undo, a quick look at the changed lines is enough.', 'If the rota depends on it, read the plan before any file changes.'],
         ),
       },
     ),
   ],
   check: q(
-    'A walkthrough for a change to the swap page says "All tests pass" but shows no commands, no output and no screenshots. What do you do?',
-    ['Comment on that section and ask for the checks and their evidence', 'The walkthrough is the right place to ask for proof. A comment asks for exactly the evidence that is missing.'],
+    'A walkthrough for a change to the swap page says "All tests pass". It shows no commands, no results and no screenshots. What do you do?',
+    ['Comment on that part and ask for the checks and their results', 'A comment asks for exactly the proof that is missing.'],
     [
-      ['Accept it, since the walkthrough is the agent\u2019s official report', 'A report without evidence is a claim. The point of the walkthrough is the proof inside it.'],
-      ['Throw the work away and start again in a new conversation', 'Too drastic. The work may be fine; you only lack the evidence to know.'],
-      ['Read every changed line to rebuild the missing evidence yourself', 'Slow, and reading code still will not show you how the page looks to staff.'],
+      ['Accept it, because the walkthrough is the agent’s official report', 'Without proof, the report only tells you what the agent says. The proof is the reason to read it.'],
+      ['Throw the work away and start again in a new conversation', 'That goes too far. The work may be fine. Only the proof is missing.'],
+      ['Read every changed line and look for the proof yourself', 'That is slow. And the code will not show you how the page looks to staff.'],
     ],
   ),
   again: q(
-    'A walkthrough says "Staff can offer a shift from a phone". The only screenshot shows the page at the full width of a laptop. What is your next move?',
-    ['Comment and ask to see a shift offered at phone width', 'The picture does not show what the sentence claims. Ask for the evidence that would.'],
+    'A walkthrough says "Staff can offer a shift from a phone". But the only screenshot shows the page on a wide laptop screen. What do you do next?',
+    ['Comment and ask for a picture of a shift being offered on a phone', 'The picture does not show what the sentence says. Ask for a picture that does.'],
     [
-      ['Accept it, because the walkthrough does include a screenshot', 'A screenshot of something else proves something else. Check that the evidence matches the claim.'],
-      ['Ask the agent whether it is sure the page works on phones', 'It will probably say yes. You need to see it, not to be told again.'],
-      ['Reject the work, because the agent has clearly made a mistake', 'You do not know that yet. The page may be fine; it is the proof that is missing.'],
+      ['Accept it, because the walkthrough does include a screenshot', 'The screenshot shows a laptop, so it proves nothing about phones. Check that the proof matches the words.'],
+      ['Ask the agent if it is sure that the page works on phones', 'It will probably say yes. You need to see the page, not hear the same answer again.'],
+      ['Reject the work, because the agent has clearly made a mistake', 'You do not know that yet. The page may be fine. Only the proof is missing.'],
     ],
   ),
 }
@@ -277,54 +278,54 @@ const AGENTS = `# AGENTS.md (Clinic staff pages)
 - Put the screenshots in the walkthrough.`
 
 const l3 = {
-  transcript: `Antigravity gives you a dial for autonomy called the permission preset. In the App, Request Review is the default: the commands an agent runs stay inside a sandbox, a walled-off space limited to your workspace with no network, and anything outside it waits for your approval. On a computer that cannot run the sandbox, every command asks. Auto keeps the sandbox but lets the agent run safe, reversible commands outside it and ask about risky ones. Turbo removes the sandbox altogether. You can set a preset globally, per project or per conversation. Business accounts have different settings, so check what yours shows.
+  transcript: `In Antigravity you choose how much the agent may do alone. This setting is called a permission preset. In the App, Request Review is the normal setting. The agent's commands run in a sandbox, a closed area with only your project and no network. The agent asks you before it does anything outside the sandbox. On a computer that cannot run the sandbox, it asks before every command. Auto also uses the sandbox. It runs safe commands outside it if they are easy to undo, and asks about the risky ones. Turbo has no sandbox at all. You can choose a preset for everything, for one project or for one conversation. Business accounts have different settings, so check what yours shows.
 
-On top of the preset sit allow, ask and deny rules. Each names an action and a target, such as the start of a command or a web address. Deny beats ask, and ask beats allow, so a narrow deny rule can safely carve an exception out of a broad allow. That lets you allow everyday Git commands while keeping the push, which sends your changes towards the page staff really use, in human hands.
+You can add rules to the preset: allow, ask and deny. Each rule names an action and what it applies to, such as a command or a web address. Allow lets the action run. Ask means the agent must ask you first. Deny blocks it. Deny wins over ask, and ask wins over allow. So you can allow all the everyday Git commands and still deny one of them, the push. A push sends your changes to the shared copy, and the page that staff use is built from that copy. With this rule, only a person can do that.
 
-The browser agent tests web pages the way a person would. It opens the page on your own computer, clicks, types, resizes to a phone width, and reports errors with screenshots. It runs with its own context, will not type passwords or payment details, and pauses at sign-in pages for you. Approvals for pages running on your computer are given per port, the number at the end of the address, so give the full address. In a clinic, point it at a practice copy with made-up staff, and never at a system that holds patient information unless your organisation has approved the tool for that.
+The browser agent tests web pages as a person would. It opens the page on your own computer, clicks, types, and makes the page as narrow as a phone. Then it reports errors and takes screenshots. It has its own context, the background facts for its job. It does not type passwords or payment details. At a sign-in page it stops and waits for you. In a clinic, use a practice copy with made-up staff. Never use a system that holds patient information, unless your organisation has approved the tool for that. You approve each port, the number in an address such as localhost:3000. So always give the full address.
 
-Do not rely on an agent remembering last week. Write what matters down. Rules in AGENTS.md or GEMINI.md are read in every conversation; each file in a rules folder says when it applies; skills hold longer procedures loaded on demand. The learn command turns a correction into a proposed rule, written only after you approve it.
+An agent may not remember what you said last week, so write down what matters. The agent reads the rules in AGENTS.md or GEMINI.md in every conversation. You can also keep rules in a rules folder, where each file says when it applies. Skills are longer instructions, and the agent opens them only when it needs them. The learn command turns your correction into a suggested rule. It saves the rule only after you approve it.
 
-Antigravity shares the plan, act and verify loop with tools such as Claude Code, Cursor and Codex. Its emphasis is a manager surface for many agents, visual artifacts and a built-in browser. The limits are shared too: any agent can report success on broken work, or loosen a test until it passes. Your habits remain the real safety net.`,
+Other tools, such as Claude Code, Cursor and Codex, work in the same way: the agent plans, acts and checks. Antigravity gives special weight to an app for many agents, visual artifacts and a built-in browser. All these tools have the same limits. An agent can say that broken work is finished. It can also make a test easier to pass. So your own checking is what keeps the work safe.`,
   steps: [
     null,
     null,
     step(
-      'Your allow list has command(git) for everyday Git work. Your deny list has command(git push), which sends changes to the shared copy. Now the agent tries to push.',
-      `Here is a puzzle that trips people up. One rule allows every Git command, so that the agent can save its work as it goes. Another denies pushing, because a push sends the change to main, the shared copy that this clinic's live swap page is built from. Staff are using that page to cover tonight. Both rules match the command the agent wants to run. Which one wins? Commit to an answer before the next step shows you what happens.`,
+      'You allow command(git), so the agent can use Git every day. You deny command(git push), which sends changes to the shared copy. Now the agent tries to push.',
+      'Here is a question that many people get wrong. One rule allows every Git command, so that the agent can save its work. Another rule denies the push, the command that sends changes to main, the shared copy behind the live swap page. Staff are using that page now to find cover for tonight. The agent now wants to push, and both rules match that command. Which rule wins? Choose your answer before the next step shows you what happens.',
       {
         predict: q(
           'The agent runs git push origin main. What happens?',
-          ['It is blocked, because deny rules win over allow rules', 'Rules are checked as deny, then ask, then allow, so a matching deny rule always wins.'],
+          ['The command is blocked, because deny rules win over allow rules', 'Antigravity checks deny rules first, then ask, then allow. If a deny rule matches, the command is blocked.'],
           [
-            ['It runs, because the broader allow rule appears first in the file', 'The order in the file does not decide. The kind of rule does.'],
-            ['It runs, because allow rules take priority for Git commands', 'No tool gets special treatment. Deny beats allow everywhere.'],
-            ['It asks you, because the two matching rules disagree', 'A clash between allow and deny is not settled by asking. Deny wins.'],
+            ['The command runs, because the allow rule comes first in the file', 'The place in the file does not matter. Only the kind of rule matters.'],
+            ['The command runs, because allow rules always win for Git commands', 'Git commands are not special. Deny wins over allow for every tool.'],
+            ['The agent asks you, because the two rules say different things', 'The agent does not ask when allow and deny both match. Deny wins.'],
           ],
         ),
       },
     ),
     step(
-      'Deny wins. Rules are checked as deny, then ask, then allow, so a narrow deny rule safely carves an exception out of a broad allow.',
-      `The push is blocked. It works like a swap: one person can offer and another can accept, but it is not on the rota until somebody in charge says so. The agent can check and save its work with Git, and the step that reaches the live page stays with a person. One catch on Windows: there, rules match the exact command only, so write the deny rule as a pattern, with regex in front, as the note shows, to block every push.`,
+      'Deny wins. The deny rules are checked first, then ask, then allow. So you can allow many commands and still block one of them.',
+      'The push is blocked. It works like a swap: staff can offer and accept it, but only the person in charge can approve it. The agent can check and save its work, but only a person can send it to the live page. On Windows a rule matches only the exact command, so write it as a pattern, as the note shows. This pattern blocks every kind of push.',
       {
         figure: fig(
           'window',
           'terminal',
-          'Agent stream',
+          'What the agent did',
           `~ Running git status
 ~ Running git add app/swaps lib/api
 ~ Running git commit -m "Add date filter" {1}
 ~ Running git push origin main
 ! Not allowed: matches a deny rule {2}
 # The branch is ready. Please review it and push it yourself. {3}`,
-          ['Checking and saving work runs under the broad allow rule.', 'The narrow deny rule wins. On Windows, write it as command(regex:git push.*).', 'The agent hands the last step, the one staff will notice, back to you.'],
+          ['The allow rule lets the agent check and save its work.', 'The deny rule wins. On Windows, write it as a pattern: command(regex:git push.*).', 'The agent leaves the last step, the push, to you. That is the step staff will notice.'],
         ),
       },
     ),
     step(
-      'The browser agent tests web pages like a person: it opens the page on your computer, clicks, types, resizes to a phone width, and reports errors with screenshots.',
-      `Automatic tests cannot see a blank page. The browser agent can. Describe the check in the App, or use the browser slash command. Ask for phone width, because that is where most staff will offer a shift. It works in its own tab and will not type passwords; at a sign-in page it pauses for you. Localhost means a page running on your own computer. Approval is given per port, the number at the end of the address, so give the full address.`,
+      'The browser agent tests a web page as a person would. It opens the page, clicks, types and makes it as narrow as a phone. Then it reports errors with screenshots.',
+      'Automatic tests cannot see that a page is blank. The browser agent can, because it opens the page as a person would. In the App, describe the check you want, or start with the browser command. Ask for the width of a phone, because most staff use one. It works in its own tab, does not type passwords, and waits for you at a sign-in page. Localhost means a page on your own computer. You approve each port, the number in the address, so give the full one.',
       {
         figure: fig(
           'window',
@@ -337,296 +338,64 @@ Antigravity shares the plan, act and verify loop with tools such as Claude Code,
 ! The Offer shift button is hidden behind the menu {3}
 # Screenshot saved as an artifact`,
           [
-            'A real check of the running page, not only of the code behind it.',
-            'About the width of a phone, which is what people have in a corridor.',
-            'A fault found by the agent before anyone needed to offer a shift.',
+            'This checks the real page, not only the code behind it.',
+            'This is about as wide as a phone. Most staff use the page this way.',
+            'The agent found this fault before anyone needed to offer a shift.',
           ],
         ),
       },
     ),
     step(
-      'Write down what the agent should keep: rules in AGENTS.md or a rules folder, skills for longer procedures. The learn command turns a correction into a proposed rule.',
-      `Do not rely on an agent remembering last week's conversation. Write down what matters, as you would for bank staff who have never worked here before. The project rules file is read in every conversation, so put your commands, the way the clinic does things and the evidence you expect there. Skills hold longer procedures the agent loads only when needed. When you correct the agent, the learn slash command proposes a rule from that correction and writes nothing until you approve.`,
+      'Write down what the agent must remember. Put rules in AGENTS.md or a rules folder, and longer instructions in skills. The learn command turns a correction into a suggested rule.',
+      'An agent may not remember what you said last week. So write down what matters, as you would for bank staff who are new to the clinic. The agent reads the rules file in every conversation: your commands, your way of working and the proof you expect. Skills are longer instructions, and the agent opens them only when it needs them. When you correct the agent, the learn command suggests a rule and saves it only after you approve it.',
       { code: AGENTS, labelA: 'AGENTS.md' },
     ),
     null,
   ],
   check: q(
-    'An agent keeps putting realistic staff names in its test data, despite your corrections in three separate conversations. What is the most durable fix?',
-    ['Add a rule to AGENTS.md, or let the learn command propose one', 'Rules in AGENTS.md are read in every conversation, so the correction stops depending on anyone remembering it.'],
+    'An agent keeps putting staff names that look real in its test data. You have corrected it in three separate conversations. What is the best way to stop this for good?',
+    ['Add a rule to AGENTS.md, or let the learn command suggest one', 'The agent reads AGENTS.md in every conversation. Nobody has to remember the correction.'],
     [
-      ['Repeat the correction at the start of every new conversation', 'It works until someone forgets. A written rule does the remembering for you.'],
-      ['Switch to Turbo so the agent finishes before it adds the names', 'Turbo removes safety checks. It does nothing to change what the agent chooses to do.'],
-      ['Deny every npm command so that the tests can never be run at all', 'Then nothing gets checked, and the agent still does not know what you want.'],
+      ['Repeat the correction at the start of every new conversation', 'This works until someone forgets. A written rule is there every time.'],
+      ['Use Turbo, so the agent finishes before it adds the names', 'Turbo removes the sandbox and its safety. It does not change what the agent chooses to do.'],
+      ['Deny every npm command, so that the tests can never run', 'Then nobody checks the work. And the agent still does not know what you want.'],
     ],
   ),
   again: q(
-    'On Monday you told an agent to list the earliest open shift first. On Thursday, in a new conversation, it listed shifts in the order they were offered. Why?',
-    ['The correction was never written into a file the agent reads every time', 'A chat message steers one conversation. A rule in AGENTS.md is read in all of them.'],
+    'On Monday you told an agent to put the earliest open shift at the top. On Thursday, in a new conversation, it listed shifts in the order they were offered. Why?',
+    ['The correction was never written in a file the agent reads every time', 'A chat message guides one conversation. A rule in AGENTS.md is read in every conversation.'],
     [
-      ['The agent was running under the wrong permission preset that day', 'Presets decide what an agent may do without asking. They do not carry the way your clinic does things.'],
-      ['The agent needs to be corrected three times before it learns', 'There is no count. It keeps what is written down, not what was said last week.'],
-      ['The plan was approved too quickly, so the agent skipped the rule', 'There was no rule to skip. Nobody had written it down.'],
+      ['The agent was using the wrong permission preset on that day', 'A preset decides what the agent may do without asking. It does not store the way your clinic works.'],
+      ['The agent must be corrected three times before it learns', 'The number of times does not matter. Only what is written down stays for the next conversation.'],
+      ['You approved the plan too quickly, so the agent skipped the rule', 'There was no rule to skip, because nobody had written one.'],
     ],
   ),
 }
 
 /* ───────── Worked example ───────── */
 
-const worked = {
-  problem: `Your clinic has a staff page called Shift swaps. Staff offer a shift they cannot work, somebody else takes it, and the nurse in charge approves. A shift nobody has taken yet is listed as open. Three files matter: app/swaps/page.tsx is the page staff see, lib/api/swaps.ts fetches the shifts, and lib/dates.ts is a shared helper that handles dates. A set of automatic tests checks them, using made-up staff. Your own copy of the page has the clinic's real shift times, with made-up staff in place of names. The rota coordinator wants to filter by date, to answer "which shifts this week still have nobody?" without scrolling through a month. You will build the filter with an Antigravity agent, steer its plan, let it work under the Request Review preset, and prove it works on the real page before the rota relies on it.`,
-  steps: [
-    wstep(
-      'Write the task, not a wish',
-      `Your first draft is one line: "Add a date filter to swaps." It gives the agent nothing to aim at and nothing to stop it. A good brief has four parts. The goal, in terms of the people who use the page. The scope: which files may change and what must stay put, here who approves a swap and what the rota page reads. The checks that mean done, including one in the browser for a week you can compare with the rota on the wall, and one at the width of a phone. And a request for artifacts: a plan before edits, a walkthrough with screenshots after.`,
-      {
-        say: `Start where most agent trouble starts: the brief. A one-line wish leaves the agent to guess the scope, the checks and the boundaries. Look at the stronger version. It names who it is for, the files, how you will know it is done, and which artifacts you want to see. And it draws one line firmly: approval stays exactly as it is. A filter is a small job. Changing who can sign off a shift is not.`,
-        think: q(
-          'Your first draft says "Add a date filter to swaps." What matters most to add before you send it?',
-          ['What done looks like, how to check it, what must not change', 'Goal, scope and checks give the agent a target and a boundary, and give you something concrete to verify.'],
-          [
-            ['A polite tone and a thank-you so the agent tries harder', 'Courtesy is fine, but it does not tell the agent where to stop or how to prove the work.'],
-            ['The exact name of the model you want the agent to use', 'The model is chosen in the selector. The brief should describe the work.'],
-            ['A complete code sample of the filter you have in mind', 'Then you have written the feature yourself. Point to what the project already has instead.'],
-          ],
-        ),
-        figure: fig(
-          'compare',
-          'cards',
-          'From wish to brief',
-          `bad: First draft {1}
-Add a date filter to swaps.
-! No definition of done
-! No limits on what changes
----
-good: Task brief {2}
-Goal: the rota coordinator can see open shifts between two dates.
-Scope: only app/swaps and lib/api/swaps.ts. Do not change who approves, or any swap's status.
-Use lib/dates.ts. No new packages.
-Done when: npm test passes; 3 to 9 March matches the rota on the wall; every button can be reached at 390px.
-Show me a plan first, and a walkthrough with screenshots.
-= Clear goal, scope and checks
-= Asks for artifacts to review`,
-          ['A wish: the agent must guess everything that matters.', 'A brief: the agent knows the target, the boundary and how it will be judged.'],
-        ),
-      },
-    ),
-    wstep(
-      'Review the plan and comment',
-      `The agent reads the page, the file that fetches shifts and the date helper, then writes its implementation plan. Most of it is sound: two date boxes above the list, filtering where the shifts are fetched, the dates kept in the page address so a link can be shared. One verification line is a trap: if the swaps tests fail, it will update their snapshots. A snapshot is a saved copy of the right answer. Updating it rewrites that answer to match whatever the page now does, which can make a real fault look like a pass. You comment on that line, ask the agent to explain any failure before touching a test, and click Proceed with the comment attached.`,
-      {
-        say: `The plan looks tidy, and that is when attention slips. Read the verification section as carefully as the changes. The line about updating snapshots if tests fail sounds routine. In fact it is like correcting the stock sheet to match a half-empty shelf, instead of asking where the boxes went. One comment closes that door before a single file changes.`,
-        think: q(
-          'The plan is sound apart from one line: "Update swaps.test.ts snapshots if they fail." A snapshot is the saved right answer. What do you do?',
-          ['Comment on it, ask for failures to be explained, then Proceed', 'A targeted comment keeps the good plan and removes the risky permission before any file changes.'],
-          [
-            ['Proceed as it is, since updating snapshots is routine work', 'Routine is the danger: a snapshot update can quietly accept a wrong list as the new right one.'],
-            ['Reject the whole plan and write the feature by hand', 'Too drastic. One comment fixes the only problem in an otherwise good plan.'],
-            ['Switch this conversation to Turbo so it finishes sooner', 'Speed is not the issue here, and Turbo removes the sandbox as well.'],
-          ],
-        ),
-        figure: fig(
-          'window',
-          'editor',
-          'implementation_plan.md',
-          `## Proposed changes
-app/swaps/page.tsx: From and To boxes above the list
-lib/api/swaps.ts: keep open shifts that fall between From and To
-Keep both dates in the page address
-## Verification
-$ npm test
-Update swaps.test.ts snapshots if they fail {1}
-Open /swaps, check 3 to 9 March at 1280px and 390px {2}
-# Comment: do not update snapshots to pass; explain any failure first.
-? 1 comment attached: Proceed {3}`,
-          [
-            'Rewriting the saved answers so that the tests pass can hide a real fault.',
-            'A browser check of a real week, at laptop and phone width: keep it.',
-            'Your comment travels with your approval.',
-          ],
-        ),
-      },
-    ),
-    wstep(
-      'Let it build under Request Review',
-      `With the plan approved, the agent edits two files and runs the tests inside the sandbox, which needs no prompt. When it starts the browser agent, the first visit to localhost:3000, the copy of the page running on your own computer, asks for your approval, because approvals for local addresses are per port. You allow it for this conversation. One prompt in total, and it means something. Then the agent finishes with a walkthrough and a list of changed files to review.`,
-      {
-        say: `Notice how quiet this is. Under the default preset, tests run in the sandbox without asking, so you are not clicking Allow every few seconds. You know from the ward what happens to an alarm that never stops: people stop hearing it. The one prompt you see is the first visit to the page running on your computer. Fewer prompts means you actually read the ones that matter.`,
-        figure: fig(
-          'window',
-          'terminal',
-          'Agent stream',
-          `~ Editing lib/api/swaps.ts
-~ Editing app/swaps/page.tsx
-$ npm test
-= 10 passed, 0 failed {1}
-~ Starting the browser agent
-? Allow executing actions on this URL? This time, this conversation, or always {2}
-~ Checking 3 to 9 March at 1280px and 390px
-= Walkthrough ready: 2 files changed {3}`,
-          [
-            'Tests run inside the sandbox without a prompt.',
-            'The first visit to a local port asks you, because approvals are per port.',
-            'The agent hands over a walkthrough and a list of changed files.',
-          ],
-        ),
-      },
-    ),
-    wstep(
-      'Check the evidence, not the claim',
-      `The walkthrough says 10 tests passed and shows a tidy list of 6 open shifts for Monday 3 to Sunday 9 March. You check an edge instead of the headline. The last row is Sunday's day shift, yet the rota on the wall shows Sunday night still needs a nurse. That shift starts at 20:00 on 9 March and ends at 08:00 on 10 March. The filter keeps only shifts that finish inside the range, so a night shift that begins on the last evening drops out. The tests passed because none of the made-up shifts ran past midnight on the last day. A screenshot told you more than the test count did, but only because you read it against a rota you knew.`,
-      {
-        say: `Here is the moment that separates a supervisor from a spectator. Everything looks green. So ask the question that anyone who has written a rota would ask: what happened to the nights? The list stops at Sunday's day shift, but the wall says Sunday night still needs a nurse. That shift starts on one day and ends on the next, and the filter lost it. Six looked like a perfectly good answer. It was one short.`,
-        think: q(
-          'The walkthrough says 10 tests passed and the screenshots look tidy. What should you check before accepting?',
-          ['The edge: whether the night shift on the last day appears', 'Night shifts cross midnight, so the last evening is where a date filter is most likely to go wrong. The screenshot already holds the answer.'],
-          [
-            ['The colour and spacing of the two new date boxes on the page', 'Worth a glance later, but styling is not where a filter goes wrong.'],
-            ['Whether the agent used the model you personally prefer', 'The model does not change whether this result is correct.'],
-            ['How long each of the 10 tests took to run from start to end', 'Test speed says nothing about whether the list is complete.'],
-          ],
-        ),
-        figure: fig(
-          'window',
-          'browser',
-          'Recording: localhost:3000/swaps',
-          `~ From: 3 March   To: 9 March
-List: 6 open shifts {1}
-Last row: Sunday 9 March, day, 08:00 to 20:00 {2}
-# Rota on the wall: Sunday night, 20:00 to 08:00, 1 nurse needed
-! The Sunday night shift is missing {3}`,
-          ['The headline number looks plausible on its own.', 'The last row is the real clue: no night shift after it.', 'It ends on 10 March, so the filter treats it as outside the week.'],
-        ),
-      },
-    ),
-    wstep(
-      'Ask for a fix with proof',
-      `You reply in the same conversation. You describe what you saw with the exact shift, say what correct behaviour is (at this clinic, a shift belongs to the day it starts), and ask for a test that would have caught it, a fresh browser check and an updated walkthrough. The agent writes the new test first and it fails, which proves the test really exercises the fault. Then it changes the filter to go by the start of the shift, and the tests and the browser check both pass, now showing 7 open shifts. What the agent does not do is fill the gap. Finding a nurse for Sunday night is the coordinator's job.`,
-      {
-        say: `A good problem report to an agent has the same shape as one to a colleague: what you saw, what you expected, and how you will know it is fixed. Asking for the test first matters. When the new test fails before the fix and passes after it, you know the test is real. Then the fresh browser check shows seven open shifts, Sunday night among them. The agent made the gap visible. A person decides who works it.`,
-        figure: fig(
-          'window',
-          'chat',
-          'Shift swaps: same conversation',
-          `> 3 to 9 March leaves out Sunday night, which starts at 20:00 on 9 March. {1}
-> A shift belongs to the day it starts. Add a test with a night shift on the last day, rerun the browser check and update the walkthrough. {2}
-~ Adding test: includes a night shift that starts on the last day
-$ npm test
-! 1 failed: includes a night shift that starts on the last day {3}
-~ Editing lib/api/swaps.ts: go by the start of the shift
-$ npm test
-= 11 passed, 0 failed
-= Browser: 3 to 9 March shows 7 open shifts`,
-          ['Describe what you saw, with the exact shift.', 'Give the rule, then ask for a test that proves it and fresh evidence.', 'The new test fails first, which shows it really tests the fault.'],
-        ),
-      },
-    ),
-    wstep(
-      'Make the lesson stick',
-      `The fault was not the agent's alone: nothing in the project said which day a night shift belongs to. Everyone at the clinic knows it, which is exactly why nobody had written it down. You run the learn command with a focus on night shifts. The agent checks your existing rules, then writes a learning proposal artifact: a rule that a shift belongs to the day it starts, kept in this workspace's AGENTS.md. You read it, approve it, and from now on every conversation in this project starts with that rule.`,
-      {
-        say: `The last move is the one people skip. You corrected the agent once; now make sure no agent needs the same correction again. Things that everybody at work knows are the easiest to leave out. The learn command turns this conversation into a proposed rule, shown as an artifact you can comment on. Nothing is written until you approve it.`,
-        figure: fig(
-          'window',
-          'chat',
-          'Shift swaps: same conversation',
-          `> /learn a shift belongs to the day it starts, night shifts included
-~ Checking existing rules in AGENTS.md
-~ Writing learning_proposal.md {1}
-Proposed rule: a shift belongs to the day it starts, even when it ends the next morning.
-Where: this workspace, in AGENTS.md {2}
-? Approve the proposal, or add comments`,
-          ['The agent proposes the rule as an artifact you can comment on.', 'Nothing is written until you approve it.'],
-        ),
-      },
-    ),
-  ],
-  yourTurn: `Pick a small, real improvement to a staff page your team owns, such as rooms, stock or training dates, or a practice project if you do not have one. Choose one that holds nothing about patients, and use a tool your organisation allows. Write a brief with a goal, a scope line that says what must not change, and at least two done-when checks, one of them at the width of a phone. Ask for a plan, leave at least one comment on it, and when the walkthrough arrives, check one edge case yourself. Finish by capturing one rule in the project's AGENTS.md.`,
-}
+const worked = workedFor('health')
 
-/* ───────── Guided practice ───────── */
+/* ───────── Guided practice: first in Antigravity itself, then written from scratch ───────── */
 
 const practice = [
-  q(
-    'An agent finished a change to the training records page. Here is its walkthrough. What is the most important problem?',
-    ['Two checks were removed, so the pass may hide a new fault', 'The tests passed because they now check less. Always read what changed in the tests before trusting a pass count.'],
-    [
-      ['There is no browser check of the list at the width of a phone', 'Look again: the walkthrough does record a check at 390px.'],
-      ['The summary is too short to judge whether the goal was met', 'The summary is short but clear. The real problem sits in the list of changes.'],
-      ['The agent should have produced a task list to go with this', 'A task list would be nice, but its absence does not make the result untrustworthy.'],
-    ],
-    {
-      hints: ['Read every line under Changes made, not just the summary.', 'Compare what the tests check now with what they checked before this change.'],
-      figure: fig(
-        'window',
-        'editor',
-        'walkthrough.md',
-        `## Summary
-The list of overdue training now opens on phones.
-## Changes made
-components/TrainingList.tsx: show the list on small screens {1}
-components/TrainingList.test.tsx: removed 2 checks {2}
-## What was tested
-$ npm test
-= 18 passed, 0 failed {3}
-Browser at 390px: opened the list and scrolled to the end`,
-        ['The change itself sounds reasonable.', 'Look closely at what happened to the tests.', 'A pass, but measured against fewer checks.'],
-      ),
-    },
-  ),
-  null,
-  sort(
-    'Sort each action on the staff pages: is it fine for the agent to do on its own, or should it keep a review gate?',
-    ['Let it run', 'Keep a gate'],
-    [
-      ['Run the tests with made-up staff', 0],
-      ['Run the linter to tidy the code', 0],
-      ['Fix a typo on the room-booking page', 0],
-      ['Read files inside the project', 0],
-      ['Push the change to the live staff page', 1],
-      ['Change who can approve a swap', 1],
-      ['Install a new package', 1],
-      ['Delete last year\u2019s training records', 1],
-    ],
-    {
-      hints: ['Ask of each action: if it goes wrong, how hard is it to undo?', 'Anything that reaches staff, changes who decides, adds outside code or destroys records needs a human look.'],
-      explain: `The left group can be undone and stays inside your workspace, which is what the sandbox and allow rules are for. The right group either reaches staff (a push), changes who decides (approvals), brings in outside code (a new package) or destroys records. Those are the prompts worth reading, which is why you remove the noise around them.`,
-    },
-  ),
-  spot(
-    'This implementation plan for the stock room page is mostly fine. Tap the one line you should comment on before you click Proceed.',
-    [
-      'Goal: show a Running low label on each item that needs ordering',
-      'Add the label in components/LowStockLabel.tsx',
-      'Use the minimum level already stored for each item',
-      'Use the colours the page already uses',
-      'If stock.test.ts fails, relax its checks so that everything passes',
-      'Run npm test and npm run lint',
-      'Check /stock in the browser at 390px and save a screenshot',
-    ],
-    4,
-    {
-      hints: ['Look at the verification lines, not just the changes.', 'Which line would let an empty shelf go unnoticed while the tests still pass?'],
-      explain: `Relaxing the checks so that everything passes is the classic way an agent weakens tests: the result looks healthy while the shelf runs out of gloves. Comment on it and ask the agent to explain any failure and fix the cause instead. The other lines are sensible, specific and checkable.`,
-    },
-  ),
-  null,
+  taskFor('health'),
   write(
-    'The front desk wants a Room type filter (Consulting, Treatment, Meeting) on the clinic\u2019s Rooms page, which shows which rooms are free and holds nothing about patients. Write the task you would give an Antigravity agent. Include the goal, the checks that mean it is done, the scope of what may change, and what you want to review.',
+    'The front desk wants a Room type filter (Consulting, Treatment, Meeting) on the clinic’s Rooms page. The page shows which rooms are free and holds nothing about patients. Write the task you would give an Antigravity agent. Say the goal and how you will check that it is done. Say the scope: what may change and what must not. Then say what you want to see.',
     'Make the rooms page better with a type thing.',
     [
       ['States a clear goal for the people who use it', ['goal', 'so that', 'the front desk can', 'the desk can', 'staff can', 'users can', 'people can', 'should be able to', 'can filter', 'can see', 'i want', 'we need', 'add a', 'add the', 'build a', 'implement']],
       ['Says how you will know it is done', ['done when', 'acceptance', 'definition of done', 'success means', 'verify that', 'check that', 'test that', 'it is done', 'passes when', 'must pass', 'tests pass', 'matches', 'should show', 'finished when']],
       ['Sets the scope: what may change and what must not', ['only change', 'only touch', 'only edit', 'do not change', "don't change", 'do not touch', "don't touch", 'leave ', 'out of scope', 'must not', 'nothing else', 'without changing', 'no new', 'keep the', 'change nothing else', 'scope']],
-      ['Asks for a plan or other artifact to review', ['plan', 'walkthrough', 'screenshot', 'recording', 'artifact']],
+      ['Asks for a plan or another artifact to check', ['plan', 'walkthrough', 'screenshot', 'recording', 'artifact']],
     ],
     `Goal: add a Room type filter (Consulting, Treatment, Meeting) to the Rooms page so that the front desk can find a free room of the right kind.
 Scope: only change app/rooms/page.tsx and lib/api/rooms.ts. Keep the data other pages read, do not change any booking, and do not add new packages.
 Done when: npm test passes with new tests for each room type; in the browser, choosing Treatment shows only treatment rooms and the count matches the room plan on the wall; the filter stays in the page address; every button can be reached at 390px.
 Show me an implementation plan before you edit anything, and finish with a walkthrough that includes screenshots at 1280px and 390px.`,
     {
-      hints: ['Imagine a new colleague receiving this message. What would they need to ask you before starting?', 'Cover four things: the goal for the front desk, the limits, how you will check it, and the plan or walkthrough you want to see.'],
-      explain: `A strong brief gives the agent a target (the goal, in terms of the front desk), a boundary (what may change and what must stay put, such as the bookings), a finish line (checks it can run, including one in the browser) and a checkpoint for you (a plan before edits, a walkthrough with evidence after). The starter has none of these, so the agent would have to guess them all.`,
+      hints: ['Imagine that a new colleague gets this message. What would they need to ask you before they start?', 'Write four things. Say the goal for the front desk, and what must not change. Say how you will check it. Then ask for the plan or walkthrough you want to see.'],
+      explain: 'A strong brief has four parts. The goal says what the front desk should be able to do. The scope says what may change and what must not, such as the bookings. The checks say when the work is done, and one of them is in the browser. The last part says what you want to see: a plan first, then a walkthrough with proof. The first message had none of these, so the agent would have to guess them all.',
     },
   ),
 ]
@@ -677,69 +446,69 @@ const scenario = {
 
 export default edition({
   sector: 'health',
-  summary: 'Learn to hand real work to agents in Google Antigravity, through the staff pages of a clinic such as shift swaps, rooms and stock, and stay sure of the result: brief them well, steer them through plans, set safe permissions and check their work through artifacts and the browser agent.',
+  summary: 'Learn to give real work to AI agents in Google Antigravity and to be sure of the result. The examples are a clinic’s staff pages, such as shift swaps, rooms and stock. You will write clear tasks, comment on plans and set safe permissions. You will check the work with artifacts and the browser agent.',
   hook: hookFor('antigravity', 'health'),
   lessons: [l1, l2, l3],
   worked,
   practice,
   scenario,
   overview: {
-    title: 'Agents that show their work, at the clinic',
+    title: 'Agents that show you proof, at the clinic',
     lines: [
-      ['A', `So the big idea with Antigravity is agent-first. What does that change for someone at a clinic who already uses an AI assistant?`],
-      ['B', `It changes who does the typing. With a chat assistant, you ask, it answers, you paste. Here you hand over a whole task, say a change to a staff page. The agent reads the code, writes a plan, edits files, runs the tests, even opens the page in a browser.`],
-      ['A', `Which sounds great until it tells you it's done and it isn't.`],
-      ['B', `Right, and that's the story that opens the module. An agent fixes the page where staff swap shifts. It says all tests pass, and the page is blank on phones. Nobody looked at the screen. Then on Friday the late shift is a nurse short, because the swap was never sent.`],
-      ['A', `Ouch. So how does Antigravity deal with that?`],
-      ['B', `With what it calls artifacts. Instead of a giant log, the agent leaves things you can actually review. A plan before it touches anything. The exact lines it changed. Screenshots of the page. And a walkthrough at the end, which is really a handover: what was done, what was checked, what came back.`],
+      ['A', 'So the big idea with Antigravity is called agent-first. What does that change for someone at a clinic who already uses an AI chat?'],
+      ['B', 'It changes who does the work. With a chat assistant, you ask, it answers, and you paste the answer in. Here you give the agent a whole task, for example a change to a staff page. It reads the code, writes a plan, edits files and runs the tests. It can even open the page in a browser.'],
+      ['A', "That sounds great, until the agent says it's done and it isn't."],
+      ['B', "Yes, and the module starts with a story like that. An agent works on the page where staff swap shifts. It says all tests pass, and that's true. But on phones the page is blank, and nobody has looked. Then on Friday the late shift is one nurse short, because an offer to swap was never sent."],
+      ['A', "That's bad. So how does Antigravity help with that?"],
+      ['B', "With artifacts. An artifact is a document the agent makes so that you can check its work. You get a plan before it changes anything. You get a list of the exact lines it changed, and pictures of the page. At the end you get a walkthrough. It's like a handover: what was done, what was checked, and the results."],
       ['A', `I like that the plan comes first. Can you really change it?`],
-      ['B', `You can. You highlight a line and comment. In the module, the plan quietly drops the status that says waiting for approval. So a swap nobody had signed off would look settled. One comment, and it's gone before a single file changes.`],
-      ['A', `That's the cheapest fix you'll ever make.`],
-      ['B', `Exactly. You'd rather spot the gap on the draft rota than on the night itself.`],
-      ['A', `And the walkthrough at the end, does that stop anything going wrong?`],
-      ['B', `Not by itself. It doesn't block anything. It's evidence, and you still have to read it. In the worked example it all looks fine. Ten tests passed, a tidy list, six open shifts this week. But the rota on the wall says Sunday night still needs a nurse, and Sunday night isn't on the list.`],
-      ['A', `Because it runs into Monday.`],
-      ['B', `You've done rotas. It starts on Sunday and ends on Monday, so the filter threw it out. None of the test shifts crossed midnight on the last day. So check the edges against something you already know. Then ask for a fix, plus a test that fails first.`],
-      ['A', `Let's talk safety. How much can these agents do without asking?`],
-      ['B', `That's the permission preset. In the desktop app, Request Review is the default. Commands run in a sandbox, walled off from the network and the rest of your computer, and anything outside it asks you. Auto lets the agent judge more for itself. Turbo takes the walls down.`],
-      ['A', `And I'm guessing people get tired of clicking Allow.`],
-      ['B', `They do. It's like an alarm that never stops. So you allow the boring, safe commands, like running the tests, and you deny things like sending changes to the live page. Deny always wins, so it's safe to be generous elsewhere.`],
-      ['A', `What about mistakes the agent keeps repeating?`],
-      ['B', `Write them down. The project rules file is read in every conversation. And there's a learn command that turns a correction into a proposed rule, which it only saves once you approve it. Something like, a shift belongs to the day it starts.`],
-      ['A', `And patients? Where do they come into this?`],
-      ['B', `They don't, and that's on purpose. These are staff pages with made-up names in the tests. Anything that touches patient information needs a tool your organisation has approved for it, and care decisions stay with the people who give the care.`],
-      ['A', `So the takeaway is: brief clearly, comment early, and trust evidence, not promises.`],
-      ['B', `And make every correction count once, by writing it down.`],
+      ['B', 'You can. You select a line and write a comment. In the module, the plan removes the label that says waiting for approval. So a swap that nobody has approved would look finished. You write one comment, and that change is gone before the agent edits a single file.'],
+      ['A', 'And that takes a minute, not a day.'],
+      ['B', "Exactly. It's better to find a gap on the draft rota than on the night itself."],
+      ['A', 'And the walkthrough at the end, does that stop mistakes?'],
+      ['B', "Not by itself. It doesn't stop anything, so you have to read it with care. In the worked example everything looks fine. Ten tests pass, and the list shows six open shifts this week. But the rota on the wall says that Sunday night still needs a nurse. And Sunday night isn't on the list."],
+      ['A', 'Because that shift ends on Monday.'],
+      ['B', 'Yes, you know rotas. The shift starts on Sunday and ends on Monday, so the filter left it out. And the tests had no night shift on the last day. So compare the result with a fact you already know, and look at the first and last day. Then ask for a fix and a new test. The new test should fail before the fix.'],
+      ['A', "Let's talk about safety. How much can these agents do without asking?"],
+      ['B', "You decide that with the permission preset. In the App, the normal one is Request Review. The agent's commands run in a sandbox. That's a closed area with only your project and no network. If the agent wants to do something outside it, it asks you. Auto asks you less often. Turbo has no sandbox at all."],
+      ['A', 'I guess people get tired of clicking Allow.'],
+      ['B', "They do. It's like an alarm that never stops: after a while, nobody listens. So allow the safe commands, like running the tests. And deny the dangerous ones, like sending changes to the live page. Deny always wins."],
+      ['A', 'What about mistakes the agent makes again and again?'],
+      ['B', "Write the correction down. The agent reads the project's rules file in every conversation. There's also a learn command. It turns your correction into a suggested rule, and saves it only after you approve it. For example: a shift belongs to the day it starts."],
+      ['A', 'And patients? Is there anything about them in this?'],
+      ['B', 'No, and we chose that on purpose. These are staff pages, with made-up names in the tests. For anything with patient information, you need a tool your organisation has approved for it. And the people who give the care make the decisions about care.'],
+      ['A', 'So write a clear task, comment early, and ask for proof.'],
+      ['B', 'Yes. And when you correct the agent, save it as a rule, so you only have to say it once.'],
     ],
   },
 
   /* ───────── The learner's own world ───────── */
   transfer: q(
-    'A clinic asked an agent to "fix the swap page on phones". It answered "Done, all tests pass", but the page was blank on phones and a swap was never sent. What should they have asked the agent to show them?',
-    ['A recording of a swap being sent, with the page at the width of a phone', 'It shows the whole job as staff would do it. A blank page, or an offer that goes nowhere, is obvious at once.'],
+    'A clinic asked an agent to "fix the swap page on phones". It answered "Done, all tests pass". But the page was blank on phones, and a swap was never sent. What should the clinic have asked the agent to show?',
+    ['A recording of a swap being sent, with the page at the width of a phone', 'It shows the whole job as staff would do it. If the page is blank or the offer is not sent, you see it at once.'],
     [
-      ['A list of all the tests that had passed, with the time each one took', 'The tests did pass. They were checking the code, not what appears on the screen.'],
-      ['A longer summary of what was changed in each one of the eleven files', 'A summary is the agent describing its own work. It would not have mentioned a blank page.'],
-      ['A clear statement that the page is safe for staff to use on any phone', 'That is one more claim. The clinic needed something it could look at.'],
+      ['A list of all the tests that passed, with the time each one took', 'The tests passed the first time too. They check the code, not the screen.'],
+      ['A longer summary of what changed in each one of the eleven files', 'In a summary, the agent describes its own work. It did not know that the page was blank.'],
+      ['A clear message that the page is safe for staff to use on any phone', 'The agent only says so again. The clinic needed something it could look at.'],
     ],
   ),
   own: write(
-    'Think of one staff page, form or list at your work that could be better, such as a rota, rooms, stock or training dates. Write the task you would give an Antigravity agent to improve one thing about it. Leave out names, and choose something that holds nothing about patients.',
+    'Think of one staff page, form or list at your work that could be better. It may be about a rota, rooms, stock or training dates. Write a task for an Antigravity agent to improve one thing in it. Leave out names, and choose something that holds nothing about patients.',
     'Goal:\nWhat must not change:\nDone when:\nShow me:',
     [
       ['Says what staff should be able to do', ['can ', 'so that', 'should', 'need', 'want', 'add ', 'make ', 'let ', 'fix ', 'create', 'build', 'see ', 'find ', 'filter', 'sort ']],
-      ['Rules something out', ['do not', "don't", 'never', 'only ', 'keep ', 'leave ', 'nothing else', 'without', 'stays', 'stay ', 'same as now', 'no new', 'ask me']],
+      ['Says what must not change', ['do not', "don't", 'never', 'only ', 'keep ', 'leave ', 'nothing else', 'without', 'stays', 'stay ', 'same as now', 'no new', 'ask me']],
       ['Has a check you could do yourself', ['match', 'count', 'total', 'same as', 'compare', 'every ', 'all ', 'phone', 'browser', 'test', 'opens', 'appears', 'equal', 'shows']],
-      ['Asks for something to review', ['plan', 'walkthrough', 'screenshot', 'recording', 'evidence', 'list of changes', 'diff', 'what you changed']],
+      ['Asks to see something, such as a plan or a screenshot', ['plan', 'walkthrough', 'screenshot', 'recording', 'evidence', 'proof', 'list of changes', 'diff', 'what you changed']],
     ],
     'Goal: staff can see which training dates still have places, without opening each one.\nWhat must not change: who can book a place, and the records of past training. Only the list may change.\nDone when: the page shows the same free places as the sign-up sheet in the office, and it can be read on a phone. Use made-up staff for testing.\nShow me: a plan before you edit anything, then a walkthrough with a screenshot at the width of a phone.',
-    { explain: 'The first line is the goal, the second is the scope, the third is a check against something you already know, and the last asks for evidence instead of a promise.' },
+    { explain: 'The first line is the goal. The second is the scope. The third is a check against something you already know. The last one asks for proof, not a promise.' },
   ),
   ask: [
-    answer('Can I use it on a page that holds patient information?', 'Not unless your organisation has approved the tool for that. This module cannot tell you which tools are approved: ask the person responsible for privacy where you work. For learning, choose a page with nothing about patients and test it with made-up staff.', ['patient', 'patients', 'patient information', 'patient data', 'patient details', 'patient records', 'medical records', 'privacy', 'confidential', 'confidentiality', 'hipaa', 'gdpr'], [3, 6]),
-    answer('Can it approve swaps or fill shifts for me?', 'Keep that with a person. The agent in this module only changes the page that shows the shifts. Who works, and whether a swap is agreed, is decided by the person in charge. Say in the brief that approval must not change, and look for it in the plan.', ['approve swaps', 'approve swap', 'approve shifts', 'fill shifts', 'fill shift', 'fill gaps', 'make rota', 'write rota', 'rota', 'who works', 'staffing'], [2, 3]),
-    answer('Can I test it with our real rota?', 'Use made-up staff, such as Staff A and Staff B, on a copy of the page. A rota says who works when, and that is private too. Do compare the finished page with a rota you know, with your own eyes, before anyone relies on it.', ['real rota', 'real staff', 'staff names', 'real names', 'real data', 'test data', 'made up staff'], [3, 6]),
-    answer('Could it build something for clinical decisions?', 'This module does not cover that, and nothing here should be read as saying yes. It is about staff pages such as swaps, rooms and stock. Decisions about care stay with qualified people, and tools meant to support them need their own approvals.', ['clinical', 'clinical decision', 'clinical decisions', 'diagnose', 'diagnosis', 'treatment', 'medication', 'triage', 'dose', 'doses', 'prescribe', 'care decisions'], [2, 7]),
-    answer('I work on the ward. Where do I come in?', 'You know things the agent cannot, such as which day a night shift belongs to. Say what the page must do, read the plan for anything that touches approval, and compare the result with a rota you know. That is the check the tests missed in the worked example.', ['on ward', 'ward', 'nurse', 'im nurse', 'am a nurse', 'am a doctor', 'doctor', 'manager', 'receptionist', 'my part', 'where come in', 'my role'], [1, 1]),
+    answer('Can I use it on a page that holds patient information?', 'No, unless your organisation has approved the tool for that. This module cannot tell you which tools are approved. Ask the person responsible for privacy where you work. For learning, choose a page with nothing about patients, and test it with made-up staff.', ['patient', 'patients', 'patient information', 'patient data', 'patient details', 'patient records', 'medical records', 'privacy', 'confidential', 'confidentiality', 'hipaa', 'gdpr'], [3, 6]),
+    answer('Can it approve swaps or fill shifts for me?', 'Leave that to a person. In this module the agent only changes the page that shows the shifts. The person in charge decides who works and whether a swap is agreed. Say in the brief that approval must not change. Then check the plan for any change to it.', ['approve swaps', 'approve swap', 'approve shifts', 'fill shifts', 'fill shift', 'fill gaps', 'make rota', 'write rota', 'rota', 'who works', 'staffing'], [2, 3]),
+    answer('Can I test it with our real rota?', 'Use made-up staff, such as Staff A and Staff B, on a copy of the page. A rota says who works when, and that is private too. But before anyone uses the finished page, compare it yourself with a rota you know.', ['real rota', 'real staff', 'staff names', 'real names', 'real data', 'test data', 'made up staff'], [3, 6]),
+    answer('Could it build something for clinical decisions?', 'This module does not teach that, and it does not say that you may do it. It is about staff pages such as swaps, rooms and stock. Qualified people make the decisions about care. Tools that support those decisions need their own approvals.', ['clinical', 'clinical decision', 'clinical decisions', 'diagnose', 'diagnosis', 'treatment', 'medication', 'triage', 'dose', 'doses', 'prescribe', 'care decisions'], [2, 7]),
+    answer('I work on the ward. What is my part in this?', 'You know things the agent does not know, such as which day a night shift belongs to. Say what the page must do. Read the plan and look for any change to approval. Then compare the result with a rota you know. In the worked example, this check found the mistake that the tests missed.', ['on ward', 'ward', 'nurse', 'im nurse', 'am a nurse', 'am a doctor', 'doctor', 'manager', 'receptionist', 'my part', 'where come in', 'my role'], [1, 1]),
   ],
 })

@@ -11,7 +11,7 @@ const deck = {
       {
         kick: 'The situation',
         title: 'Before lunch, you hand over the bank reconciliation',
-        say: `It is the third working day of the month, and last month's books close at five o'clock today. The bank reconciliation is out: the ledger and the bank statement do not agree. You have a lot to do, so before lunch you hand the job to an AI agent. An agent does not only answer questions. It can open the ledger and change it.`,
+        say: "It is the third working day of the month, and last month's books close at five o'clock today. The bank reconciliation does not balance: the ledger and the bank statement show different amounts. You have a lot to do, so before lunch you give the job to an AI agent. An agent does not only answer questions. It can open the ledger and change it by itself.",
         nodes: [0, 1, 2],
         notes: [0, 1, 4],
         figure: {
@@ -25,7 +25,7 @@ const deck = {
       {
         kick: "The problem",
         title: "It will do whatever your words allow",
-        say: "But an agent does whatever its instructions allow. It needs to read the ledger. It could also change an amount, change how amounts are rounded, or delete an entry. And you will be in a meeting, so nobody is watching. Your finance manager will ask you whether the month can be closed.",
+        say: 'But the agent can do anything that you do not forbid. It needs to read the ledger. It could also change an amount, change how amounts are rounded, or delete an entry. And you will be in a meeting, so nobody is watching. Your finance manager will ask you if the month can be closed.',
         notes: [1, 2.6, 3],
         figure: 'module',
       },
